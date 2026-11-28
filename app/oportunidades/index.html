@@ -12,18 +12,60 @@
 <link rel="stylesheet" href="../assets/base.css">
 <link rel="stylesheet" href="../assets/painel.css">
 <style>
-/* ── a lista ── */
-.linha-op{
-  display:flex; align-items:center; gap:16px; padding:15px 18px;
+/* ── o quadro ──────────────────────────────────────────────────────────
+   ★★★★★ O QUADRO E DUAS TELAS NO MESMO CODIGO, e isso foi decisao, nao
+   acidente. No computador, sete colunas lado a lado e arrastar carta: e
+   como todo mundo espera que um funil funcione. No celular, sete colunas
+   lado a lado seria um borrao, e arrastar com o polegar numa area que
+   tambem rola e briga perdida.
+
+   Entao no celular aparece UMA coluna por vez, escolhida numa fileira de
+   abas, e a carta anda por um botao. Nao e uma versao pobre: e a mesma
+   informacao num gesto que a mao faz bem. O botao de mover existe nos dois
+   tamanhos, porque quem nao arrasta bem tambem usa computador. */
+.quadro{ display:flex; gap:12px; overflow-x:auto; padding-bottom:12px; align-items:flex-start; }
+.coluna{ flex:0 0 266px; display:flex; flex-direction:column; min-width:0; }
+.coluna-topo{
+  display:flex; align-items:baseline; gap:8px; padding:0 4px 9px;
+  border-bottom:2px solid var(--borda); margin-bottom:10px;
+}
+.coluna-topo .nome{ font-size:12.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color: var(--texto-2); }
+.coluna-topo .n{ font-size:12px; font-weight:700; color: var(--texto-3); }
+.coluna-topo .rs{ margin-left:auto; font-size:12px; font-weight:650; color: var(--violeta-200); }
+.coluna[data-etapa="ganho"]   .coluna-topo{ border-bottom-color: var(--verde); }
+.coluna[data-etapa="perdido"] .coluna-topo{ border-bottom-color: var(--vermelho); }
+.coluna-corpo{ display:flex; flex-direction:column; gap:8px; min-height:90px; border-radius: var(--raio); transition: var(--transicao); }
+.coluna.alvo .coluna-corpo{ box-shadow: inset 0 0 0 2px var(--violeta); background: rgba(120,44,251,.06); }
+.coluna-vazia{ font-size:12.5px; color: var(--texto-3); padding:14px 4px; }
+
+.carta{
   background: var(--superficie); border:1px solid var(--borda);
-  border-radius: var(--raio); margin-bottom:9px;
+  border-radius: var(--raio); padding:12px 13px;
   transition: var(--transicao); cursor:pointer;
 }
-.linha-op:hover{ border-color: var(--violeta-800); background: var(--superficie-2); }
-.linha-op .quem{ flex:1; min-width:0; }
-.linha-op .emp{ font-size:14.5px; font-weight:620; }
-.linha-op .pes{ font-size:12.5px; color: var(--texto-3); margin-top:2px; }
-.linha-op .dir{ text-align:right; flex:0 0 auto; }
+.carta:hover{ border-color: var(--violeta-800); background: var(--superficie-2); }
+.carta.carregando{ opacity:.45; }
+.carta .emp{ font-size:14px; font-weight:640; line-height:1.3; }
+.carta .pes{ font-size:12.5px; color: var(--texto-3); margin-top:3px; }
+.carta .pe{ display:flex; align-items:center; gap:8px; margin-top:10px; }
+.carta .rs{ font-size:13px; font-weight:700; }
+.carta .parada{ font-size:11.5px; font-weight:600; color: var(--ambar); }
+.carta .btn-mover{
+  margin-left:auto; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center;
+  width:27px; height:27px; border-radius:7px; background:transparent;
+  border:1px solid var(--borda); color: var(--texto-3); cursor:pointer; transition: var(--transicao);
+}
+.carta .btn-mover:hover{ border-color: var(--violeta); color: var(--violeta-200); background: rgba(120,44,251,.1); }
+
+/* ★★★ A fileira de etapas so aparece onde ela serve. No computador, com as
+   sete colunas a vista, ela seria um controle a mais para a mesma coisa. */
+.trocador{ display:none; }
+@media (max-width:860px){
+  .trocador{ display:block; }
+  .quadro{ display:block; overflow:visible; }
+  .coluna{ display:none; }
+  .coluna.visivel{ display:flex; }
+}
 
 /* ── a gaveta de montar proposta ── */
 .gaveta{
@@ -83,7 +125,8 @@
 
   <main class="area">
     <div id="aviso"></div>
-    <div id="lista">
+    <div class="trocador"><div class="abas" id="trocador"></div></div>
+    <div id="quadro">
       <div class="esqueleto" style="height:62px;margin-bottom:9px"></div>
       <div class="esqueleto" style="height:62px;margin-bottom:9px"></div>
     </div>
@@ -113,6 +156,25 @@
   </div>
 </div>
 
+<!-- mover a carta -->
+<div class="gaveta" id="gavetaMover">
+  <div class="gaveta-folha">
+    <h2 id="moverTitulo"></h2>
+    <div class="sub" id="moverSub"></div>
+    <div id="moverAviso"></div>
+    <div id="moverEtapas"></div>
+    <div id="moverMotivo" style="display:none">
+      <div id="motivoLista"></div>
+      <div id="motivoLivre" style="display:none" class="campo">
+        <label for="motivoTexto" id="lblMotivoLivre"></label>
+        <input type="text" id="motivoTexto" maxlength="300">
+        <button class="btn btn-principal" id="btnMotivoLivre" style="margin-top:10px"></button>
+      </div>
+    </div>
+    <button class="btn btn-secundario" id="btnFecharMover" style="margin-top:14px;width:100%"></button>
+  </div>
+</div>
+
 <script src="../assets/idioma.js"></script>
 <script src="../assets/sessao.js"></script>
 <script src="../assets/menu.js"></script>
@@ -130,6 +192,9 @@ Menu.montar('oportunidades');
 /* ★★ os rotulos fixos da pagina, preenchidos no idioma escolhido */
 el('tituloPagina').textContent = t('op.titulo');
 el('btnNova').textContent = t('op.nova');
+el('btnFecharMover').textContent = t('op.cancelar');
+el('lblMotivoLivre').textContent = t('op.motivo_livre');
+el('btnMotivoLivre').textContent = t('op.salvar');
 el('lblValidade').textContent = t('prop.validade');
 el('lblObs').textContent = t('prop.observacao');
 el('observacao').placeholder = t('prop.observacao_dica');
@@ -178,32 +243,239 @@ function recadoDoAviso(aviso){
   return null;
 }
 
-/* ── a lista de oportunidades ─────────────────────────────────────────── */
-async function carregar(){
-  try {
-    const r = await chamar('/oportunidades');
-    if (!r.oportunidades.length) {
-      el('lista').innerHTML =
-        '<div class="cartao"><div class="cartao-titulo">' + t('op.vazia') + '</div>' +
-        '<div class="cartao-sub">' + t('op.vazia_sub') + '</div></div>';
-      return;
-    }
-    el('lista').innerHTML = r.oportunidades.map(function (o) {
-      return '<div class="linha-op" data-id="' + o.id + '">' +
-        '<div class="quem"><div class="emp">' + esc(o.cliente_empresa || o.titulo) + '</div>' +
-          '<div class="pes">' + esc(o.cliente_nome || t('op.sem_contato')) + '</div></div>' +
-        '<div class="dir"><span class="etiqueta">' + esc(o.etapa || 'novo') + '</span></div>' +
-      '</div>';
-    }).join('');
+/* ── o quadro ──────────────────────────────────────────────────────────── */
+const ETAPAS = ['novo','contato','reuniao','proposta','negociacao','ganho','perdido'];
+let funil = null;
+let etapaNaTela = 'novo';
+let motivos = [];
+let cartaParaMover = null;
 
-    el('lista').querySelectorAll('.linha-op').forEach(function (linha) {
-      linha.addEventListener('click', function () {
-        const o = r.oportunidades.find((x) => String(x.id) === linha.dataset.id);
-        abrirGaveta(o);
-      });
+const ICO_MOVER = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3"></path><path d="M9 5l3-3 3 3"></path><path d="M15 19l-3 3-3-3"></path><path d="M19 9l3 3-3 3"></path><path d="M2 12h20"></path><path d="M12 2v20"></path></svg>';
+
+function nomeDaEtapa(id){ return t('op.etapa.' + id); }
+
+function desenharQuadro(){
+  if (!funil) return;
+
+  /* ★★★ Funil inteiramente vazio nao vira sete colunas vazias. Quem abre a
+     tela no primeiro dia precisa saber o que fazer, nao contemplar a forma
+     do quadro. */
+  if (!funil.total) {
+    el('trocador').innerHTML = '';
+    el('quadro').innerHTML =
+      '<div class="cartao"><div class="cartao-titulo">' + t('op.vazia') + '</div>' +
+      '<div class="cartao-sub">' + t('op.vazia_sub') + '</div></div>';
+    return;
+  }
+
+  /* a fileira de etapas, so vista no celular */
+  el('trocador').innerHTML = ETAPAS.map(function(e){
+    const d = funil.etapas.find((x) => x.id === e) || { n:0 };
+    return '<button type="button" class="aba' + (etapaNaTela === e ? ' ativa' : '') +
+      '" data-etapa="' + e + '">' + esc(nomeDaEtapa(e)) +
+      (d.n ? ' <span style="opacity:.65">' + d.n + '</span>' : '') + '</button>';
+  }).join('');
+
+  el('quadro').innerHTML = ETAPAS.map(function(e){
+    const d = funil.etapas.find((x) => x.id === e) || { id:e, cartas:[], n:0, centavos:0 };
+    return '<div class="coluna' + (etapaNaTela === e ? ' visivel' : '') + '" data-etapa="' + e + '">' +
+      '<div class="coluna-topo">' +
+        '<span class="nome">' + esc(nomeDaEtapa(e)) + '</span>' +
+        '<span class="n">' + d.n + '</span>' +
+        (d.centavos ? '<span class="rs">' + emReais(d.centavos) + '</span>' : '') +
+      '</div>' +
+      '<div class="coluna-corpo" data-etapa="' + e + '">' +
+        (d.cartas.length
+          ? d.cartas.map(desenharCarta).join('')
+          : '<div class="coluna-vazia">' + t('op.coluna_vazia') + '</div>') +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  ligarQuadro();
+}
+
+function desenharCarta(o){
+  /* ★★★ "parada ha N dias" so aparece quando ja incomoda. Um numero em
+     toda carta vira ruido e some do campo de visao justo quando passa a
+     importar. */
+  const parada = o.dias_parada >= 3 && o.etapa !== 'ganho' && o.etapa !== 'perdido'
+    ? '<span class="parada">' + t('op.parada').replace('{{n}}', o.dias_parada) + '</span>' : '';
+  const valor = o.valor_centavos ? '<span class="rs">' + emReais(o.valor_centavos) + '</span>' : '';
+  return '<div class="carta" draggable="true" data-id="' + o.id + '">' +
+    '<div class="emp">' + esc(o.cliente_empresa || o.titulo) + '</div>' +
+    '<div class="pes">' + esc(o.cliente_nome || t('op.sem_contato')) + '</div>' +
+    '<div class="pe">' + valor + parada +
+      '<button type="button" class="btn-mover" data-mover="' + o.id + '" ' +
+        'title="' + esc(t('op.mover')) + '" aria-label="' + esc(t('op.mover')) + '">' + ICO_MOVER + '</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function ligarQuadro(){
+  document.querySelectorAll('#trocador .aba').forEach(function(b){
+    b.addEventListener('click', function(){
+      etapaNaTela = b.getAttribute('data-etapa');
+      desenharQuadro();
     });
+  });
+
+  document.querySelectorAll('.carta').forEach(function(c){
+    const id = Number(c.getAttribute('data-id'));
+
+    c.addEventListener('click', function(ev){
+      if (ev.target.closest('[data-mover]')) return;
+      const o = acharCarta(id);
+      if (o) abrirGaveta(o);
+    });
+
+    /* ★★ arrastar e extra, nao caminho unico: onde ele nao funciona, o botao
+       de mover faz o mesmo trabalho. */
+    c.addEventListener('dragstart', function(ev){
+      ev.dataTransfer.setData('text/plain', String(id));
+      ev.dataTransfer.effectAllowed = 'move';
+    });
+  });
+
+  document.querySelectorAll('[data-mover]').forEach(function(b){
+    b.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      abrirMover(Number(b.getAttribute('data-mover')));
+    });
+  });
+
+  document.querySelectorAll('.coluna-corpo').forEach(function(corpo){
+    const coluna = corpo.parentElement;
+    corpo.addEventListener('dragover', function(ev){
+      ev.preventDefault();
+      ev.dataTransfer.dropEffect = 'move';
+      coluna.classList.add('alvo');
+    });
+    corpo.addEventListener('dragleave', function(){ coluna.classList.remove('alvo'); });
+    corpo.addEventListener('drop', function(ev){
+      ev.preventDefault();
+      coluna.classList.remove('alvo');
+      const id = Number(ev.dataTransfer.getData('text/plain'));
+      const destino = corpo.getAttribute('data-etapa');
+      if (id) mover(id, destino);
+    });
+  });
+}
+
+function acharCarta(id){
+  for (const e of (funil ? funil.etapas : [])) {
+    const achada = e.cartas.find((c) => c.id === id);
+    if (achada) return achada;
+  }
+  return null;
+}
+
+/* ── mover a carta ─────────────────────────────────────────────────────── */
+/* ★★★★★ PERDER PEDE O MOTIVO, E O SERVIDOR TAMBEM EXIGE. A pergunta so tem
+   resposta no instante em que a carta e movida, com a conversa fresca:
+   ninguem volta em fevereiro para contar por que perdeu em novembro. */
+function abrirMover(id){
+  cartaParaMover = acharCarta(id);
+  if (!cartaParaMover) return;
+  limpar('moverAviso');
+  el('moverTitulo').textContent = t('op.mover_para');
+  el('moverSub').textContent = cartaParaMover.cliente_empresa || cartaParaMover.titulo;
+  el('moverEtapas').innerHTML = ETAPAS.map(function(e){
+    const atual = e === cartaParaMover.etapa;
+    return '<button type="button" class="prod' + (atual ? ' escolhido' : '') + '" data-para="' + e + '"' +
+      (atual ? ' disabled style="opacity:.5;cursor:default"' : '') + '>' +
+      '<span class="n">' + esc(nomeDaEtapa(e)) + '</span></button>';
+  }).join('');
+  el('moverMotivo').style.display = 'none';
+  el('moverEtapas').querySelectorAll('[data-para]').forEach(function(b){
+    b.addEventListener('click', function(){
+      const para = b.getAttribute('data-para');
+      if (para === 'perdido') return pedirMotivo();
+      fecharMover();
+      mover(cartaParaMover.id, para);
+    });
+  });
+  el('gavetaMover').classList.add('aberta');
+}
+
+function pedirMotivo(){
+  el('moverEtapas').style.display = 'none';
+  el('moverMotivo').style.display = 'block';
+  el('moverTitulo').textContent = t('op.motivo_titulo');
+  el('moverSub').textContent = t('op.motivo_sub');
+  el('motivoLista').innerHTML = motivos.map(function(m){
+    return '<button type="button" class="prod" data-motivo="' + esc(m.slug) + '">' +
+      '<span class="n">' + esc(m.nome) + '</span></button>';
+  }).join('');
+  el('motivoLista').querySelectorAll('[data-motivo]').forEach(function(b){
+    b.addEventListener('click', function(){
+      const slug = b.getAttribute('data-motivo');
+      /* ★★★ "outro" abre campo livre em vez de virar um rotulo vazio: sem
+         ele, quem perde por um motivo fora da lista escolhe o mais parecido
+         e o relatorio ganha uma certeza que nao e verdade. */
+      if (slug === 'outro') {
+        el('motivoLivre').style.display = 'block';
+        el('motivoTexto').focus();
+        return;
+      }
+      const id = cartaParaMover.id;
+      fecharMover();
+      mover(id, 'perdido', slug);
+    });
+  });
+}
+
+function fecharMover(){
+  el('gavetaMover').classList.remove('aberta');
+  el('moverEtapas').style.display = '';
+  el('moverMotivo').style.display = 'none';
+  el('motivoLivre').style.display = 'none';
+  el('motivoTexto').value = '';
+}
+
+async function mover(id, para, motivo){
+  const carta = acharCarta(id);
+  if (!carta || carta.etapa === para) return;
+
+  const antes = carta.etapa;
+  /* ★★★★ A CARTA ANDA NA TELA ANTES DA RESPOSTA. Esperar a rede para a
+     carta sair do lugar faz o arrastar parecer quebrado em conexao lenta, e
+     a pessoa arrasta de novo. Se o servidor recusar, ela volta e o motivo
+     aparece. */
+  carta.etapa = para;
+  const de = funil.etapas.find((x) => x.id === antes);
+  const pra = funil.etapas.find((x) => x.id === para);
+  if (de && pra) {
+    de.cartas = de.cartas.filter((c) => c.id !== id);
+    de.n = Math.max(0, de.n - 1);
+    pra.cartas.unshift(carta);
+    pra.n++;
+  }
+  limpar('aviso');
+  desenharQuadro();
+
+  try {
+    const corpo = { etapa: para };
+    if (motivo) corpo.motivo_perda = motivo;
+    const r = await chamar('/oportunidades/' + id, { method: 'PATCH', body: JSON.stringify(corpo) });
+    Object.assign(carta, r.oportunidade);
+    if (r.carimbou) atencao('aviso', esc(t('op.carimbado').replace('{{marco}}', t('carimbo.' + r.carimbou))));
+    await carregar(false);
   } catch (e) {
+    carta.etapa = antes;
+    await carregar(false);
     erro('aviso', e.message);
+  }
+}
+
+/* ── carregar ──────────────────────────────────────────────────────────── */
+async function carregar(mostrarErro){
+  try {
+    funil = await chamar('/oportunidades/funil');
+    motivos = funil.motivos || [];
+    desenharQuadro();
+  } catch (e) {
+    if (mostrarErro !== false) erro('aviso', e.message);
   }
 }
 
@@ -318,6 +590,16 @@ el('btnMontar').addEventListener('click', async function () {
 /* ── nova oportunidade ────────────────────────────────────────────────── */
 el('btnNova').addEventListener('click', function () {
   window.location.href = 'nova/';
+});
+
+el('btnFecharMover').addEventListener('click', fecharMover);
+el('gavetaMover').addEventListener('click', function(ev){ if (ev.target === el('gavetaMover')) fecharMover(); });
+el('btnMotivoLivre').addEventListener('click', function(){
+  const texto = el('motivoTexto').value.trim();
+  if (!texto) { erro('moverAviso', t('op.motivo_livre')); return; }
+  const id = cartaParaMover.id;
+  fecharMover();
+  mover(id, 'perdido', texto);
 });
 
 (async function comecar(){
