@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reunioes · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.reu{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:16px 18px; margin-bottom:12px; transition: var(--transicao);
+}
+.reu:hover{ border-color: var(--violeta-800); }
+.reu .cab{ display:flex; gap:12px; align-items:baseline; justify-content:space-between; flex-wrap:wrap; }
+.reu .oque{ font-size:15px; font-weight:650; }
+.reu .quem{ font-size:12.5px; color: var(--texto-3); margin-top:2px; }
+.reu .quando{ font-size:12px; color: var(--texto-3); white-space:nowrap; }
+.reu .resumo{ font-size:13.5px; line-height:1.55; margin-top:12px; color: var(--texto-2); }
+.reu .vazio{ font-size:13px; color: var(--texto-3); margin-top:10px; font-style:italic; }
+.reu .pe{ display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; align-items:center; }
+.reu .btn{ padding:7px 12px; font-size:12.5px; }
+
+.selo{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+  letter-spacing:.03em; text-transform:uppercase; padding:3px 8px; border-radius:99px;
+  border:1px solid var(--borda-forte); color: var(--texto-3);
+}
+.selo.quente{ color: var(--vermelho); border-color: var(--vermelho); }
+.selo.morna{ color: var(--ambar); border-color: var(--ambar); }
+.selo.fria{ color: var(--azul); border-color: var(--azul); }
+.selo.conta{ color: var(--violeta-200); border-color: var(--violeta-700); }
+
+.ponto-lista{ margin:10px 0 0; padding-left:18px; font-size:13.5px; line-height:1.6; color: var(--texto-2); }
+.ponto-lista li{ margin-bottom:3px; }
+.rotulinho{
+  font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color: var(--texto-3); margin-top:14px;
+}
+
+/* ── sugestao ─────────────────────────────────────────────────────────────── */
+.sug{
+  display:flex; gap:12px; padding:13px 0; border-bottom:1px solid var(--borda);
+}
+.sug:last-child{ border-bottom:0; padding-bottom:0; }
+.sug.decidida{ opacity:.55; }
+.sug .ico{ flex:0 0 32px; height:32px; border-radius:9px; display:flex; align-items:center;
+  justify-content:center; background: var(--superficie-3); color: var(--violeta-200); }
+.sug .corpo{ flex:1; min-width:0; }
+.sug .acao{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color: var(--texto-3); }
+.sug .oque{ font-size:14px; font-weight:620; margin-top:2px; }
+.sug .porque{ font-size:12.5px; color: var(--texto-3); margin-top:3px; line-height:1.5; }
+.sug .dir{ flex:0 0 auto; display:flex; gap:7px; align-items:flex-start; }
+.sug .btn{ padding:6px 11px; font-size:12px; }
+.sug .ja{ font-size:11.5px; font-weight:650; color: var(--verde); white-space:nowrap; padding-top:5px; }
+.sug .ja.nao{ color: var(--texto-3); }
+
+.custo{ font-size:11.5px; color: var(--texto-3); margin-top:14px; }
+@media (max-width: 620px){
+  .sug{ flex-wrap:wrap; }
+  .sug .dir{ width:100%; padding-left:44px; }
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir">
+      <button class="btn btn-principal" id="btnNova"></button>
+    </div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:88px;margin-bottom:22px"></div>
+    <div class="esqueleto" style="height:150px"></div>
+  </main>
+</div>
+
+<!-- registrar reuniao -->
+<div class="gaveta" id="gaveta">
+  <div class="gaveta-folha">
+    <h2 id="gavetaTitulo"></h2>
+    <div class="sub" id="gavetaSub"></div>
+    <div id="gavetaAviso"></div>
+    <div class="campo">
+      <label for="oport" id="lblOport"></label>
+      <select id="oport"></select>
+    </div>
+    <div class="campo">
+      <label for="titulo" id="lblTitulo"></label>
+      <input type="text" id="titulo" maxlength="200">
+    </div>
+    <div class="campo">
+      <label for="quando" id="lblQuando"></label>
+      <input type="datetime-local" id="quando">
+    </div>
+    <div class="campo">
+      <label for="participantes" id="lblParticipantes"></label>
+      <input type="text" id="participantes" maxlength="500">
+    </div>
+    <div class="campo">
+      <label for="nota" id="lblNota"></label>
+      <textarea id="nota" rows="9"></textarea>
+      <div class="ajuda" id="dicaNota"></div>
+    </div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFechar"></button>
+      <button class="btn btn-principal" id="btnSalvar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const usuario = Sessao.usuario();
+Menu.montar('reunioes');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  faisca: '<path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"></path>',
+  agenda: '<rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M3 10h18"></path>',
+  funil: '<path d="M3 5h18l-7 8v6l-4-2v-4z"></path>',
+  zap: '<path d="M21 11.5a8.5 8.5 0 1 1-4.2-7.3L21 3l-1.2 4.2a8.4 8.4 0 0 1 1.2 4.3z"></path>',
+  nota: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam||14) + '" height="' + (tam||14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' + c + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' ? ICO.alerta : ICO.certo, 17) + '<span>' + esc(texto) + '</span></div>';
+}
+
+const ICO_DA_SUGESTAO = { compromisso: ICO.agenda, etapa: ICO.funil, follow_up: ICO.zap, anotacao: ICO.nota };
+
+let reunioes = [];
+let oportunidades = [];
+let ia = { ligada: false, pronta: false, pode_mexer: false, minimo_caracteres: 120, teto_caracteres: 60000 };
+let abertas = {};          // reuniao_id -> { sugestoes }
+let ocupado = null;
+let erro = '';
+let salvando = false;
+
+/* ★★★ Um formatador so para data e hora, na lingua escolhida. */
+const mapaLang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+const lang = () => mapaLang[Idioma.escolhido()] || 'pt-BR';
+function emDataHora(iso){
+  if (!iso) return '';
+  return new Date(iso).toLocaleString(lang(), { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+}
+
+async function carregar(){
+  try {
+    const r = await chamar('/reunioes');
+    reunioes = r.reunioes || [];
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message || t('reu.nao_carregou'));
+    return;
+  }
+  try { ia = Object.assign(ia, await chamar('/ia')); } catch (e) { /* a tela serve sem isto */ }
+  try {
+    const f = await chamar('/oportunidades');
+    oportunidades = f.oportunidades || [];
+  } catch (e) { oportunidades = []; }
+  desenhar();
+}
+
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('reu.titulo') + '</h2><p>' + t('reu.sub') + '</p></div>';
+  if (erro) html += caixa('erro', erro);
+  html += faixaDaIa();
+
+  if (!reunioes.length) {
+    html += '<div class="cartao"><div class="cartao-titulo">' + t('reu.vazio') + '</div>' +
+            '<div class="cartao-sub">' + t('reu.vazio_sub') + '</div></div>';
+  } else {
+    html += reunioes.map(cartaoDaReuniao).join('');
+  }
+  el('area').innerHTML = html;
+  ligarBotoes();
+}
+
+/* ★★★★★ A FAIXA DA IA DIZ TRES COISAS DIFERENTES, porque sao tres situacoes
+   com consertos de pessoas diferentes: desligada (um clique do dono), ligada
+   sem chave no servidor (um passo no servidor), e ligada e pronta. Uma
+   mensagem so, do tipo "a IA nao esta disponivel", mandaria a pessoa procurar
+   no lugar errado.
+
+   ★★★★ A mensagem de desligada abre pelo GANHO, nao pelo bloqueio: diz o que
+   a pessoa passa a ter, e deixa claro que nada acontece sem ela aprovar. E um
+   convite, nao um aviso, e por isso nao e vermelho. */
+function faixaDaIa(){
+  if (!ia.ligada) {
+    return '<div class="faixa-cortesia">' +
+      '<div class="frase"><strong>' + t('reu.ia_desligada') + '</strong><br>' + t('reu.ia_desligada_sub') +
+        (ia.pode_mexer
+          ? '<br><br><button class="btn btn-principal" id="btnLigarIa">' + t('reu.ia_ligar') + '</button>'
+          : '<br><br><span style="opacity:.8">' + t('reu.ia_so_dono') + '</span>') +
+      '</div></div>';
+  }
+  if (!ia.pronta) {
+    return caixa('atencao', t('reu.ia_sem_chave') + ' ' + t('reu.ia_sem_chave_sub'));
+  }
+  return '<div style="display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap">' +
+    '<span class="selo conta">' + icone(ICO.faisca, 12) + t('reu.ia_ligada') + '</span>' +
+    (ia.pode_mexer
+      ? '<button class="btn btn-secundario" id="btnDesligarIa" style="padding:6px 11px;font-size:12px">' +
+          t('reu.ia_desligar') + '</button>'
+      : '') +
+  '</div>';
+}
+
+function cartaoDaReuniao(r){
+  const aberta = abertas[r.id];
+  const temp = r.temperatura;
+  const combinados = Array.isArray(r.combinados) ? r.combinados : [];
+
+  let html = '<div class="reu" data-reu="' + r.id + '">' +
+    '<div class="cab"><div>' +
+      '<div class="oque">' + esc(r.titulo) + '</div>' +
+      '<div class="quem">' + esc(r.cliente_empresa || r.cliente_nome || '') +
+        (r.quem_registrou ? ' &middot; ' + esc(r.quem_registrou) : '') + '</div>' +
+    '</div><div style="display:flex;gap:8px;align-items:center">' +
+      (temp ? '<span class="selo ' + temp + '">' + t('reu.' + temp) + '</span>' : '') +
+      '<span class="quando">' + esc(emDataHora(r.aconteceu_em)) + '</span>' +
+    '</div></div>';
+
+  if (r.resumo) html += '<div class="resumo">' + esc(r.resumo) + '</div>';
+  else html += '<div class="vazio">' + t('reu.sem_resumo') + '</div>';
+
+  if (r.falha) html += caixa('erro', t('reu.falhou') + ' ' + r.falha);
+
+  if (combinados.length) {
+    html += '<div class="rotulinho">' + t('reu.combinados') + '</div>' +
+      '<ul class="ponto-lista">' + combinados.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  }
+  if (r.proximo_passo) {
+    html += '<div class="rotulinho">' + t('reu.proximo') + '</div>' +
+      '<div class="resumo" style="margin-top:4px">' + esc(r.proximo_passo) + '</div>';
+  }
+  if (aberta && Array.isArray(aberta.objecoes) && aberta.objecoes.length) {
+    html += '<div class="rotulinho">' + t('reu.objecoes') + '</div>' +
+      '<ul class="ponto-lista">' + aberta.objecoes.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  }
+
+  // ── as sugestoes ─────────────────────────────────────────────────────────
+  if (aberta && aberta.sugestoes && aberta.sugestoes.length) {
+    html += '<div class="cartao" style="margin-top:16px;margin-bottom:0">' +
+      '<div class="cartao-titulo">' + t('reu.sugestoes') + '</div>' +
+      '<div class="cartao-sub">' + t('reu.sugestoes_sub') + '</div>' +
+      aberta.sugestoes.map((s) => linhaSugestao(r.id, s)).join('') +
+    '</div>';
+  }
+
+  if (r.processada_em && aberta && aberta.custo) {
+    html += '<div class="custo">' + t('reu.custo', {
+      quando: emDataHora(r.processada_em),
+      entrada: aberta.custo.entrada, saida: aberta.custo.saida }) + '</div>';
+  }
+
+  html += '<div class="pe">';
+  if (ia.ligada && ia.pronta && r.sugestoes_abertas !== undefined) {
+    const lendo = ocupado === 'ler-' + r.id;
+    html += '<button class="btn btn-secundario" data-ler="' + r.id + '"' + (lendo ? ' disabled' : '') + '>' +
+      icone(ICO.faisca, 13) + (lendo ? t('reu.lendo') : (r.processada_em ? t('reu.ler_de_novo') : t('reu.ler'))) +
+    '</button>';
+  }
+  if (Number(r.sugestoes_abertas) > 0 && !aberta) {
+    html += '<button class="btn btn-secundario" data-abrir="' + r.id + '">' +
+      t('reu.sugestoes') + ' (' + r.sugestoes_abertas + ')</button>';
+  }
+  html += '</div></div>';
+  return html;
+}
+
+function linhaSugestao(reuniao_id, s){
+  const decidida = s.estado !== 'sugerida';
+  const aplicando = ocupado === 'sug-' + s.id;
+  return '<div class="sug' + (decidida ? ' decidida' : '') + '">' +
+    '<div class="ico">' + icone(ICO_DA_SUGESTAO[s.tipo] || ICO.nota, 16) + '</div>' +
+    '<div class="corpo">' +
+      '<div class="acao">' + t('reu.sug_' + s.tipo) + '</div>' +
+      '<div class="oque">' + esc(s.titulo) + '</div>' +
+      (s.porque ? '<div class="porque">' + esc(s.porque) + '</div>' : '') +
+      (s.erro ? caixa('erro', s.erro) : '') +
+    '</div>' +
+    '<div class="dir">' +
+      (decidida
+        ? '<span class="ja' + (s.estado === 'descartada' ? ' nao' : '') + '">' +
+            t('reu.' + (s.estado === 'aplicada' ? 'aplicada' : 'descartada')) + '</span>'
+        : '<button class="btn btn-principal" data-aplicar="' + s.id + '" data-reu="' + reuniao_id + '"' +
+            (aplicando ? ' disabled' : '') + '>' + (aplicando ? t('reu.aplicando') : t('reu.aplicar')) + '</button>' +
+          '<button class="btn btn-secundario" data-descartar="' + s.id + '" data-reu="' + reuniao_id + '">' +
+            t('reu.descartar') + '</button>') +
+    '</div></div>';
+}
+
+// ── os botoes ──────────────────────────────────────────────────────────────
+function ligarBotoes(){
+  const ligar = el('btnLigarIa');
+  if (ligar) ligar.addEventListener('click', () => mexerNaIa(true));
+  const desligar = el('btnDesligarIa');
+  if (desligar) desligar.addEventListener('click', () => mexerNaIa(false));
+
+  document.querySelectorAll('[data-ler]').forEach((b) => {
+    b.addEventListener('click', () => ler(Number(b.getAttribute('data-ler'))));
+  });
+  document.querySelectorAll('[data-abrir]').forEach((b) => {
+    b.addEventListener('click', () => abrirSugestoes(Number(b.getAttribute('data-abrir'))));
+  });
+  document.querySelectorAll('[data-aplicar]').forEach((b) => {
+    b.addEventListener('click', () => decidir(
+      Number(b.getAttribute('data-reu')), Number(b.getAttribute('data-aplicar')), 'aplicar'));
+  });
+  document.querySelectorAll('[data-descartar]').forEach((b) => {
+    b.addEventListener('click', () => decidir(
+      Number(b.getAttribute('data-reu')), Number(b.getAttribute('data-descartar')), 'descartar'));
+  });
+}
+
+async function mexerNaIa(ligada){
+  erro = '';
+  try {
+    const r = await chamar('/ia', { method:'PUT', body: JSON.stringify({ ligada: ligada }) });
+    ia.ligada = r.ligada;
+    ia.pronta = r.pronta;
+  } catch (e) { erro = e.message; }
+  desenhar();
+}
+
+async function abrirSugestoes(id){
+  erro = '';
+  try {
+    const r = await chamar('/reunioes/' + id);
+    abertas[id] = { sugestoes: r.sugestoes || [], objecoes: (r.reuniao && r.reuniao.objecoes) || [] };
+  } catch (e) { erro = e.message; }
+  desenhar();
+}
+
+async function ler(id){
+  erro = '';
+  ocupado = 'ler-' + id;
+  desenhar();
+  try {
+    const r = await chamar('/reunioes/' + id + '/ler', { method:'POST', body: '{}' });
+    abertas[id] = { sugestoes: r.sugestoes || [], objecoes: (r.reuniao && r.reuniao.objecoes) || [],
+                    custo: r.custo };
+    const i = reunioes.findIndex((x) => Number(x.id) === Number(id));
+    if (i >= 0) reunioes[i] = Object.assign({}, reunioes[i], r.reuniao,
+      { sugestoes_abertas: (r.sugestoes || []).filter((s) => s.estado === 'sugerida').length });
+  } catch (e) {
+    erro = e.message;
+    const i = reunioes.findIndex((x) => Number(x.id) === Number(id));
+    if (i >= 0) reunioes[i] = Object.assign({}, reunioes[i], { falha: e.message });
+  }
+  ocupado = null;
+  desenhar();
+}
+
+async function decidir(reuniao_id, sugestao_id, oque){
+  erro = '';
+  ocupado = 'sug-' + sugestao_id;
+  desenhar();
+  try {
+    await chamar('/reunioes/' + reuniao_id + '/sugestoes/' + sugestao_id + '/' + oque,
+                 { method:'POST', body: '{}' });
+    await abrirSugestoes(reuniao_id);
+  } catch (e) { erro = e.message; }
+  ocupado = null;
+  desenhar();
+}
+
+// ── a gaveta ───────────────────────────────────────────────────────────────
+function abrirGaveta(){
+  el('gavetaTitulo').textContent = t('reu.nova');
+  el('gavetaSub').textContent = t('reu.sub');
+  el('gavetaAviso').innerHTML = '';
+  el('titulo').value = '';
+  el('participantes').value = '';
+  el('nota').value = '';
+  const agora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+  el('quando').value = agora.toISOString().slice(0, 16);
+  el('oport').innerHTML = '<option value="">' + esc(t('reu.falta_oport')) + '</option>' +
+    oportunidades.map((o) => '<option value="' + o.id + '">' +
+      esc((o.cliente_empresa || o.cliente_nome || o.titulo)) + '</option>').join('');
+  el('dicaNota').textContent = t('reu.nota_dica', {
+    min: ia.minimo_caracteres, max: Number(ia.teto_caracteres).toLocaleString(lang()) });
+  el('gaveta').classList.add('aberta');
+}
+
+async function salvar(){
+  if (salvando) return;
+  el('gavetaAviso').innerHTML = '';
+  const oportunidade_id = el('oport').value;
+  const titulo = el('titulo').value.trim();
+  const nota = el('nota').value.trim();
+  if (!oportunidade_id) { el('gavetaAviso').innerHTML = caixa('erro', t('reu.falta_oport')); return; }
+  if (!titulo) { el('gavetaAviso').innerHTML = caixa('erro', t('reu.falta_titulo')); return; }
+  if (!nota) { el('gavetaAviso').innerHTML = caixa('erro', t('reu.falta_nota')); return; }
+
+  salvando = true;
+  el('btnSalvar').textContent = t('reu.salvando');
+  el('btnSalvar').disabled = true;
+  try {
+    await chamar('/reunioes', { method:'POST', body: JSON.stringify({
+      oportunidade_id: Number(oportunidade_id), titulo: titulo, nota: nota,
+      participantes: el('participantes').value.trim() || null,
+      aconteceu_em: el('quando').value ? new Date(el('quando').value).toISOString() : null,
+    }) });
+    el('gaveta').classList.remove('aberta');
+    await carregar();
+  } catch (e) {
+    el('gavetaAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    salvando = false;
+    el('btnSalvar').textContent = t('reu.salvar');
+    el('btnSalvar').disabled = false;
+  }
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('reu.titulo');
+el('btnNova').textContent = t('reu.nova');
+el('btnFechar').textContent = t('reu.fechar');
+el('btnSalvar').textContent = t('reu.salvar');
+el('lblOport').textContent = t('reu.oportunidade');
+el('lblTitulo').textContent = t('reu.titulo_campo');
+el('lblQuando').textContent = t('reu.quando');
+el('lblParticipantes').textContent = t('reu.participantes');
+el('lblNota').textContent = t('reu.nota');
+
+el('btnNova').addEventListener('click', abrirGaveta);
+el('btnFechar').addEventListener('click', function(){ el('gaveta').classList.remove('aberta'); });
+el('btnSalvar').addEventListener('click', salvar);
+el('gaveta').addEventListener('click', function(ev){ if (ev.target === el('gaveta')) el('gaveta').classList.remove('aberta'); });
+
+carregar();
+</script>
+</body>
+</html>

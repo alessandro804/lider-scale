@@ -17,6 +17,10 @@ const MENU = [
   //   vende e entrega, nao do dono do sistema.
   { id:'central',       papeis:'*' },
   { id:'agenda',        papeis:'*' },
+  // ★★★ Reunioes fica logo depois da agenda de proposito: a agenda e o que
+  //   vai acontecer, a reuniao e o que aconteceu, e quem acabou de sair de
+  //   uma conversa procura a segunda ao lado da primeira.
+  { id:'reunioes',      papeis:'*' },
   { id:'propostas',     papeis:'*', pronto: false },
   { grupo: 'configuracao' },
   { id:'catalogo',      papeis:['super_adm','dono','gestor'], pronto: false },
@@ -50,6 +54,7 @@ const ICONES = {
   tickets:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>',
   disparos:'<path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4 20-7z"></path>',
   agenda:'<rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path>',
+  reunioes:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>',
   central:'<path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>',
   saude:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>',
   integracoes:'<path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8z"></path><path d="M15.5 7.5l3 3L22 7l-3-3"></path>',
