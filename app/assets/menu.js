@@ -13,6 +13,9 @@ const MENU = [
   { grupo: 'comercial' },
   { id:'inicio',        papeis:'*' },
   { id:'oportunidades', papeis:'*' },
+  // ★★★ A Central fica em COMERCIAL e nao em PLATAFORMA: ela e do time que
+  //   vende e entrega, nao do dono do sistema.
+  { id:'central',       papeis:'*' },
   { id:'propostas',     papeis:'*', pronto: false },
   { grupo: 'configuracao' },
   { id:'catalogo',      papeis:['super_adm','dono','gestor'], pronto: false },
@@ -42,6 +45,7 @@ const ICONES = {
   planos:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><path d="M7 7h.01"></path>',
   tickets:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>',
   disparos:'<path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4 20-7z"></path>',
+  central:'<path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>',
   saude:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>',
   integracoes:'<path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8z"></path><path d="M15.5 7.5l3 3L22 7l-3-3"></path>',
 };

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.tarefa{
+  display:flex; align-items:flex-start; gap:14px; padding:14px 16px;
+  background: var(--superficie); border:1px solid var(--borda);
+  border-radius: var(--raio); margin-bottom:9px; transition: var(--transicao);
+}
+.tarefa:hover{ border-color: var(--violeta-800); }
+.tarefa.presa{ opacity:.72; }
+.tarefa .corpo{ flex:1; min-width:0; }
+.tarefa .acao{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color: var(--violeta-200); }
+.tarefa .quem{ font-size:14.5px; font-weight:620; margin-top:3px; }
+.tarefa .oque{ font-size:12.5px; color: var(--texto-3); margin-top:2px; }
+.tarefa .pe{ font-size:11.5px; color: var(--texto-3); margin-top:7px; display:flex; gap:12px; flex-wrap:wrap; }
+.tarefa .pe .trava{ color: var(--ambar); font-weight:600; }
+.tarefa .dir{ flex:0 0 auto; display:flex; flex-direction:column; gap:7px; align-items:flex-end; }
+.tarefa.feita .quem{ text-decoration: line-through; color: var(--texto-3); }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:88px;margin-bottom:22px"></div>
+    <div class="esqueleto" style="height:44px;margin-bottom:22px"></div>
+    <div class="esqueleto" style="height:200px"></div>
+  </main>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CENTRAL DE ACAO · o que a venda deixou para fazer
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ NAO HA BOTAO DE "NOVA TAREFA", E A FALTA DELE E O DESENHO. Tudo
+   aqui nasceu de uma venda aceita, e e por isso que a fila vale: cada linha
+   tem origem rastreavel ate a proposta que a criou. Com um botao de criar a
+   mao, em duas semanas ninguem saberia mais se o que esta ali veio de uma
+   venda ou de alguem anotando o que lembrou, e a fila viraria uma lista de
+   recados que se ignora.
+
+   ★★★★★ TAREFA PRESA APARECE, E NAO SOME. O caminho obvio seria so mostrar
+   o que da para fazer. Mas tarefa invisivel e tarefa esquecida: se o aviso
+   do pagamento falhar, ninguem descobre que havia trabalho esperando,
+   porque nao ha o que olhar. Presa, ela aparece dizendo o que falta.
+
+   ★★★ O BOTAO DE DAR POR FEITA NEM APARECE NA PRESA, e o servidor recusa de
+   qualquer forma. A tela evita o erro; o servidor garante. */
+
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+Menu.montar('central');
+el('tituloTela').textContent = t('cen.titulo');
+
+let tarefas = [];
+let resumo = [];
+let aba = 'fazer';
+let erro = '';
+let ocupada = null;
+
+const ICO = {
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  relogio: '<circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path>',
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  voltar: '<path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path>',
+};
+function icone(caminho, tam){
+  return '<svg width="' + (tam||15) + '" height="' + (tam||15) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
+    caminho + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' ? ICO.alerta : ICO.certo, 17) + '<span>' + esc(texto) + '</span></div>';
+}
+
+function daAba(x){
+  if (aba === 'feitas') return x.estado === 'feita';
+  if (aba === 'esperando') return x.estado === 'aberta' && !x.liberada_em;
+  return x.estado === 'aberta' && !!x.liberada_em;
+}
+
+function conta(qual){
+  return resumo.reduce(function(n, r){ return n + (r[qual] || 0); }, 0);
+}
+
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('cen.titulo') + '</h2>' +
+    '<p>' + t('cen.sub') + '</p></div>';
+
+  const abas = [
+    ['fazer', t('cen.aba_fazer'), conta('liberadas')],
+    ['esperando', t('cen.aba_esperando'), conta('esperando')],
+    ['feitas', t('cen.aba_feitas'), conta('feitas')],
+  ];
+  html += '<div class="abas">' + abas.map(function(a){
+    return '<button type="button" class="aba' + (aba === a[0] ? ' ativa' : '') + '" data-aba="' + a[0] + '">' +
+      esc(a[1]) + (a[2] ? ' <span style="opacity:.65">' + a[2] + '</span>' : '') + '</button>';
+  }).join('') + '</div>';
+
+  /* ★★★★ Erro em vermelho, sozinho, e antes de qualquer outra coisa. */
+  if (erro) html += caixa('erro', erro);
+
+  const lista = tarefas.filter(daAba);
+  if (!lista.length) {
+    html += '<div class="cartao"><div class="cartao-titulo">' + t('cen.vazio_' + aba) + '</div>' +
+      '<div class="cartao-sub">' + t('cen.vazio_sub_' + aba) + '</div></div>';
+  } else {
+    html += lista.map(desenharTarefa).join('');
+  }
+
+  el('area').innerHTML = html;
+  ligar();
+}
+
+function desenharTarefa(x){
+  const presa = x.estado === 'aberta' && !x.liberada_em;
+  const pe = [];
+  if (x.responsavel) pe.push(esc(x.responsavel));
+  if (x.proposta_versao) pe.push(t('cen.proposta') + ' ' + x.proposta_versao);
+  if (x.estado === 'aberta' && x.dias_na_fila > 0) {
+    pe.push(t('cen.na_fila').replace('{{n}}', x.dias_na_fila));
+  }
+  if (presa) pe.push('<span class="trava">' + t('cen.esperando_sinal') + '</span>');
+
+  let botao = '';
+  if (x.estado === 'aberta' && !presa) {
+    botao = '<button type="button" class="btn btn-principal" data-feita="' + x.id + '"' +
+      (ocupada === x.id ? ' disabled' : '') + '>' +
+      icone(ICO.certo) + (ocupada === x.id ? t('cen.marcando') : t('cen.feita')) + '</button>';
+  } else if (x.estado === 'feita') {
+    botao = '<button type="button" class="btn btn-secundario" data-reabrir="' + x.id + '"' +
+      (ocupada === x.id ? ' disabled' : '') + '>' + icone(ICO.voltar) + t('cen.reabrir') + '</button>';
+  }
+
+  return '<div class="tarefa' + (presa ? ' presa' : '') + (x.estado === 'feita' ? ' feita' : '') + '">' +
+    '<div class="corpo">' +
+      '<div class="acao">' + esc(t('cen.acao.' + x.acao)) + '</div>' +
+      '<div class="quem">' + esc(x.cliente || '—') + '</div>' +
+      '<div class="oque">' + esc(x.titulo) + '</div>' +
+      (pe.length ? '<div class="pe">' + pe.join('<span style="opacity:.4">·</span>') + '</div>' : '') +
+      (x.observacao ? '<div class="pe">' + esc(x.observacao) + '</div>' : '') +
+    '</div>' +
+    '<div class="dir">' + botao + '</div>' +
+  '</div>';
+}
+
+function ligar(){
+  document.querySelectorAll('.aba').forEach(function(b){
+    b.addEventListener('click', function(){ aba = b.getAttribute('data-aba'); erro = ''; desenhar(); });
+  });
+  document.querySelectorAll('[data-feita]').forEach(function(b){
+    b.addEventListener('click', function(){ marcar(Number(b.getAttribute('data-feita')), 'feita'); });
+  });
+  document.querySelectorAll('[data-reabrir]').forEach(function(b){
+    b.addEventListener('click', function(){ marcar(Number(b.getAttribute('data-reabrir')), 'aberta'); });
+  });
+}
+
+async function marcar(id, estado){
+  erro = '';
+  ocupada = id;
+  desenhar();
+  try {
+    const r = await chamar('/tarefas/' + id, { method: 'PATCH', body: JSON.stringify({ estado: estado }) });
+    const i = tarefas.findIndex((x) => x.id === id);
+    if (i >= 0) Object.assign(tarefas[i], r.tarefa);
+    ocupada = null;
+    await carregar(false);
+  } catch (e) {
+    ocupada = null;
+    erro = e.message;
+    desenhar();
+  }
+}
+
+async function carregar(mostrarErro){
+  try {
+    const r = await chamar('/tarefas?estado=todas');
+    tarefas = r.tarefas || [];
+    resumo = r.resumo || [];
+    desenhar();
+  } catch (e) {
+    if (mostrarErro !== false) { erro = e.message; desenhar(); }
+  }
+}
+
+carregar(true);
+</script>
+</body>
+</html>
