@@ -11,7 +11,54 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/base.css">
 <link rel="stylesheet" href="assets/painel.css">
+<style>
+.grupo-rot{
+  font-size:11.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+  color: var(--texto-3); margin:0 2px 10px;
+}
+.grade + .grupo-rot{ margin-top:24px; }
+.metrica .pe.ruim{ color: var(--vermelho); font-weight:600; }
+.metrica .pe.bom{ color: var(--verde); }
 
+/* ── metas ───────────────────────────────────────────────────────────────── */
+.meta{ padding:13px 2px; border-bottom:1px solid var(--borda); }
+.meta:last-child{ border-bottom:0; padding-bottom:2px; }
+.meta .cab{ display:flex; gap:12px; align-items:baseline; justify-content:space-between; }
+.meta .quem{ font-size:14px; font-weight:620; }
+.meta .quem .oque{ font-weight:500; color: var(--texto-3); font-size:12.5px; margin-left:7px; }
+.meta .conta{ font-size:12.5px; color: var(--texto-3); white-space:nowrap; }
+.meta .conta b{ color: var(--texto); font-weight:650; }
+.meta .trilho{
+  height:7px; border-radius:99px; background: var(--superficie-3);
+  margin-top:9px; overflow:hidden;
+}
+.meta .trilho span{ display:block; height:100%; border-radius:99px; background: var(--violeta); }
+.meta.bateu .trilho span{ background: var(--verde); }
+.meta .pe{ font-size:11.5px; margin-top:6px; color: var(--texto-3); }
+.meta.abaixo .pe{ color: var(--ambar); font-weight:600; }
+.meta.bateu .pe{ color: var(--verde); }
+
+/* ── propostas paradas ───────────────────────────────────────────────────── */
+.par{
+  display:flex; gap:14px; align-items:center; padding:12px 2px;
+  border-bottom:1px solid var(--borda);
+}
+.par:last-child{ border-bottom:0; }
+.par .dias{
+  flex:0 0 52px; text-align:center; font-size:19px; font-weight:750; line-height:1;
+}
+.par .dias small{ display:block; font-size:10.5px; font-weight:600; color: var(--texto-3); margin-top:3px;
+  letter-spacing:.04em; text-transform:uppercase; }
+.par.quente .dias{ color: var(--ambar); }
+.par .corpo{ flex:1; min-width:0; }
+.par .nome{ font-size:14px; font-weight:620; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.par .sub{ font-size:12px; color: var(--texto-3); margin-top:2px; }
+.par .rs{ flex:0 0 auto; font-size:14px; font-weight:680; white-space:nowrap; }
+.par .btn{ flex:0 0 auto; padding:7px 12px; font-size:12.5px; }
+@media (max-width: 620px){
+  .par .rs{ display:none; }
+}
+</style>
 </head>
 <body>
 
@@ -20,7 +67,10 @@
 <div class="conteudo">
   <header class="topo">
     <h1 id="tituloTela"></h1>
-    <div class="topo-dir"></div>
+    <div class="topo-dir">
+      <select id="selMes" aria-label="Mes" style="max-width:190px"></select>
+      <button class="btn btn-secundario" id="btnMeta" hidden></button>
+    </div>
   </header>
 
   <main class="area" id="area">
@@ -32,6 +82,31 @@
       <div class="esqueleto" style="height:108px"></div>
     </div>
   </main>
+</div>
+
+<!-- definir meta -->
+<div class="gaveta" id="gaveta">
+  <div class="gaveta-folha">
+    <h2 id="gavetaTitulo"></h2>
+    <div class="sub" id="gavetaSub"></div>
+    <div id="gavetaAviso"></div>
+    <div class="campo">
+      <label for="mQuem" id="lblQuem"></label>
+      <select id="mQuem"></select>
+    </div>
+    <div class="campo">
+      <label for="mTipo" id="lblTipo"></label>
+      <select id="mTipo"></select>
+    </div>
+    <div class="campo">
+      <label for="mAlvo" id="lblAlvo"></label>
+      <input type="text" id="mAlvo" inputmode="decimal" autocomplete="off">
+    </div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFechar"></button>
+      <button class="btn btn-principal" id="btnSalvar"></button>
+    </div>
+  </div>
 </div>
 
 <script src="assets/idioma.js"></script>
@@ -46,25 +121,125 @@
 if (!Sessao.exigir()) throw new Error('sem sessao');
 
 const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const usuario = Sessao.usuario();
 Menu.montar('inicio');
 
-/* ── o menu depende do papel ─────────────────────────────────────────────
-   ★★★ A tela esconder o item NAO e a protecao: quem decide e o servidor, a
-   cada chamada. Isto aqui e so para a pessoa nao ver porta que nao abre. */
-function abrir(tela, titulo){
-  el('tituloTela').textContent = titulo || t('menu.inicio');
-  if (tela === 'inicio') return desenharInicio();
-  /* ★★ Tela que ainda nao existe diz o que esta por vir, em vez de abrir
-     vazia: tela em branco parece defeito, aviso parece plano. */
-  el('area').innerHTML =
-    '<div class="cartao">' +
-      '<div class="cartao-titulo">' + (titulo || tela) + '</div>' +
-      '<div class="cartao-sub">Esta tela entra na proxima leva. O que ja esta de pe por tras dela: a conta, os papeis, o catalogo e as regras de comissao.</div>' +
-    '</div>';
+const ICO = {
+  meta: '<circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle><path d="M12 3v3"></path>',
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam||14) + '" height="' + (tam||14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' + c + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' ? ICO.alerta : ICO.certo, 17) + '<span>' + esc(texto) + '</span></div>';
 }
 
-async function desenharInicio(){
+/* ★★★ A GESTAO DEFINE META, E QUEM MANDA NISSO E O SERVIDOR. Esconder o botao
+   e so para o closer nao bater numa porta que nao abre. */
+const PODE_META = ['dono', 'gestor'].indexOf(usuario && usuario.papel) >= 0 || !!(usuario && usuario.plataforma);
+
+const TIPOS_DINHEIRO = ['vendido', 'recebido'];
+let dados = null;
+let pessoas = [];
+let mes = mesDeHoje();
+let salvando = false;
+
+function mesDeHoje(){
+  const d = new Date();
+  return String(d.getFullYear()) + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+/* ★★ O rotulo do mes sai do proprio navegador, na lingua escolhida: lista de
+   nome de mes escrita a mao seria mais uma coisa para traduzir tres vezes e
+   esquecer de atualizar. */
+function rotuloDoMes(ym){
+  const p = ym.split('-');
+  const d = new Date(Number(p[0]), Number(p[1]) - 1, 1);
+  const mapa = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+  const txt = d.toLocaleDateString(mapa[Idioma.escolhido()] || 'pt-BR', { month: 'long', year: 'numeric' });
+  return txt.charAt(0).toUpperCase() + txt.slice(1);
+}
+function plural(n, umKey, muitosKey){ return t(Number(n) === 1 ? umKey : muitosKey); }
+
+/* ★★★ Dinheiro aparece arredondado na metrica (R$ 11,9 mil) porque centavo em
+   caixa grande nao informa nada e empurra o numero para fora do cartao. O
+   valor exato continua na lista e no titulo do elemento. */
+function curto(centavos){
+  const v = Number(centavos || 0) / 100;
+  const abs = Math.abs(v);
+  if (abs >= 1000000) return 'R$ ' + (v / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
+  if (abs >= 10000) return 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
+  return emReais(centavos);
+}
+function diasAte(iso){
+  if (!iso) return null;
+  return Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
+}
+
+// ── o mes ──────────────────────────────────────────────────────────────────
+function montarMeses(){
+  const hoje = new Date();
+  let html = '';
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+    const ym = String(d.getFullYear()) + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    html += '<option value="' + ym + '"' + (ym === mes ? ' selected' : '') + '>' + esc(rotuloDoMes(ym)) + '</option>';
+  }
+  el('selMes').innerHTML = html;
+}
+
+// ── a tela ─────────────────────────────────────────────────────────────────
+/* ★★★★★ A TELA NAO CONFIA NA FORMA DA RESPOSTA, e isto nao e paranoia: um
+   campo que chega faltando faz `d.vendido.vendas` estourar, e tela que
+   estoura no meio do desenho fica no esqueleto para sempre, exatamente o
+   defeito que ja apareceu duas vezes neste front. Normalizar uma vez na
+   entrada e o conserto na origem: o resto do codigo pode somar e comparar
+   sem perguntar se o campo veio.
+
+   ★★★ Zero e o padrao certo para painel: mes sem venda tem vendido zero, nao
+   vendido desconhecido. */
+function numero(v){ const n = Number(v); return isFinite(n) ? n : 0; }
+function normalizar(b){
+  const o = b || {};
+  const d = (x) => (x && typeof x === 'object' ? x : {});
+  return {
+    mes: String(o.mes || mes),
+    vendido:   { centavos: numero(d(o.vendido).centavos), vendas: numero(d(o.vendido).vendas) },
+    entrou:    { centavos: numero(d(o.entrou).centavos), parcelas: numero(d(o.entrou).parcelas) },
+    a_receber: { centavos: numero(d(o.a_receber).centavos), atrasado: numero(d(o.a_receber).atrasado),
+                 parcelas_atrasadas: numero(d(o.a_receber).parcelas_atrasadas) },
+    comissao:  { centavos: numero(d(o.comissao).centavos), linhas: numero(d(o.comissao).linhas) },
+    leads: numero(o.leads),
+    reunioes: numero(o.reunioes),
+    conversao: { enviadas: numero(d(o.conversao).enviadas), aceitas: numero(d(o.conversao).aceitas),
+                 percentual: d(o.conversao).percentual == null ? null : numero(d(o.conversao).percentual) },
+    previsao:  { centavos: numero(d(o.previsao).centavos), funil_aberto: numero(d(o.previsao).funil_aberto),
+                 taxa_usada: numero(d(o.previsao).taxa_usada), base_dias: numero(d(o.previsao).base_dias) },
+    metas: Array.isArray(o.metas) ? o.metas : [],
+    paradas: Array.isArray(o.paradas) ? o.paradas : [],
+    paradas_total: numero(o.paradas_total),
+  };
+}
+
+async function carregar(){
+  try {
+    dados = normalizar(await chamar('/painel?mes=' + encodeURIComponent(mes)));
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message || t('pnl.nao_carregou')) +
+      '<button class="btn btn-secundario" id="btnDeNovo" style="margin-top:14px">' + t('pnl.de_novo') + '</button>';
+    const b = el('btnDeNovo');
+    if (b) b.addEventListener('click', carregar);
+    return;
+  }
+  desenhar();
+}
+
+async function desenhar(){
   let conta = null;
   try { conta = (await chamar('/cadastro/minha-conta')).conta; } catch (e) { conta = null; }
 
@@ -89,33 +264,250 @@ async function desenharInicio(){
       '</div>';
   }
 
+  const d = dados;
+
+  /* ★★★★★ CONTA SEM NADA DENTRO NAO GANHA UMA PAREDE DE ZEROS. Dez zeros nao
+     ensinam nada a quem acabou de entrar; os tres passos ensinam. Assim que
+     existe o primeiro lead, os passos saem de cena e o painel assume. */
+  const vazia = !d.leads && !d.vendido.vendas && !d.paradas_total &&
+                !Number(d.entrou.centavos) && !Number(d.a_receber.centavos);
+  if (vazia && mes === mesDeHoje()) {
+    el('area').innerHTML = faixa +
+      '<div class="cartao">' +
+        '<div class="cartao-titulo">' + t('inicio.comecar') + '</div>' +
+        '<div class="cartao-sub">' + t('inicio.comecar_sub') + '</div>' +
+        passo(1, true, t('inicio.passo1'), t('inicio.passo1_sub')) +
+        passo(2, false, t('inicio.passo2'), t('inicio.passo2_sub')) +
+        passo(3, false, t('inicio.passo3'), t('inicio.passo3_sub')) +
+      '</div>';
+    return;
+  }
+
+  const atraso = Number(d.a_receber.atrasado);
+  const conv = d.conversao;
+
   el('area').innerHTML = faixa +
+    '<div class="grupo-rot">' + t('pnl.dinheiro') + '</div>' +
     '<div class="grade">' +
-      metrica(t('inicio.propostas_enviadas'), '0', t('inicio.nenhuma')) +
-      metrica(t('inicio.aguardando'), '0', t('inicio.nada_parado')) +
-      metrica(t('inicio.contratado'), emReais(0), t('inicio.sem_venda')) +
-      metrica(t('inicio.recebido'), emReais(0), t('inicio.sem_pagamento')) +
+      metrica(t('pnl.vendido'), curto(d.vendido.centavos),
+              d.vendido.vendas + ' ' + plural(d.vendido.vendas, 'pnl.venda', 'pnl.vendas'),
+              '', emReais(d.vendido.centavos)) +
+      metrica(t('pnl.entrou'), curto(d.entrou.centavos),
+              d.entrou.parcelas + ' ' + plural(d.entrou.parcelas, 'pnl.parcela', 'pnl.parcelas'),
+              '', emReais(d.entrou.centavos)) +
+      metrica(t('pnl.a_receber'), curto(d.a_receber.centavos),
+              atraso ? (emReais(atraso) + ' ' + t('pnl.atrasado'))
+                     : (Number(d.a_receber.centavos) ? t('pnl.em_dia') : t('pnl.nada_a_receber')),
+              atraso ? 'ruim' : (Number(d.a_receber.centavos) ? 'bom' : ''),
+              emReais(d.a_receber.centavos)) +
+      metrica(t('pnl.comissao'), curto(d.comissao.centavos),
+              d.comissao.linhas
+                ? (d.comissao.linhas + ' ' + plural(d.comissao.linhas, 'pnl.linha_comissao', 'pnl.linhas_comissao'))
+                : t('pnl.sem_comissao'),
+              '', emReais(d.comissao.centavos)) +
     '</div>' +
-    '<div class="cartao">' +
-      '<div class="cartao-titulo">' + t('inicio.comecar') + '</div>' +
-      '<div class="cartao-sub">' + t('inicio.comecar_sub') + '</div>' +
-      passo(1, true, t('inicio.passo1'), t('inicio.passo1_sub')) +
-      passo(2, false, t('inicio.passo2'), t('inicio.passo2_sub')) +
-      passo(3, false, t('inicio.passo3'), t('inicio.passo3_sub')) +
-    '</div>';
+
+    '<div class="grupo-rot">' + t('pnl.funil') + '</div>' +
+    '<div class="grade">' +
+      metrica(t('pnl.leads'), String(d.leads), d.leads ? '' : t('pnl.sem_lead')) +
+      metrica(t('pnl.reunioes'), String(d.reunioes), d.reunioes ? '' : t('pnl.sem_reuniao')) +
+      metrica(t('pnl.conversao'),
+              conv.percentual === null ? '0%' : (conv.percentual + '%'),
+              conv.enviadas ? t('pnl.de_propostas', { n: conv.enviadas }) : t('pnl.sem_proposta')) +
+      metrica(t('pnl.previsao'), curto(d.previsao.centavos),
+              d.previsao.taxa_usada
+                ? t('pnl.previsao_pe', { funil: curto(d.previsao.funil_aberto), taxa: d.previsao.taxa_usada })
+                : t('pnl.previsao_sem'),
+              '', emReais(d.previsao.centavos)) +
+    '</div>' +
+
+    cartaoMetas() +
+    cartaoParadas();
 }
 
-function metrica(rot, val, pe){
-  return '<div class="metrica"><div class="rot">' + rot + '</div>' +
-         '<div class="val num">' + val + '</div><div class="pe">' + pe + '</div></div>';
+function metrica(rot, val, pe, tom, exato){
+  return '<div class="metrica"' + (exato ? ' title="' + esc(exato) + '"' : '') + '>' +
+         '<div class="rot">' + esc(rot) + '</div>' +
+         '<div class="val num">' + esc(val) + '</div>' +
+         '<div class="pe' + (tom ? ' ' + tom : '') + '">' + esc(pe || '') + '</div></div>';
 }
 function passo(n, feito, tit, sub){
   return '<div class="passo' + (feito ? ' feito' : '') + '">' +
     '<div class="n">' + (feito ? '&#10003;' : n) + '</div>' +
-    '<div><div class="tit">' + tit + '</div><div class="sub">' + sub + '</div></div></div>';
+    '<div><div class="tit">' + esc(tit) + '</div><div class="sub">' + esc(sub) + '</div></div></div>';
 }
 
-desenharInicio();
+// ── quem esta abaixo da meta ───────────────────────────────────────────────
+function cartaoMetas(){
+  let corpo = '';
+  if (!dados.metas.length) {
+    corpo = '<div class="cartao-sub" style="margin:0">' + t('pnl.metas_vazio') + ' ' + t('pnl.metas_vazio_sub') + '</div>';
+  } else {
+    /* ★★★★ QUEM ESTA ABAIXO VEM PRIMEIRO. A pergunta e "quem esta abaixo da
+       meta", nao "como esta cada um": ordenar por nome obrigaria a procurar,
+       e quem procura nao olha todo dia. */
+    const ordem = dados.metas.slice().sort(function(a, b){
+      if (a.abaixo !== b.abaixo) return a.abaixo ? -1 : 1;
+      return (a.percentual || 0) - (b.percentual || 0);
+    });
+    corpo = ordem.map(linhaMeta).join('');
+  }
+  return '<div class="cartao">' +
+    '<div class="cartao-titulo">' + t('pnl.metas') + '</div>' +
+    '<div class="cartao-sub">' + t('pnl.metas_sub') + '</div>' +
+    corpo + '</div>';
+}
+
+function linhaMeta(m){
+  const dinheiro = TIPOS_DINHEIRO.indexOf(m.tipo) >= 0;
+  const fmt = (v) => (dinheiro ? emReais(v) : String(v));
+  const pc = Math.max(0, Math.min(100, Number(m.percentual || 0)));
+  const bateu = !m.abaixo;
+  const falta = Math.max(0, Number(m.alvo) - Number(m.feito));
+  return '<div class="meta' + (bateu ? ' bateu' : ' abaixo') + '">' +
+    '<div class="cab">' +
+      '<div class="quem">' + esc(m.pessoa || t('pnl.conta_toda')) +
+        '<span class="oque">' + t('pnl.tipo_' + m.tipo) + '</span></div>' +
+      '<div class="conta"><b>' + esc(fmt(m.feito)) + '</b> / ' + esc(fmt(m.alvo)) + '</div>' +
+    '</div>' +
+    '<div class="trilho"><span style="width:' + pc + '%"></span></div>' +
+    '<div class="pe">' + (bateu
+        ? (t('pnl.bateu') + ' (' + Number(m.percentual || 0) + '%)')
+        : (t('pnl.falta') + ' ' + esc(fmt(falta)) + ' (' + Number(m.percentual || 0) + '%)')) +
+    '</div></div>';
+}
+
+// ── propostas paradas ──────────────────────────────────────────────────────
+function cartaoParadas(){
+  let corpo;
+  if (!dados.paradas.length) {
+    corpo = '<div class="cartao-sub" style="margin:0">' + t('pnl.paradas_vazio') + ' ' + t('pnl.paradas_vazio_sub') + '</div>';
+  } else {
+    corpo = dados.paradas.map(linhaParada).join('');
+    const sobra = Number(dados.paradas_total || 0) - dados.paradas.length;
+    if (sobra > 0) {
+      corpo += '<div class="cartao-sub" style="margin:12px 0 0">' + t('pnl.mais_paradas', { n: sobra }) + '</div>';
+    }
+  }
+  return '<div class="cartao">' +
+    '<div class="cartao-titulo">' + t('pnl.paradas') + '</div>' +
+    '<div class="cartao-sub">' + t('pnl.paradas_sub') + '</div>' +
+    corpo + '</div>';
+}
+
+function linhaParada(p){
+  const dias = Number(p.dias || 0);
+  const vence = diasAte(p.validade_em);
+  const pe = [];
+  pe.push(p.closer ? esc(p.closer) : '');
+  if (vence !== null) pe.push(vence <= 0 ? t('pnl.vence_hoje')
+    : (t('pnl.vence_em') + ' ' + vence + ' ' + (vence === 1 ? t('pnl.dia') : t('pnl.dias'))));
+  return '<div class="par' + (dias >= 7 ? ' quente' : '') + '">' +
+    '<div class="dias">' + (dias || 0) +
+      '<small>' + (dias === 1 ? t('pnl.dia') : t('pnl.dias')) + '</small></div>' +
+    '<div class="corpo">' +
+      '<div class="nome">' + esc(p.cliente_empresa || p.cliente_nome || '') + '</div>' +
+      '<div class="sub">' + pe.filter(Boolean).join(' &middot; ') + '</div>' +
+    '</div>' +
+    '<div class="rs">' + emReais(p.total_centavos) + '</div>' +
+    '<a class="btn btn-secundario" href="oportunidades/?id=' + encodeURIComponent(p.oportunidade_id) + '">' +
+      t('pnl.ver_oportunidade') + '</a>' +
+  '</div>';
+}
+
+// ── a gaveta da meta ───────────────────────────────────────────────────────
+function abrirMeta(){
+  el('gavetaTitulo').textContent = t('pnl.gaveta_titulo');
+  el('gavetaSub').textContent = t('pnl.gaveta_sub');
+  el('gavetaAviso').innerHTML = '';
+  el('mAlvo').value = '';
+
+  el('mQuem').innerHTML = '<option value="">' + esc(t('pnl.conta_toda')) + '</option>' +
+    pessoas.map((p) => '<option value="' + p.id + '">' + esc(p.nome) + '</option>').join('');
+  el('mTipo').innerHTML = ['vendido', 'recebido', 'reunioes', 'propostas']
+    .map((x) => '<option value="' + x + '">' + esc(t('pnl.tipo_' + x)) + '</option>').join('');
+  rotularAlvo();
+  el('gaveta').classList.add('aberta');
+}
+function rotularAlvo(){
+  const dinheiro = TIPOS_DINHEIRO.indexOf(el('mTipo').value) >= 0;
+  el('lblAlvo').textContent = dinheiro ? t('pnl.alvo_reais') : t('pnl.alvo_conta');
+  el('mAlvo').placeholder = dinheiro ? '11.900,00' : '12';
+}
+
+/* ★★★★ O CAMPO ACEITA O QUE O BRASILEIRO DIGITA: "11.900,00", "11900",
+   "11.900". Quem digita meta de venda escreve com ponto de milhar sem
+   pensar, e exigir formato e transformar a tela em armadilha. Dinheiro sai
+   daqui em CENTAVOS INTEIROS, nunca em float. */
+function centavosDe(texto){
+  let s = String(texto || '').replace(/[^\d.,-]/g, '').trim();
+  if (!s) return null;
+  if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+  else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
+  const n = Number(s);
+  if (!isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+
+async function salvarMeta(){
+  if (salvando) return;
+  el('gavetaAviso').innerHTML = '';
+  const tipo = el('mTipo').value;
+  const dinheiro = TIPOS_DINHEIRO.indexOf(tipo) >= 0;
+  const cru = el('mAlvo').value;
+  const alvo = dinheiro ? centavosDe(cru) : (cru === '' ? null : Math.round(Number(String(cru).replace(/\D/g, ''))));
+  if (alvo === null || !isFinite(alvo)) { el('gavetaAviso').innerHTML = caixa('erro', t('pnl.falta_alvo')); return; }
+
+  salvando = true;
+  el('btnSalvar').textContent = t('pnl.salvando');
+  el('btnSalvar').disabled = true;
+  try {
+    await chamar('/metas', {
+      method: 'PUT',
+      body: JSON.stringify({
+        usuario_id: el('mQuem').value ? Number(el('mQuem').value) : null,
+        mes: mes, tipo: tipo, alvo: alvo,
+      }),
+    });
+    el('gaveta').classList.remove('aberta');
+    await carregarPessoas();
+    await carregar();
+  } catch (e) {
+    el('gavetaAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    salvando = false;
+    el('btnSalvar').textContent = t('pnl.salvar');
+    el('btnSalvar').disabled = false;
+  }
+}
+
+async function carregarPessoas(){
+  if (!PODE_META) return;
+  try {
+    const r = await chamar('/metas?mes=' + encodeURIComponent(mes));
+    pessoas = r.pessoas || [];
+    el('btnMeta').hidden = !r.pode_mexer;
+  } catch (e) { pessoas = []; }
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('menu.inicio');
+el('btnMeta').textContent = t('pnl.definir');
+el('btnFechar').textContent = t('pnl.fechar');
+el('btnSalvar').textContent = t('pnl.salvar');
+el('lblQuem').textContent = t('pnl.quem');
+el('lblTipo').textContent = t('pnl.oque');
+
+montarMeses();
+el('selMes').addEventListener('change', function(){ mes = el('selMes').value; carregar(); });
+el('btnMeta').addEventListener('click', abrirMeta);
+el('btnFechar').addEventListener('click', function(){ el('gaveta').classList.remove('aberta'); });
+el('btnSalvar').addEventListener('click', salvarMeta);
+el('mTipo').addEventListener('change', rotularAlvo);
+/* ★★ Clicar no fundo escuro fecha; clicar dentro da folha nao. */
+el('gaveta').addEventListener('click', function(ev){ if (ev.target === el('gaveta')) el('gaveta').classList.remove('aberta'); });
+
+carregarPessoas().then(carregar);
 </script>
 </body>
 </html>

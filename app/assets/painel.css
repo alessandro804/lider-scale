@@ -324,3 +324,30 @@ a.sb-item{ text-decoration:none; }
 .arquivo .nome{ font-size:14px; color: var(--texto); flex:1 1 auto; word-break:break-all; }
 .arquivo .nome.vazio{ color: var(--texto-3); }
 .arquivo input[type=file]{ display:none; }
+
+/* ── gaveta ────────────────────────────────────────────────────────────────
+   ★★★★ A folha que sobe por cima da tela para pedir um dado curto, em vez de
+   levar a pessoa para outra pagina e trazer de volta. Mora aqui, e nao dentro
+   de cada tela, porque a agenda e o painel usam a mesma: copia em cada pagina
+   e como duas gavetas que vao divergir no primeiro ajuste.
+
+   ★★★ `display:none` ate abrir. Sem isto o formulario fica colado embaixo da
+   lista, sempre visivel, e a tela parece ter duas telas. */
+.gaveta{
+  display:none; position:fixed; inset:0; z-index:60;
+  background: rgba(8,6,16,.72); backdrop-filter: blur(3px);
+  align-items:flex-start; justify-content:center; padding:28px 18px; overflow-y:auto;
+}
+.gaveta.aberta{ display:flex; }
+.gaveta-folha{
+  width:100%; max-width:520px; background: var(--superficie);
+  border:1px solid var(--borda); border-radius: var(--raio-g);
+  padding:24px; box-shadow: 0 24px 60px rgba(0,0,0,.5);
+}
+.gaveta-folha h2{ font-size:18px; font-weight:700; margin:0 0 4px; }
+.gaveta-folha .sub{ font-size:13px; color: var(--texto-3); margin-bottom:18px; }
+.gaveta-folha .pe{ display:flex; gap:10px; justify-content:flex-end; margin-top:22px; }
+@media (max-width: 560px){
+  .gaveta{ padding:0; }
+  .gaveta-folha{ max-width:none; min-height:100%; border:0; border-radius:0; }
+}
