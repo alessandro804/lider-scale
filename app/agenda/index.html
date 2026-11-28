@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.dia{ margin-bottom:22px; }
+.dia-titulo{
+  font-size:12.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+  color: var(--texto-2); padding:0 2px 9px; border-bottom:2px solid var(--borda); margin-bottom:10px;
+}
+.dia-titulo .hoje{ color: var(--violeta-200); }
+.comp{
+  display:flex; gap:14px; padding:13px 15px; background: var(--superficie);
+  border:1px solid var(--borda); border-radius: var(--raio); margin-bottom:8px;
+  transition: var(--transicao);
+}
+.comp:hover{ border-color: var(--violeta-800); }
+.comp.passou{ opacity:.6; }
+.comp .hora{ flex:0 0 58px; font-size:14.5px; font-weight:700; }
+.comp .hora small{ display:block; font-size:11px; font-weight:500; color: var(--texto-3); margin-top:1px; }
+.comp .corpo{ flex:1; min-width:0; }
+.comp .oque{ font-size:14.5px; font-weight:620; }
+.comp .quem{ font-size:12.5px; color: var(--texto-3); margin-top:2px; }
+.comp .pe{ font-size:11.5px; color: var(--texto-3); margin-top:7px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.comp .dir{ flex:0 0 auto; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+.comp .btn{ padding:7px 12px; font-size:12.5px; }
+.comp .onde{ color: var(--violeta-200); text-decoration:none; word-break:break-all; }
+.comp .onde:hover{ text-decoration:underline; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir">
+      <button class="btn btn-principal" id="btnNovo"></button>
+    </div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:88px;margin-bottom:22px"></div>
+    <div class="esqueleto" style="height:44px;margin-bottom:22px"></div>
+    <div class="esqueleto" style="height:200px"></div>
+  </main>
+</div>
+
+<!-- marcar compromisso -->
+<div class="gaveta" id="gaveta">
+  <div class="gaveta-folha">
+    <h2 id="gavetaTitulo"></h2>
+    <div class="sub" id="gavetaSub"></div>
+    <div id="gavetaAviso"></div>
+    <div class="campo">
+      <label for="oport" id="lblOport"></label>
+      <select id="oport"></select>
+    </div>
+    <div class="campo">
+      <label for="titulo" id="lblTitulo"></label>
+      <input type="text" id="titulo" maxlength="200">
+    </div>
+    <div class="campo">
+      <label for="tipo" id="lblTipo"></label>
+      <select id="tipo"></select>
+    </div>
+    <div class="campo">
+      <label for="quando" id="lblQuando"></label>
+      <input type="datetime-local" id="quando">
+    </div>
+    <div class="campo">
+      <label for="minutos" id="lblMinutos"></label>
+      <input type="number" id="minutos" value="60" min="5" max="1440" step="5">
+    </div>
+    <div class="campo">
+      <label for="onde" id="lblOnde"></label>
+      <input type="text" id="onde" maxlength="300">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-secundario" id="btnFechar" style="flex:0 0 auto"></button>
+      <button class="btn btn-principal" id="btnSalvar" style="flex:1"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   AGENDA · os compromissos, e o carimbo que eles produzem
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ESTA TELA EXISTE PARA UM BOTAO: "realizada". Ele carimba
+   `reuniao_realizada_em`, que e um dos seis marcos do Tempo ate o Dinheiro, e
+   ate agora esse carimbo dependia de alguem lembrar de marcar o marco a mao
+   depois da conversa. Ninguem lembra. Dar a reuniao por realizada e um gesto
+   que a pessoa faz naturalmente; o carimbo vem junto.
+
+   ★★★★ "NAO COMPARECEU" E UM BOTAO PROPRIO, ao lado de "realizada". Juntar os
+   dois num "fechar" perderia exatamente a informacao que importa quando a
+   taxa de reuniao cai: cancelado foi avisado, furo nao foi. */
+
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+Menu.montar('agenda');
+el('tituloTela').textContent = t('ag.titulo');
+el('btnNovo').textContent = t('ag.novo');
+el('btnFechar').textContent = t('ag.cancelar');
+el('btnSalvar').textContent = t('ag.salvar');
+el('lblOport').textContent = t('ag.oportunidade');
+el('lblTitulo').textContent = t('ag.titulo_campo');
+el('lblTipo').textContent = t('ag.tipo');
+el('lblQuando').textContent = t('ag.quando');
+el('lblMinutos').textContent = t('ag.minutos');
+el('lblOnde').textContent = t('ag.onde');
+
+const TIPOS = ['reuniao','call','mentoria','visita','outro'];
+let compromissos = [];
+let oportunidades = [];
+let erro = '';
+let recado = null;
+let ocupado = null;
+
+const ICO = {
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  furo: '<path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>',
+  sino: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path>',
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam||14) + '" height="' + (tam||14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' + c + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' ? ICO.alerta : ICO.certo, 17) + '<span>' + esc(texto) + '</span></div>';
+}
+
+const lang = () => Idioma.escolhido();
+function diaDe(iso){
+  const d = new Date(iso);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function rotuloDoDia(iso){
+  const d = new Date(iso);
+  const hoje = new Date();
+  const amanha = new Date(Date.now() + 86400000);
+  if (diaDe(iso) === diaDe(hoje)) return '<span class="hoje">' + t('ag.hoje') + '</span>';
+  if (diaDe(iso) === diaDe(amanha)) return t('ag.amanha');
+  try {
+    return d.toLocaleDateString(lang(), { weekday:'long', day:'2-digit', month:'long', timeZone:'America/Sao_Paulo' });
+  } catch (e) { return diaDe(iso); }
+}
+function hora(iso){
+  try { return new Date(iso).toLocaleTimeString(lang(), { hour:'2-digit', minute:'2-digit', timeZone:'America/Sao_Paulo' }); }
+  catch (e) { return ''; }
+}
+
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('ag.titulo') + '</h2><p>' + t('ag.sub') + '</p></div>';
+  if (erro) html += caixa('erro', erro);
+  if (recado) html += caixa(recado.tom, recado.texto);
+
+  if (!compromissos.length) {
+    html += '<div class="cartao"><div class="cartao-titulo">' + t('ag.vazia') + '</div>' +
+      '<div class="cartao-sub">' + t('ag.vazia_sub') + '</div></div>';
+    el('area').innerHTML = html;
+    return ligar();
+  }
+
+  /* agrupado por dia, porque e assim que se olha uma agenda */
+  const dias = [];
+  for (const c of compromissos) {
+    const d = diaDe(c.comeca_em);
+    let g = dias.find((x) => x.dia === d);
+    if (!g) { g = { dia: d, iso: c.comeca_em, itens: [] }; dias.push(g); }
+    g.itens.push(c);
+  }
+
+  html += dias.map(function(g){
+    return '<div class="dia"><div class="dia-titulo">' + rotuloDoDia(g.iso) + '</div>' +
+      g.itens.map(desenharComp).join('') + '</div>';
+  }).join('');
+
+  el('area').innerHTML = html;
+  ligar();
+}
+
+function desenharComp(c){
+  const passou = c.estado !== 'marcado';
+  const pe = [];
+  if (c.dono) pe.push(esc(c.dono));
+  if (c.onde) {
+    pe.push(/^https?:\/\//.test(c.onde)
+      ? '<a class="onde" href="' + esc(c.onde) + '" target="_blank" rel="noopener">' + esc(c.onde) + '</a>'
+      : esc(c.onde));
+  }
+  /* ★★★ O lembrete so e anunciado enquanto ainda pode sair. Depois da
+     reuniao, dizer que "o aviso sai" seria informacao velha na cara da
+     pessoa. */
+  if (c.estado === 'marcado' && c.aviso_estado === 'pendente' && c.aviso_em) {
+    pe.push('<span style="color:var(--violeta-200)">' + icone(ICO.sino, 12) + ' ' +
+      t('ag.lembrete').replace('{{quando}}', hora(c.aviso_em) + ' ' +
+        new Date(c.aviso_em).toLocaleDateString(lang(), { day:'2-digit', month:'2-digit', timeZone:'America/Sao_Paulo' })) +
+      '</span>');
+  }
+  if (c.estado !== 'marcado') pe.push('<strong>' + t('ag.estado.' + c.estado) + '</strong>');
+
+  let botoes = '';
+  if (c.estado === 'marcado') {
+    botoes =
+      '<button type="button" class="btn btn-principal" data-feito="' + c.id + '"' + (ocupado === c.id ? ' disabled' : '') + '>' +
+        icone(ICO.certo) + t('ag.realizada') + '</button>' +
+      '<button type="button" class="btn btn-secundario" data-furo="' + c.id + '"' + (ocupado === c.id ? ' disabled' : '') + '>' +
+        icone(ICO.furo) + t('ag.furou') + '</button>';
+  }
+
+  return '<div class="comp' + (passou ? ' passou' : '') + '">' +
+    '<div class="hora">' + hora(c.comeca_em) + '<small>' + c.minutos + ' min</small></div>' +
+    '<div class="corpo">' +
+      '<div class="oque">' + esc(c.titulo) + '</div>' +
+      '<div class="quem">' + esc(c.cliente_empresa || c.cliente_nome || t('ag.sem_cliente')) + '</div>' +
+      (pe.length ? '<div class="pe">' + pe.join('<span style="opacity:.4">·</span>') + '</div>' : '') +
+    '</div>' +
+    '<div class="dir">' + botoes + '</div>' +
+  '</div>';
+}
+
+function ligar(){
+  document.querySelectorAll('[data-feito]').forEach(function(b){
+    b.addEventListener('click', function(){ mudar(Number(b.getAttribute('data-feito')), 'realizado'); });
+  });
+  document.querySelectorAll('[data-furo]').forEach(function(b){
+    b.addEventListener('click', function(){ mudar(Number(b.getAttribute('data-furo')), 'nao_compareceu'); });
+  });
+}
+
+async function mudar(id, estado){
+  erro = ''; recado = null; ocupado = id;
+  desenhar();
+  try {
+    const r = await chamar('/agenda/' + id, { method:'PATCH', body: JSON.stringify({ estado: estado }) });
+    ocupado = null;
+    if (r.carimbou) {
+      recado = { tom:'certo', texto: t('ag.carimbado') + (r.etapa === 'reuniao' ? ' ' + t('ag.andou') : '') };
+    }
+    await carregar(false);
+  } catch (e) {
+    ocupado = null; erro = e.message; desenhar();
+  }
+}
+
+/* ── marcar ────────────────────────────────────────────────────────────── */
+function abrirGaveta(){
+  el('gavetaTitulo').textContent = t('ag.novo');
+  el('gavetaSub').textContent = t('ag.novo_sub');
+  el('gavetaAviso').innerHTML = '';
+  el('oport').innerHTML = '<option value="">' + esc(t('ag.escolha')) + '</option>' +
+    oportunidades.map(function(o){
+      return '<option value="' + o.id + '">' + esc(o.cliente_empresa || o.titulo) + '</option>';
+    }).join('');
+  el('tipo').innerHTML = TIPOS.map(function(x){
+    return '<option value="' + x + '">' + esc(t('ag.tipo.' + x)) + '</option>';
+  }).join('');
+  el('titulo').value = '';
+  el('onde').value = '';
+  el('minutos').value = 60;
+  const d = new Date(Date.now() + 86400000);
+  d.setMinutes(0, 0, 0);
+  el('quando').value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0') + 'T' + String(d.getHours()).padStart(2,'0') + ':00';
+  el('gaveta').classList.add('aberta');
+}
+
+async function salvar(){
+  el('gavetaAviso').innerHTML = '';
+  const oportunidade_id = el('oport').value;
+  const titulo = el('titulo').value.trim();
+  const quando = el('quando').value;
+  if (!oportunidade_id) { el('gavetaAviso').innerHTML = caixa('erro', t('ag.falta_oport')); return; }
+  if (!titulo) { el('gavetaAviso').innerHTML = caixa('erro', t('ag.falta_titulo')); return; }
+  if (!quando) { el('gavetaAviso').innerHTML = caixa('erro', t('ag.falta_quando')); return; }
+
+  el('btnSalvar').disabled = true;
+  try {
+    const r = await chamar('/agenda', { method:'POST', body: JSON.stringify({
+      oportunidade_id: Number(oportunidade_id),
+      titulo: titulo,
+      tipo: el('tipo').value,
+      comeca_em: new Date(quando).toISOString(),
+      minutos: Number(el('minutos').value) || 60,
+      onde: el('onde').value.trim() || null,
+    }) });
+    el('btnSalvar').disabled = false;
+    el('gaveta').classList.remove('aberta');
+    recado = recadoDoLembrete(r.aviso);
+    erro = '';
+    await carregar(false);
+  } catch (e) {
+    el('btnSalvar').disabled = false;
+    el('gavetaAviso').innerHTML = caixa('erro', e.message);
+  }
+}
+
+/* ★★★ O closer precisa saber de uma coisa so: o cliente vai ser lembrado ou
+   nao. O resto e detalhe de entrega e vive na fila do super ADM. */
+function recadoDoLembrete(aviso){
+  if (!aviso) return null;
+  if (aviso.estado === 'sem_numero') return { tom:'atencao', texto: t('ag.sem_whats') };
+  if (aviso.estado === 'na_fila' && aviso.sai_as) {
+    let q = '';
+    try {
+      q = new Date(aviso.sai_as).toLocaleString(lang(), { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', timeZone:'America/Sao_Paulo' });
+    } catch (e) { q = ''; }
+    return { tom:'certo', texto: t('ag.lembrete_posto').replace('{{quando}}', q) };
+  }
+  return null;
+}
+
+async function carregar(mostrarErro){
+  try {
+    const r = await chamar('/agenda');
+    compromissos = r.compromissos || [];
+    try {
+      const f = await chamar('/oportunidades/funil');
+      oportunidades = [];
+      for (const e of (f.etapas || [])) {
+        if (e.id !== 'ganho' && e.id !== 'perdido') oportunidades = oportunidades.concat(e.cartas);
+      }
+    } catch (e) { oportunidades = []; }
+    desenhar();
+  } catch (e) {
+    if (mostrarErro !== false) { erro = e.message; desenhar(); }
+  }
+}
+
+el('btnNovo').addEventListener('click', abrirGaveta);
+el('btnFechar').addEventListener('click', function(){ el('gaveta').classList.remove('aberta'); });
+el('btnSalvar').addEventListener('click', salvar);
+el('gaveta').addEventListener('click', function(ev){ if (ev.target === el('gaveta')) el('gaveta').classList.remove('aberta'); });
+
+carregar(true);
+</script>
+</body>
+</html>
