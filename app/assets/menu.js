@@ -20,7 +20,10 @@ const MENU = [
   { id:'propostas',     papeis:'*', pronto: false },
   { grupo: 'configuracao' },
   { id:'catalogo',      papeis:['super_adm','dono','gestor'], pronto: false },
-  { id:'comissoes',     papeis:['super_adm','dono','gestor'], pronto: false },
+  // ★★★ Closer tambem entra, e ve SO a propria comissao: quem vende tem
+  //   direito de saber quanto ganhou sem pedir a ninguem. Quem garante o
+  //   recorte e o servidor, nao este papel.
+  { id:'comissoes',     papeis:'*' },
   { id:'equipe',        papeis:['super_adm','dono'], pronto: false },
   { grupo: 'plataforma', papeis:['super_adm'] },
   { id:'contas',        papeis:['super_adm'], pronto: false },

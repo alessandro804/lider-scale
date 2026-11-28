@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.pessoas{ display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; margin-bottom:20px; }
+.pessoa-cartao{ background:var(--superficie); border:1px solid var(--borda); border-radius:var(--raio); padding:14px 15px; }
+.pessoa-cartao .nome{ font-size:13px; color:var(--texto-2); }
+.pessoa-cartao .rs{ font-size:20px; font-weight:700; margin-top:4px; }
+.pessoa-cartao .pago{ font-size:11.5px; color:var(--texto-3); margin-top:3px; }
+.com{
+  display:flex; gap:14px; align-items:flex-start; padding:13px 15px;
+  background:var(--superficie); border:1px solid var(--borda);
+  border-radius:var(--raio); margin-bottom:8px;
+}
+.com.paga{ opacity:.62; }
+.com .corpo{ flex:1; min-width:0; }
+.com .ev{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--violeta-200); }
+.com .quem{ font-size:14.5px; font-weight:620; margin-top:3px; }
+.com .conta{ font-size:12.5px; color:var(--texto-3); margin-top:3px; }
+.com .pe{ font-size:11.5px; color:var(--texto-3); margin-top:6px; display:flex; gap:10px; flex-wrap:wrap; }
+.com .dir{ flex:0 0 auto; text-align:right; display:flex; flex-direction:column; gap:7px; align-items:flex-end; }
+.com .valor{ font-size:17px; font-weight:700; white-space:nowrap; }
+.com .btn{ padding:7px 12px; font-size:12.5px; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:88px;margin-bottom:22px"></div>
+    <div class="esqueleto" style="height:44px;margin-bottom:22px"></div>
+    <div class="esqueleto" style="height:200px"></div>
+  </main>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COMISSOES · o que se deve, a quem, e sob que regra
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ CADA LINHA MOSTRA A CONTA, NAO SO O RESULTADO. "R$ 150,00" sozinho
+   obriga quem confere a refazer a venda de cabeca; "2% sobre R$ 7.500,00
+   recebidos" encerra a conversa. E o percentual mostrado e o que foi
+   CONGELADO na hora, nao o que esta na tabela de regras hoje: e por isso que
+   mudar a regra em marco nao reescreve janeiro.
+
+   ★★★★ NAO HA BOTAO DE LANCAR COMISSAO A MAO. Toda linha nasceu de um evento
+   com origem rastreavel. Um botao de lancamento avulso transformaria esta
+   tela numa planilha, e planilha de comissao e o que este sistema existe
+   para acabar. */
+
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+Menu.montar('comissoes');
+el('tituloTela').textContent = t('com.titulo');
+
+const usuario = Sessao.usuario() || {};
+/* ★★★ Closer so ve o proprio, e nao paga ninguem. A tela esconde o botao; o
+   servidor e que garante, com 403. */
+const podePagar = usuario.papel !== 'closer';
+
+let comissoes = [];
+let resumo = [];
+let aba = 'a_pagar';
+let erro = '';
+let ocupada = null;
+
+const ICO = {
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  voltar: '<path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path>',
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam||14) + '" height="' + (tam||14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' + c + '</svg>';
+}
+
+function emData(iso){
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleDateString(Idioma.escolhido(), { day:'2-digit', month:'2-digit', year:'2-digit', timeZone:'America/Sao_Paulo' }); }
+  catch (e) { return ''; }
+}
+
+/* ★★★★ A CONTA POR EXTENSO, lida da regra congelada dentro da propria
+   comissao. Nao se pergunta a tabela de regras: ela pode ter mudado. */
+function contaDe(c){
+  const r = c.regra || {};
+  if (Array.isArray(r.itens)) {
+    return r.itens.map(function(i){
+      return i.tipo === 'fixo'
+        ? (t('com.fixo') + ' ' + esc(i.produto_nome || ''))
+        : (i.percentual + '% ' + t('com.sobre') + ' R$ ' + emReais(i.base_centavos) +
+           (i.produto_nome ? ' (' + esc(i.produto_nome) + ')' : ''));
+    }).join(' + ');
+  }
+  if (r.tipo === 'fixo') return t('com.valor_fixo');
+  if (r.tipo === 'percentual') return r.percentual + '% ' + t('com.sobre') + ' R$ ' + emReais(c.base_centavos);
+  return '';
+}
+
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('com.titulo') + '</h2><p>' + t('com.sub') + '</p></div>';
+
+  if (resumo.length) {
+    html += '<div class="pessoas">' + resumo.map(function(p){
+      return '<div class="pessoa-cartao">' +
+        '<div class="nome">' + esc(p.pessoa || '—') + '</div>' +
+        '<div class="rs">R$ ' + emReais(p.a_pagar || 0) + '</div>' +
+        '<div class="pago">' + t('com.ja_pago') + ' R$ ' + emReais(p.paga || 0) + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  const abas = [['a_pagar', t('com.aba_pagar')], ['paga', t('com.aba_pagas')], ['todas', t('com.aba_todas')]];
+  html += '<div class="abas">' + abas.map(function(a){
+    return '<button type="button" class="aba' + (aba === a[0] ? ' ativa' : '') + '" data-aba="' + a[0] + '">' +
+      esc(a[1]) + '</button>';
+  }).join('') + '</div>';
+
+  if (erro) html += '<div class="aviso aviso-erro">' + icone(ICO.alerta, 17) + '<span>' + esc(erro) + '</span></div>';
+
+  if (!comissoes.length) {
+    html += '<div class="cartao"><div class="cartao-titulo">' + t('com.vazia') + '</div>' +
+      '<div class="cartao-sub">' + t('com.vazia_sub') + '</div></div>';
+  } else {
+    html += comissoes.map(desenharUma).join('');
+  }
+
+  el('area').innerHTML = html;
+  ligar();
+}
+
+function desenharUma(c){
+  const paga = c.estado === 'paga';
+  const pe = [];
+  pe.push(t('papel.' + c.papel_na_venda) || c.papel_na_venda);
+  pe.push(emData(c.criada_em));
+  if (paga && c.paga_em) pe.push(t('com.paga_em') + ' ' + emData(c.paga_em));
+
+  let botao = '';
+  if (podePagar && c.estado === 'a_pagar') {
+    botao = '<button type="button" class="btn btn-principal" data-pagar="' + c.id + '"' +
+      (ocupada === c.id ? ' disabled' : '') + '>' + icone(ICO.certo) +
+      (ocupada === c.id ? t('com.salvando') : t('com.pagar')) + '</button>';
+  } else if (podePagar && paga) {
+    botao = '<button type="button" class="btn btn-secundario" data-voltar="' + c.id + '"' +
+      (ocupada === c.id ? ' disabled' : '') + '>' + icone(ICO.voltar) + t('com.desfazer') + '</button>';
+  }
+
+  return '<div class="com' + (paga ? ' paga' : '') + '">' +
+    '<div class="corpo">' +
+      '<div class="ev">' + esc(t('com.ev.' + c.evento)) + '</div>' +
+      '<div class="quem">' + esc(c.pessoa || '—') + '</div>' +
+      '<div class="conta">' + esc(c.cliente_empresa || c.cliente_nome || c.oportunidade || '') + '</div>' +
+      '<div class="pe">' + pe.filter(Boolean).map(esc).join('<span style="opacity:.4">·</span>') + '</div>' +
+      '<div class="pe" style="color:var(--texto-2)">' + contaDe(c) + '</div>' +
+    '</div>' +
+    '<div class="dir"><div class="valor">R$ ' + emReais(c.valor_centavos) + '</div>' + botao + '</div>' +
+  '</div>';
+}
+
+function ligar(){
+  document.querySelectorAll('.aba').forEach(function(b){
+    b.addEventListener('click', function(){ aba = b.getAttribute('data-aba'); erro = ''; carregar(); });
+  });
+  document.querySelectorAll('[data-pagar]').forEach(function(b){
+    b.addEventListener('click', function(){ mudar(Number(b.getAttribute('data-pagar')), 'paga'); });
+  });
+  document.querySelectorAll('[data-voltar]').forEach(function(b){
+    b.addEventListener('click', function(){ mudar(Number(b.getAttribute('data-voltar')), 'a_pagar'); });
+  });
+}
+
+async function mudar(id, estado){
+  erro = ''; ocupada = id; desenhar();
+  try {
+    await chamar('/comissoes/' + id, { method:'PATCH', body: JSON.stringify({ estado: estado }) });
+    ocupada = null;
+    await carregar();
+  } catch (e) {
+    ocupada = null; erro = e.message; desenhar();
+  }
+}
+
+async function carregar(){
+  try {
+    const r = await chamar('/comissoes?estado=' + encodeURIComponent(aba));
+    comissoes = r.comissoes || [];
+    resumo = r.resumo || [];
+    desenhar();
+  } catch (e) {
+    erro = e.message; desenhar();
+  }
+}
+
+carregar();
+</script>
+</body>
+</html>
