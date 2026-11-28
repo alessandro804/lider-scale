@@ -66,7 +66,13 @@ el('tituloTela').textContent = t('int.titulo');
 /* ── estado da tela ───────────────────────────────────────────────────── */
 let dados = null;
 let aba = 'sicoob';
-let escolhido = null;      /* { nome, base64, bytes } */
+/* ★★★★★ NAO CHAMAR ISTO DE `escolhido`. O `idioma.js` ja declara uma
+   funcao global com esse nome, e os dois arquivos vivem no mesmo escopo
+   de script. Declarar `let escolhido` aqui e SyntaxError de redeclaracao,
+   e SyntaxError nao quebra uma linha: o navegador recusa o bloco INTEIRO
+   antes de rodar qualquer coisa. Foi assim que esta tela ficou no
+   esqueleto com a barra lateral vazia, sem erro nenhum na tela. */
+let arquivoEscolhido = null;      /* { nome, base64, bytes } */
 let erro = '';
 let recado = null;         /* { tom: 'certo' | 'atencao', texto } */
 let ocupado = '';          /* '' | 'enviando' | 'testando' */
@@ -206,8 +212,8 @@ function abaSicoob() {
       '<label>' + t('int.arquivo') + '</label>' +
       '<label class="arquivo">' +
         icone(ICO.arquivo, 20) +
-        '<span class="nome' + (escolhido ? '' : ' vazio') + '">' +
-          (escolhido ? esc(escolhido.nome) + '  (' + emBytes(escolhido.bytes) + ')' : t('int.nenhum')) +
+        '<span class="nome' + (arquivoEscolhido ? '' : ' vazio') + '">' +
+          (arquivoEscolhido ? esc(arquivoEscolhido.nome) + '  (' + emBytes(arquivoEscolhido.bytes) + ')' : t('int.nenhum')) +
         '</span>' +
         '<span class="btn btn-secundario" style="pointer-events:none">' + t('int.escolher') + '</span>' +
         '<input type="file" id="arq" accept=".pfx,.p12,application/x-pkcs12">' +
@@ -336,17 +342,17 @@ function ligar() {
    caminho do dinheiro so para receber um arquivo pequeno. */
 function pegarArquivo(ev) {
   const f = ev.target.files && ev.target.files[0];
-  if (!f) { escolhido = null; desenhar(); return; }
+  if (!f) { arquivoEscolhido = null; desenhar(); return; }
 
   const leitor = new FileReader();
   leitor.onerror = function () {
     erro = t('int.arquivo_ajuda');
-    escolhido = null;
+    arquivoEscolhido = null;
     desenhar();
   };
   leitor.onload = function () {
     const todo = String(leitor.result || '');
-    escolhido = { nome: f.name, bytes: f.size, base64: todo.slice(todo.indexOf(',') + 1) };
+    arquivoEscolhido = { nome: f.name, bytes: f.size, base64: todo.slice(todo.indexOf(',') + 1) };
     erro = '';
     desenhar();
     const s = el('senha');
@@ -359,7 +365,7 @@ async function enviar() {
   const senha = (el('senha') && el('senha').value) || '';
   erro = ''; recado = null;
 
-  if (!escolhido) { erro = t('int.nenhum'); desenhar(); return; }
+  if (!arquivoEscolhido) { erro = t('int.nenhum'); desenhar(); return; }
   if (!senha) { erro = t('int.senha'); desenhar(); return; }
 
   ocupado = 'enviando';
@@ -369,13 +375,13 @@ async function enviar() {
     const r = await chamar('/plataforma/certificado', {
       method: 'POST',
       body: JSON.stringify({
-        arquivo_base64: escolhido.base64,
-        nome: escolhido.nome,
+        arquivo_base64: arquivoEscolhido.base64,
+        nome: arquivoEscolhido.nome,
         senha: senha,
         provedor: 'sicoob',
       }),
     });
-    escolhido = null;
+    arquivoEscolhido = null;
     ocupado = '';
     await carregar(false);
     recado = { tom: 'certo', texto: t('int.enviado_ok') };

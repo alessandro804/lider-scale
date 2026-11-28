@@ -162,8 +162,22 @@ const Menu = {
     //   a pagina obriga a pessoa a procurar de novo a cada tela; o canto
     //   superior direito e onde a mao ja vai sozinha.
     const topoDir = document.querySelector('.topo-dir');
-    if (topoDir) {
-      topoDir.innerHTML =
+    // ★★★★★ ACRESCENTA, NAO SUBSTITUI, E ISSO FOI UM BUG DE VERDADE.
+    //   Enquanto esta linha era `topoDir.innerHTML = ...`, o menu APAGAVA o
+    //   que a propria tela tinha posto ali. A tela de Oportunidades declara
+    //   o botao "Nova oportunidade" dentro de `.topo-dir`; o menu montava
+    //   depois e levava o botao junto. A linha seguinte do script da tela
+    //   escrevia nesse botao, que ja nao existia, e morria com
+    //   `Cannot set properties of null`. Dali para baixo NADA rodava: a
+    //   lista nunca era buscada e a tela ficava no esqueleto para sempre,
+    //   sem nem uma mensagem de erro, porque quem mostraria o erro tambem
+    //   nao chegou a rodar.
+    //
+    //   A tela nao podia saber disso: do ponto de vista dela, o botao estava
+    //   no HTML. Entao o conserto e aqui, onde o estrago nascia, e nao na
+    //   tela que foi vitima dele.
+    if (topoDir && !document.getElementById('btnGlobo')) {
+      topoDir.insertAdjacentHTML('beforeend',
         '<div class="canto">' +
           '<button class="canto-btn" id="btnGlobo" title="' + t('menu.idioma') + '" aria-label="' + t('menu.idioma') + '">' +
             '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
@@ -191,7 +205,7 @@ const Menu = {
             '<span class="bolha">' + iniciais + '</span>' +
           '</button>' +
           '<div class="gota gota-larga" id="gotaPessoa">' + gotaDaPessoa() + '</div>' +
-        '</div>';
+        '</div>');
 
       // ★★★ so uma gota aberta por vez, e clique fora fecha. Duas abertas ao
       //   mesmo tempo se sobrepoem, e gota que nao fecha vira obstaculo.
