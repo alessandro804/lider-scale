@@ -28,6 +28,9 @@ const MENU = [
   //   direito de saber quanto ganhou sem pedir a ninguem. Quem garante o
   //   recorte e o servidor, nao este papel.
   { id:'comissoes',     papeis:'*' },
+  // ★★★ Conexoes fica em CONFIGURACAO e e so do dono: conectar o WhatsApp da
+  //   conta e decisao de quem responde por ela, nao de quem usa o canal.
+  { id:'conexoes',      papeis:['super_adm','dono'] },
   { id:'equipe',        papeis:['super_adm','dono'], pronto: false },
   { grupo: 'plataforma', papeis:['super_adm'] },
   { id:'contas',        papeis:['super_adm'], pronto: false },
@@ -48,6 +51,7 @@ const ICONES = {
   propostas:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path>',
   catalogo:'<path d="M20 7H4"></path><path d="M20 12H4"></path><path d="M20 17H4"></path>',
   comissoes:'<path d="M12 1v22"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>',
+  conexoes:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path>',
   equipe:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>',
   contas:'<path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path>',
   planos:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><path d="M7 7h.01"></path>',

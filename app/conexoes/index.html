@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conexoes · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.canal{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:18px 20px; margin-bottom:14px;
+}
+.canal .cab{ display:flex; gap:14px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
+.canal .oque{ font-size:15.5px; font-weight:650; }
+.canal .sub{ font-size:13px; color: var(--texto-3); margin-top:4px; line-height:1.55; max-width:62ch; }
+.canal .dir{ flex:0 0 auto; display:flex; gap:8px; align-items:center; }
+.canal .btn{ padding:8px 14px; font-size:13px; }
+.canal .numero{ font-size:13px; color: var(--texto-2); margin-top:10px; }
+.canal .numero b{ font-weight:650; }
+
+.luz{
+  display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700;
+  letter-spacing:.03em; text-transform:uppercase; padding:4px 10px; border-radius:99px;
+  border:1px solid var(--borda-forte); color: var(--texto-3); white-space:nowrap;
+}
+.luz .bola{ width:7px; height:7px; border-radius:99px; background: currentColor; flex:0 0 auto; }
+.luz.aberto{ color: var(--verde); border-color: var(--verde); }
+.luz.ligando{ color: var(--ambar); border-color: var(--ambar); }
+
+/* ── o codigo ───────────────────────────────────────────────────────────── */
+.qr-folha{ text-align:center; }
+.qr-caixa{
+  display:inline-block; background:#fff; padding:14px; border-radius:14px; margin:4px 0 14px;
+  line-height:0;
+}
+.qr-caixa img{ width:250px; height:250px; display:block; }
+.passos{ text-align:left; margin:0 0 18px; padding-left:20px; font-size:13.5px; line-height:1.7; color: var(--texto-2); }
+.passos li{ margin-bottom:4px; }
+.esperando{ font-size:12.5px; color: var(--texto-3); display:flex; align-items:center; gap:8px; justify-content:center; }
+.girando{
+  width:13px; height:13px; border-radius:99px; flex:0 0 auto;
+  border:2px solid var(--borda-forte); border-top-color: var(--violeta-200);
+  animation: gira .8s linear infinite;
+}
+@keyframes gira{ to{ transform: rotate(360deg); } }
+@media (max-width: 560px){ .qr-caixa img{ width:200px; height:200px; } }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:88px;margin-bottom:22px"></div>
+    <div class="esqueleto" style="height:130px;margin-bottom:14px"></div>
+    <div class="esqueleto" style="height:130px"></div>
+  </main>
+</div>
+
+<!-- o codigo para escanear -->
+<div class="gaveta" id="gaveta">
+  <div class="gaveta-folha qr-folha">
+    <h2 id="gavetaTitulo"></h2>
+    <div class="sub" id="gavetaSub"></div>
+    <div id="gavetaAviso"></div>
+    <div id="gavetaCorpo"></div>
+    <div class="pe" style="justify-content:center">
+      <button class="btn btn-secundario" id="btnFechar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const usuario = Sessao.usuario();
+Menu.montar('conexoes');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam||14) + '" height="' + (tam||14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' + c + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' ? ICO.alerta : ICO.certo, 17) + '<span>' + esc(texto) + '</span></div>';
+}
+
+const FINALIDADES = ['avisos', 'prospeccao'];
+let estado = { canais: {}, servidor_pronto: false, pode_mexer: false };
+let erro = '';
+let ocupado = null;
+let relogio = null;        // o que fica perguntando se ja escaneou
+let abertaAgora = null;
+
+const mapaLang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+function emDataHora(iso){
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+async function carregar(){
+  try {
+    estado = Object.assign(estado, await chamar('/canais'));
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message || t('cx.nao_carregou'));
+    return;
+  }
+  desenhar();
+}
+
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('cx.titulo') + '</h2><p>' + t('cx.sub') + '</p></div>';
+  if (erro) html += caixa('erro', erro);
+
+  /* ★★★★ Servidor nao configurado e aviso AMBAR, nao vermelho: nao e falha de
+     nada que a pessoa fez, e o resto do sistema segue funcionando. */
+  if (!estado.servidor_pronto) {
+    html += caixa('atencao', t('cx.servidor_fora') + ' ' + t('cx.servidor_fora_sub'));
+  }
+  if (!estado.pode_mexer) {
+    html += caixa('neutro', t('cx.so_dono'));
+  }
+
+  html += FINALIDADES.map(cartao).join('');
+  el('area').innerHTML = html;
+  ligarBotoes();
+}
+
+function cartao(finalidade){
+  const c = (estado.canais && estado.canais[finalidade]) || { estado: 'close' };
+  const aberto = c.estado === 'open';
+  const ligando = c.estado === 'connecting';
+  const trabalhando = ocupado === finalidade;
+
+  /* ★★★ A luz diz o estado em uma palavra, antes de a pessoa ler qualquer
+     coisa: e a primeira pergunta de quem abre esta tela. */
+  const luz = '<span class="luz' + (aberto ? ' aberto' : (ligando ? ' ligando' : '')) + '">' +
+    '<span class="bola"></span>' +
+    t(aberto ? 'cx.conectado' : (ligando ? 'cx.conectando' : 'cx.desconectado')) + '</span>';
+
+  let botoes = '';
+  if (estado.pode_mexer && estado.servidor_pronto) {
+    botoes += '<button class="btn btn-' + (aberto ? 'secundario' : 'principal') + '" data-conectar="' + finalidade + '"' +
+      (trabalhando ? ' disabled' : '') + '>' +
+      (trabalhando ? t('cx.abrindo') : t(aberto ? 'cx.reconectar' : 'cx.conectar')) + '</button>';
+    if (aberto || ligando) {
+      botoes += '<button class="btn btn-secundario" data-desconectar="' + finalidade + '">' +
+        t('cx.desconectar') + '</button>';
+    }
+  }
+
+  return '<div class="canal">' +
+    '<div class="cab">' +
+      '<div>' +
+        '<div class="oque">' + t('cx.' + finalidade) + '</div>' +
+        '<div class="sub">' + t('cx.' + finalidade + '_sub') + '</div>' +
+      '</div>' +
+      '<div class="dir">' + luz + botoes + '</div>' +
+    '</div>' +
+    (aberto && c.numero
+      ? '<div class="numero"><b>' + esc(soNumero(c.numero)) + '</b>' +
+        (c.conectado_em ? ' &middot; ' + t('cx.desde') + ' ' + esc(emDataHora(c.conectado_em)) : '') + '</div>'
+      : '') +
+    (c.erro ? caixa('erro', c.erro) : '') +
+  '</div>';
+}
+
+/* ★★ A Evolution devolve o dono como 5537999887766@s.whatsapp.net. O que a
+   pessoa reconhece e o numero, nao o endereco interno. */
+function soNumero(v){
+  const d = String(v || '').split('@')[0].replace(/\D/g, '');
+  if (d.length >= 12 && d.startsWith('55')) {
+    const s = d.slice(2);
+    return '+55 (' + s.slice(0, 2) + ') ' + s.slice(2, s.length - 4) + '-' + s.slice(-4);
+  }
+  return d || String(v || '');
+}
+
+function ligarBotoes(){
+  document.querySelectorAll('[data-conectar]').forEach((b) => {
+    b.addEventListener('click', () => conectar(b.getAttribute('data-conectar')));
+  });
+  document.querySelectorAll('[data-desconectar]').forEach((b) => {
+    b.addEventListener('click', () => desconectar(b.getAttribute('data-desconectar')));
+  });
+}
+
+// ── conectar ───────────────────────────────────────────────────────────────
+async function conectar(finalidade){
+  erro = '';
+  ocupado = finalidade;
+  desenhar();
+  let r = null;
+  try {
+    r = await chamar('/canais/' + finalidade + '/conectar', { method:'POST', body:'{}' });
+  } catch (e) {
+    erro = e.message;
+    ocupado = null;
+    desenhar();
+    return;
+  }
+  ocupado = null;
+
+  if (r.ja_conectado) { await carregar(); return; }
+  abrirCodigo(finalidade, r.qr);
+}
+
+function abrirCodigo(finalidade, qr){
+  abertaAgora = finalidade;
+  el('gavetaTitulo').textContent = t('cx.' + finalidade);
+  el('gavetaSub').textContent = t('cx.' + finalidade + '_sub');
+  el('gavetaAviso').innerHTML = finalidade === 'prospeccao' ? caixa('atencao', t('cx.mesmo_numero')) : '';
+
+  const imagem = qr && qr.base64
+    ? '<div class="qr-caixa"><img alt="" src="' + esc(qr.base64) + '"></div>'
+    : '';
+
+  el('gavetaCorpo').innerHTML =
+    '<ol class="passos">' +
+      '<li>' + t('cx.passo1') + '</li>' +
+      '<li>' + t('cx.passo2') + '</li>' +
+      '<li>' + t('cx.passo3') + '</li>' +
+    '</ol>' +
+    imagem +
+    (qr && qr.pareamento
+      ? '<div class="numero" style="margin-bottom:12px">' + esc(qr.pareamento) + '</div>' : '') +
+    '<div class="esperando"><span class="girando"></span>' + t('cx.esperando') + '</div>';
+
+  el('gaveta').classList.add('aberta');
+  comecarAPerguntar(finalidade);
+}
+
+/* ★★★★★ A TELA MUDA SOZINHA QUANDO A PESSOA ESCANEIA, e isso nao e enfeite:
+   sem isso ela fica olhando o codigo sem saber se funcionou, e acaba
+   escaneando de novo ou clicando em conectar outra vez, o que gera um codigo
+   novo e invalida o que ela acabou de ler.
+
+   ★★★ De 3 em 3 segundos, e para em 2 minutos. Perguntar para sempre deixa a
+   aba consumindo bateria e rede depois que a pessoa desistiu e foi fazer
+   outra coisa. */
+function comecarAPerguntar(finalidade){
+  pararDePerguntar();
+  const comecou = Date.now();
+  relogio = setInterval(async () => {
+    if (Date.now() - comecou > 120000) {
+      pararDePerguntar();
+      const c = el('gavetaCorpo');
+      if (c) c.innerHTML = caixa('atencao', t('cx.venceu'));
+      return;
+    }
+    let r = null;
+    try {
+      r = await chamar('/canais/' + finalidade + '/estado');
+    } catch (e) { return; }      // uma falha de rede no meio nao desiste
+    if (r.estado === 'open') {
+      pararDePerguntar();
+      el('gavetaCorpo').innerHTML = caixa('certo', t('cx.deu_certo'));
+      setTimeout(async () => {
+        el('gaveta').classList.remove('aberta');
+        await carregar();
+      }, 1200);
+    }
+  }, 3000);
+}
+function pararDePerguntar(){
+  if (relogio) { clearInterval(relogio); relogio = null; }
+}
+
+async function desconectar(finalidade){
+  erro = '';
+  try {
+    await chamar('/canais/' + finalidade, { method:'DELETE' });
+  } catch (e) { erro = e.message; }
+  await carregar();
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('cx.titulo');
+el('btnFechar').textContent = t('cx.fechar');
+el('btnFechar').addEventListener('click', function(){
+  pararDePerguntar();
+  el('gaveta').classList.remove('aberta');
+  carregar();
+});
+el('gaveta').addEventListener('click', function(ev){
+  if (ev.target === el('gaveta')) {
+    pararDePerguntar();
+    el('gaveta').classList.remove('aberta');
+    carregar();
+  }
+});
+/* ★★★ Sair da pagina com o relogio rodando deixaria a chamada pendurada. */
+window.addEventListener('beforeunload', pararDePerguntar);
+
+carregar();
+</script>
+</body>
+</html>
