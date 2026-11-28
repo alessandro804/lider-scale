@@ -567,6 +567,15 @@ el('btnMontar').addEventListener('click', async function () {
     if (recado && recado.tom === 'atencao') atencao('gavetaAviso', esc(recado.texto));
     else if (recado) el('gavetaAviso').innerHTML +=
       '<div class="aviso aviso-certo" style="margin-top:8px"><span>' + esc(recado.texto) + '</span></div>';
+
+    /* ★★★ O follow-up acontece sozinho, e justamente por isso precisa ser
+       dito: o closer nao pode ficar sem saber se o sistema vai cobrar ou se
+       a cobranca e com ele. Uma linha resolve. */
+    if (env.toques && env.toques.postos) {
+      el('gavetaAviso').innerHTML +=
+        '<div class="aviso aviso-certo" style="margin-top:8px"><span>' +
+        esc(t('prop.toques').replace('{{n}}', env.toques.postos)) + '</span></div>';
+    }
     b.textContent = t('prop.copiar');
     b.disabled = false;
     b.onclick = function () {
