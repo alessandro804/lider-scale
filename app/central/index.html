@@ -27,6 +27,42 @@
 .tarefa .pe .trava{ color: var(--ambar); font-weight:600; }
 .tarefa .dir{ flex:0 0 auto; display:flex; flex-direction:column; gap:7px; align-items:flex-end; }
 .tarefa.feita .quem{ text-decoration: line-through; color: var(--texto-3); }
+
+/* ── o provisionamento, dentro da propria tarefa ────────────────────────
+   ★★★ Nao e uma tela nova: e o estado da execucao automatica da tarefa que
+     ja esta aqui. Tarefa das outras acoes nao mostra nada disso. */
+.prov{
+  display:flex; align-items:center; gap:7px; margin-top:8px;
+  font-size:11.5px; line-height:1.5;
+}
+.prov .selo{
+  font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+  padding:2px 8px; border-radius:99px; border:1px solid var(--borda-forte);
+  color: var(--texto-3); white-space:nowrap; flex:0 0 auto;
+}
+.prov.feito .selo{ color: var(--verde); border-color: var(--verde); }
+.prov.falhou .selo{ color: var(--vermelho); border-color: var(--vermelho); }
+.prov.manual .selo, .prov.esperando .selo{ color: var(--ambar); border-color: var(--ambar); }
+.prov.na_fila .selo{ color: var(--violeta-200); border-color: var(--violeta-800); }
+/* ★★★★ O MOTIVO DA FALHA SAI EM VERMELHO, sozinho na sua propria linha, e
+     nunca grudado com o texto informativo do lado: quem bate o olho tem de
+     saber na hora que aquilo e o erro, e nao instrucao. */
+.prov .porque{ color: var(--texto-3); min-width:0; }
+.prov.falhou .porque{ color: var(--vermelho); }
+.prov-conta{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; color: var(--texto-3); }
+.prov .btn{ margin-left:4px; padding:5px 11px; font-size:12px; }
+.prov-amao{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  margin-top:9px; padding-top:9px; border-top:1px solid var(--borda);
+}
+.prov-amao label{ font-size:11.5px; color: var(--texto-3); }
+.prov-amao input{
+  flex:1 1 160px; min-width:120px; font-size:12.5px; padding:7px 10px;
+  background: var(--superficie-2); border:1px solid var(--borda);
+  border-radius: var(--raio-p); color: var(--texto);
+}
+.prov-amao input:focus{ outline:none; border-color: var(--violeta-400); }
+.prov-amao .btn{ padding:6px 12px; font-size:12px; }
 </style>
 </head>
 <body>
@@ -83,7 +119,10 @@ let tarefas = [];
 let resumo = [];
 let aba = 'fazer';
 let erro = '';
+let aviso = '';
 let ocupada = null;
+let podeMexer = false;
+let aMaoAberto = null;
 
 const ICO = {
   certo: '<path d="M20 6L9 17l-5-5"></path>',
@@ -98,7 +137,7 @@ function icone(caminho, tam){
 }
 function caixa(tom, texto){
   return '<div class="aviso aviso-' + tom + '">' +
-    icone(tom === 'erro' ? ICO.alerta : ICO.certo, 17) + '<span>' + esc(texto) + '</span></div>';
+    icone(tom === 'erro' || tom === 'atencao' ? ICO.alerta : ICO.certo, 17) + '<span>' + esc(texto) + '</span></div>';
 }
 
 function daAba(x){
@@ -125,8 +164,11 @@ function desenhar(){
       esc(a[1]) + (a[2] ? ' <span style="opacity:.65">' + a[2] + '</span>' : '') + '</button>';
   }).join('') + '</div>';
 
-  /* ★★★★ Erro em vermelho, sozinho, e antes de qualquer outra coisa. */
+  /* ★★★★ Erro em vermelho, sozinho, e antes de qualquer outra coisa. O aviso
+     informativo vem depois e em caixa propria: grudar os dois no mesmo texto
+     faz a pessoa ler instrucao onde esta escrito erro. */
   if (erro) html += caixa('erro', erro);
+  if (aviso) html += caixa('atencao', aviso);
 
   const lista = tarefas.filter(daAba);
   if (!lista.length) {
@@ -150,12 +192,28 @@ function desenharTarefa(x){
   }
   if (presa) pe.push('<span class="trava">' + t('cen.esperando_sinal') + '</span>');
 
+  /* ★★★★★ TAREFA DE PROVISIONAMENTO NAO USA O BOTAO GENERICO DE "FEITA", e
+     isso evita a tela se contradizer: fechar a tarefa a mao deixaria o
+     cartao dizendo "feita" com o provisionamento em vermelho logo abaixo, e
+     sem registro de qual conta foi criada do outro lado. Quem fecha essa
+     tarefa e a maquina, quando a conta sai; a mao, so pelo caminho que
+     PERGUNTA o identificador da conta. */
+  const porMaquina = !!x.provisionamento_estado &&
+    x.provisionamento_estado !== 'feito' && x.provisionamento_estado !== 'cancelado';
+
   let botao = '';
-  if (x.estado === 'aberta' && !presa) {
+  if (porMaquina) {
+    botao = '';
+  } else if (x.estado === 'aberta' && !presa) {
     botao = '<button type="button" class="btn btn-principal" data-feita="' + x.id + '"' +
       (ocupada === x.id ? ' disabled' : '') + '>' +
       icone(ICO.certo) + (ocupada === x.id ? t('cen.marcando') : t('cen.feita')) + '</button>';
-  } else if (x.estado === 'feita') {
+  } else if (x.estado === 'feita' && x.provisionamento_estado !== 'feito') {
+    /* ★★★★ TAREFA FECHADA PELA MAQUINA NAO SE REABRE. Reabrir existe para
+       quando alguem marcou como feita por engano; aqui a conta foi criada
+       de verdade do outro lado, e reabrir sugeriria que clicar de novo
+       criaria outra, quando na verdade nao faz nada. Botao que promete o
+       que nao cumpre e pior que botao nenhum. */
     botao = '<button type="button" class="btn btn-secundario" data-reabrir="' + x.id + '"' +
       (ocupada === x.id ? ' disabled' : '') + '>' + icone(ICO.voltar) + t('cen.reabrir') + '</button>';
   }
@@ -167,9 +225,55 @@ function desenharTarefa(x){
       '<div class="oque">' + esc(x.titulo) + '</div>' +
       (pe.length ? '<div class="pe">' + pe.join('<span style="opacity:.4">·</span>') + '</div>' : '') +
       (x.observacao ? '<div class="pe">' + esc(x.observacao) + '</div>' : '') +
+      desenharProvisionamento(x) +
     '</div>' +
     '<div class="dir">' + botao + '</div>' +
   '</div>';
+}
+
+/* ★★★★ O QUE A TELA MOSTRA DO PROVISIONAMENTO, e so o que serve para
+   decidir: em que pe esta, por que parou, e qual conta foi criada. Numero de
+   tentativa e hora da proxima nao entram, porque ninguem faz nada com eles.
+   Quando o servidor nao manda nada disso (as outras tres acoes), a funcao
+   devolve vazio e o cartao fica igual ao de antes. */
+function desenharProvisionamento(x){
+  const e = x.provisionamento_estado;
+  if (!e) return '';
+  const partes = ['<span class="selo">' + t('cen.prov.' + e) + '</span>'];
+  if (e === 'feito' && x.lider10_conta_id) {
+    partes.push('<span class="prov-conta">' + esc(x.lider10_conta_id) + '</span>');
+  }
+  /* o motivo que o outro sistema devolveu aparece traduzido pelo servidor e
+     nunca e trocado por um texto nosso dizendo que nao sabemos explicar */
+  const porque = e === 'falhou' ? x.provisionamento_erro : x.provisionamento_motivo;
+  if (porque) partes.push('<span class="porque">' + esc(porque) + '</span>');
+
+  let acao = '';
+  if (podeMexer && (e === 'falhou' || e === 'manual')) {
+    const ocupadoAqui = ocupada === 'p' + x.provisionamento_id;
+    acao = '<button type="button" class="btn btn-secundario" data-tentar="' + x.provisionamento_id + '"' +
+      (ocupadoAqui ? ' disabled' : '') + '>' +
+      (ocupadoAqui ? t('cen.prov.tentando') : t('cen.prov.tentar')) + '</button>' +
+      '<button type="button" class="btn btn-fantasma" data-amao="' + x.provisionamento_id + '">' +
+      t('cen.prov.a_mao') + '</button>';
+  }
+
+  /* ★★★★ O CAMPO DA CONTA E OBRIGATORIO, e por isso ele e um campo e nao uma
+     confirmacao: dizer "feito" sem dizer QUAL conta foi criada deixa uma
+     anotacao, nao um registro, e no mes seguinte ninguem consegue conferir.
+     Sem confirm nativo, como manda a casa. */
+  let aMao = '';
+  if (aMaoAberto === x.provisionamento_id) {
+    aMao = '<div class="prov-amao">' +
+      '<label for="campoContaLa">' + t('cen.prov.qual_conta') + '</label>' +
+      '<input id="campoContaLa" type="text" autocomplete="off">' +
+      '<button type="button" class="btn btn-principal" data-gravar="' + x.provisionamento_id + '">' +
+      t('cen.prov.gravar') + '</button>' +
+      '<button type="button" class="btn btn-fantasma" data-cancelar-amao="1">' +
+      t('cen.prov.desistir') + '</button>' +
+      '</div>';
+  }
+  return '<div class="prov ' + esc(e) + '">' + partes.join('') + acao + '</div>' + aMao;
 }
 
 function ligar(){
@@ -182,6 +286,66 @@ function ligar(){
   document.querySelectorAll('[data-reabrir]').forEach(function(b){
     b.addEventListener('click', function(){ marcar(Number(b.getAttribute('data-reabrir')), 'aberta'); });
   });
+  document.querySelectorAll('[data-tentar]').forEach(function(b){
+    b.addEventListener('click', function(){ tentarDeNovo(Number(b.getAttribute('data-tentar'))); });
+  });
+  document.querySelectorAll('[data-amao]').forEach(function(b){
+    b.addEventListener('click', function(){
+      aMaoAberto = Number(b.getAttribute('data-amao'));
+      erro = ''; aviso = '';
+      desenhar();
+      const campo = el('campoContaLa');
+      if (campo) campo.focus();
+    });
+  });
+  document.querySelectorAll('[data-cancelar-amao]').forEach(function(b){
+    b.addEventListener('click', function(){ aMaoAberto = null; desenhar(); });
+  });
+  document.querySelectorAll('[data-gravar]').forEach(function(b){
+    b.addEventListener('click', function(){ gravarAMao(Number(b.getAttribute('data-gravar'))); });
+  });
+}
+
+async function gravarAMao(id){
+  const campo = el('campoContaLa');
+  const valor = campo ? String(campo.value || '').trim() : '';
+  /* o campo vazio para aqui, com o aviso ao lado do proprio campo: mandar
+     para o servidor so para ele devolver o mesmo erro seria uma ida a toa */
+  if (!valor) { erro = t('cen.prov.falta_conta'); desenhar(); return; }
+  erro = '';
+  ocupada = 'p' + id;
+  desenhar();
+  try {
+    await chamar('/provisionamentos/' + id + '/resolvido', {
+      method: 'POST', body: JSON.stringify({ lider10_conta_id: valor }),
+    });
+    ocupada = null;
+    aMaoAberto = null;
+    await carregar(false);
+  } catch (e) {
+    ocupada = null;
+    erro = e.message;
+    desenhar();
+  }
+}
+
+/* ★★★ Tentar de novo nao monta pedido nenhum: ele repete o MESMO pedido, com
+   a mesma chave, de uma linha que ja existe. Por isso e um botao e nao um
+   formulario. */
+async function tentarDeNovo(id){
+  erro = '';
+  ocupada = 'p' + id;
+  desenhar();
+  try {
+    const r = await chamar('/provisionamentos/' + id + '/tentar', { method: 'POST', body: '{}' });
+    ocupada = null;
+    if (!r.mudou && r.motivo) aviso = r.motivo;
+    await carregar(false);
+  } catch (e) {
+    ocupada = null;
+    erro = e.message;
+    desenhar();
+  }
 }
 
 async function marcar(id, estado){
@@ -206,7 +370,10 @@ async function carregar(mostrarErro){
     const r = await chamar('/tarefas?estado=todas');
     tarefas = r.tarefas || [];
     resumo = r.resumo || [];
+    podeMexer = !!r.pode_mexer;
     desenhar();
+    erro = '';
+    aviso = '';
   } catch (e) {
     if (mostrarErro !== false) { erro = e.message; desenhar(); }
   }
