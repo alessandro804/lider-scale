@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Equipe · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.mb{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:15px 17px; margin-bottom:9px; cursor:pointer; transition: var(--transicao);
+  display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+}
+.mb:hover{ border-color: var(--borda-forte); }
+.mb.fora{ opacity:.55; }
+.mb .quem{ flex:1 1 220px; min-width:0; }
+.mb .nome{ font-size:14.5px; font-weight:650; line-height:1.35; }
+.mb .email{ font-size:12.5px; color: var(--texto-3); margin-top:2px; overflow:hidden; text-overflow:ellipsis; }
+.mb .lado{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:flex-end; }
+.mb .acesso{ flex:0 0 auto; font-size:11.5px; color: var(--texto-3); text-align:right; min-width:120px; }
+
+.selo-eq{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+  letter-spacing:.03em; text-transform:uppercase; padding:3px 9px; border-radius:99px;
+  border:1px solid var(--borda-forte); color: var(--texto-3); white-space:nowrap;
+}
+.selo-eq.papel{ color: var(--violeta-200); border-color: var(--violeta-800); }
+.selo-eq.ativo{ color: var(--verde); border-color: var(--verde); }
+.selo-eq.espera{ color: var(--ambar); border-color: var(--ambar); }
+.selo-eq.vencido{ color: var(--ambar); border-color: var(--ambar); }
+.selo-eq.desativado{ color: var(--texto-3); border-color: var(--borda-forte); }
+
+.gaveta-folha{ max-width:640px; }
+.par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+
+/* a caixa do link, que aparece uma vez */
+.link-caixa{
+  background: var(--superficie-2); border:1px solid var(--borda);
+  border-left:2px solid var(--verde); padding:14px; margin-top:14px;
+}
+.link-caixa .titulo{ font-size:13px; font-weight:700; margin-bottom:6px; }
+.link-caixa .linha{ display:flex; gap:8px; }
+.link-caixa input{ flex:1 1 auto; min-width:0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; }
+.link-caixa .nota{ font-size:12px; color: var(--texto-3); margin-top:8px; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"><button class="btn btn-principal" id="btnNovo"></button></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:78px;margin-bottom:20px"></div>
+    <div class="esqueleto" style="height:70px;margin-bottom:9px"></div>
+    <div class="esqueleto" style="height:70px"></div>
+  </main>
+</div>
+
+<div class="gaveta" id="gavetaMembro">
+  <div class="gaveta-folha">
+    <h2 id="membroTitulo"></h2>
+    <div class="sub" id="membroSub"></div>
+    <div id="membroAviso"></div>
+    <div id="membroCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFechar"></button>
+      <button class="btn btn-fantasma" id="btnDesativar"></button>
+      <button class="btn btn-secundario" id="btnLink"></button>
+      <button class="btn btn-principal" id="btnSalvar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+Menu.montar('equipe');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'style="flex:0 0 auto">' + c + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' || tom === 'atencao' ? ICO.alerta : ICO.certo, 17) +
+    '<span>' + esc(texto) + '</span></div>';
+}
+function emData(iso){
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleDateString(Idioma.escolhido(),
+    { day:'2-digit', month:'2-digit', year:'2-digit', timeZone:'America/Sao_Paulo' }); }
+  catch (e) { return ''; }
+}
+
+let equipe = [];
+let papeis = [];
+let eu = null;
+let erro = '';
+let aviso = '';
+let aberto = null;   // null: gaveta fechada · {id:null}: novo · {id:n}: membro
+
+async function carregar(){
+  try {
+    const r = await chamar('/equipe');
+    equipe = r.equipe || [];
+    papeis = r.papeis || [];
+    eu = r.eu;
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message);
+    return;
+  }
+  desenhar();
+}
+
+/* o estado de cada pessoa, numa palavra */
+function estadoDe(m){
+  if (!m.ativo) return 'desativado';
+  if (m.tem_senha || m.tem_google) return 'ativo';
+  if (m.convite_aberto) return 'espera';
+  return 'vencido';
+}
+
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('eq.titulo') + '</h2><p>' + t('eq.sub') + '</p></div>';
+  if (erro) html += caixa('erro', erro);
+  if (aviso) html += caixa('certo', aviso);
+
+  if (!equipe.length) {
+    html += '<div class="cartao" style="text-align:center;padding:34px 20px">' +
+      '<div class="cartao-titulo">' + t('eq.vazio') + '</div>' +
+      '<div class="cartao-sub">' + t('eq.vazio_sub') + '</div></div>';
+  } else {
+    html += equipe.map(desenharMembro).join('');
+  }
+
+  el('area').innerHTML = html;
+  ligar();
+  erro = '';
+  aviso = '';
+}
+
+function desenharMembro(m){
+  const estado = estadoDe(m);
+  const selos = [];
+  selos.push('<span class="selo-eq papel">' + t('papel.' + m.papel) + '</span>');
+  if (m.tem_google) selos.push('<span class="selo-eq">Google</span>');
+  selos.push('<span class="selo-eq ' + estado + '">' + t('eq.estado.' + estado) + '</span>');
+
+  const acesso = m.ultimo_acesso_em
+    ? t('eq.acesso_em').replace('{{dia}}', emData(m.ultimo_acesso_em))
+    : t('eq.nunca_entrou');
+
+  return '<div class="mb' + (m.ativo ? '' : ' fora') + '" data-membro="' + m.id + '">' +
+    '<div class="quem">' +
+      '<div class="nome">' + esc(m.nome) + (m.id === eu ? ' <span class="selo-eq">' + t('eq.voce') + '</span>' : '') + '</div>' +
+      '<div class="email">' + esc(m.email) + '</div>' +
+    '</div>' +
+    '<div class="lado">' + selos.join('') + '</div>' +
+    '<div class="acesso">' + acesso + '</div>' +
+  '</div>';
+}
+
+function ligar(){
+  document.querySelectorAll('[data-membro]').forEach(function (b) {
+    b.addEventListener('click', function () { abrir(Number(b.getAttribute('data-membro'))); });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA
+// ═══════════════════════════════════════════════════════════════════════════
+function abrir(id){
+  aberto = id ? equipe.find(function (m) { return m.id === id; }) : { id: null };
+  el('membroAviso').innerHTML = '';
+
+  const novo = !aberto.id;
+  const souEu = !novo && aberto.id === eu;
+  el('membroTitulo').textContent = novo ? t('eq.novo') : aberto.nome;
+  el('membroSub').textContent = novo ? t('eq.novo_sub')
+    : (souEu ? t('eq.eu_sub') : esc(aberto.email));
+
+  if (souEu) {
+    /* ★★★ o proprio acesso nao se mexe por aqui: rebaixar-se ou desativar-se
+       sem querer trancaria a conta. Quem decide sobre mim e outro
+       administrador, e a tela diz isso em vez de mostrar botao que o
+       servidor vai recusar. */
+    el('membroCorpo').innerHTML = caixa('neutro', t('eq.eu_dica'));
+  } else if (novo) {
+    el('membroCorpo').innerHTML =
+      campoDeNome('') +
+      '<div class="campo"><label for="campoEmail">' + t('eq.email') + '</label>' +
+        '<input id="campoEmail" type="email" value="">' +
+        '<div class="ajuda">' + t('eq.email_dica') + '</div></div>' +
+      '<div class="par">' +
+        campoDePapel('closer') +
+        '<div class="campo"><label for="campoCelular">' + t('eq.celular') + '</label>' +
+          '<input id="campoCelular" type="tel" inputmode="tel" value="" placeholder="5537999990000">' +
+          '<div class="ajuda">' + t('eq.celular_dica') + '</div></div>' +
+      '</div>';
+    ligarPapelDica();
+  } else {
+    const estado = estadoDe(aberto);
+    let cab = '';
+    if (estado === 'espera') {
+      cab = caixa('neutro', t('eq.espera_dica').replace('{{dia}}', emData(aberto.convite_expira_em)));
+    } else if (estado === 'vencido') {
+      cab = caixa('atencao', t('eq.vencido_dica'));
+    } else if (estado === 'desativado') {
+      cab = caixa('neutro', t('eq.desativado_dica'));
+    }
+    el('membroCorpo').innerHTML = cab +
+      campoDeNome(aberto.nome) +
+      campoDePapel(aberto.papel);
+    ligarPapelDica();
+  }
+
+  el('btnSalvar').style.display = souEu ? 'none' : '';
+  el('btnSalvar').textContent = novo ? t('eq.convidar') : t('eq.salvar');
+  el('btnDesativar').style.display = (novo || souEu) ? 'none' : '';
+  el('btnDesativar').textContent = (!novo && !aberto.ativo) ? t('eq.reativar') : t('eq.desativar');
+  el('btnLink').style.display = (novo || souEu || !aberto.ativo) ? 'none' : '';
+  el('btnLink').textContent = t('eq.novo_link');
+  el('gavetaMembro').classList.add('aberta');
+}
+
+/* ★★★ os campos que as DUAS gavetas usam moram num lugar so, com o id
+   escrito uma vez: id repetido em dois ramos ja matou uma tela inteira
+   (leva 3), e a varredura cobra o id unico no arquivo. */
+function campoDeNome(valor){
+  return '<div class="campo"><label for="campoNome">' + t('eq.nome') + '</label>' +
+    '<input id="campoNome" type="text" value="' + esc(valor || '') + '"></div>';
+}
+function campoDePapel(atual){
+  return '<div class="campo"><label for="campoPapel">' + t('eq.papel') + '</label>' +
+    seletorDePapel(atual) +
+    '<div class="ajuda" id="papelDica"></div></div>';
+}
+
+function seletorDePapel(atual){
+  /* super_adm nao aparece: nao e papel que esta tela da ou tira */
+  const lista = papeis.length ? papeis : ['dono', 'gestor', 'closer', 'sdr'];
+  return '<select id="campoPapel">' + lista.map(function (p) {
+    return '<option value="' + p + '"' + (p === atual ? ' selected' : '') + '>' + t('papel.' + p) + '</option>';
+  }).join('') + '</select>';
+}
+
+function ligarPapelDica(){
+  const campo = el('campoPapel');
+  if (!campo) return;
+  const mostrar = function () { el('papelDica').textContent = t('eq.papel.dica.' + campo.value); };
+  campo.addEventListener('change', mostrar);
+  mostrar();
+}
+
+/* ★★★★ O LINK APARECE UMA VEZ, e a caixa diz isso com todas as letras: o
+   banco guarda so a impressao do link (mesma regra das sessoes), entao
+   fechar a gaveta sem copiar significa gerar outro. */
+function mostrarLink(convite){
+  const zap = convite.whatsapp || {};
+  let nota = t('eq.link_uma_vez');
+  if (zap.enviado) nota = t('eq.link_zap_foi') + ' ' + nota;
+  else if (zap.motivo && zap.motivo !== 'sem_celular') nota = t('eq.link_zap_nao_foi') + ' ' + nota;
+
+  el('membroCorpo').innerHTML =
+    '<div class="link-caixa">' +
+      '<div class="titulo">' + t('eq.link_titulo') + '</div>' +
+      '<div class="linha">' +
+        '<input id="campoLink" type="text" readonly value="' + esc(convite.link) + '">' +
+        '<button type="button" class="btn btn-principal" id="btnCopiar">' + t('eq.copiar') + '</button>' +
+      '</div>' +
+      '<div class="nota">' + esc(nota) + ' ' +
+        t('eq.link_vence').replace('{{dia}}', emData(convite.expira_em)) + '</div>' +
+    '</div>';
+
+  el('btnSalvar').style.display = 'none';
+  el('btnDesativar').style.display = 'none';
+  el('btnLink').style.display = 'none';
+
+  el('btnCopiar').addEventListener('click', async function () {
+    const campo = el('campoLink');
+    campo.select();
+    let copiou = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(campo.value);
+        copiou = true;
+      } else {
+        copiou = document.execCommand('copy');
+      }
+    } catch (e) { copiou = false; }
+    el('btnCopiar').textContent = copiou ? t('eq.copiado') : t('eq.copie_a_mao');
+  });
+}
+
+async function salvar(){
+  const botao = el('btnSalvar');
+  const antes = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = t('eq.salvando');
+  el('membroAviso').innerHTML = '';
+  try {
+    if (!aberto.id) {
+      const r = await chamar('/equipe', { method: 'POST', body: JSON.stringify({
+        nome: el('campoNome').value,
+        email: el('campoEmail').value,
+        papel: el('campoPapel').value,
+        celular: el('campoCelular').value,
+      }) });
+      el('membroTitulo').textContent = r.usuario.nome;
+      el('membroSub').textContent = r.usuario.email;
+      mostrarLink(r.convite);
+      aviso = t('eq.convidado');
+      const lista = await chamar('/equipe');
+      equipe = lista.equipe || [];
+    } else {
+      await chamar('/equipe/' + aberto.id, { method: 'PATCH', body: JSON.stringify({
+        nome: el('campoNome').value,
+        papel: el('campoPapel').value,
+      }) });
+      el('gavetaMembro').classList.remove('aberta');
+      aviso = t('eq.salvo');
+      await carregar();
+      return;
+    }
+  } catch (e) {
+    el('membroAviso').innerHTML = caixa('erro', e.message);
+  }
+  botao.disabled = false;
+  botao.textContent = antes;
+}
+
+async function desativar(){
+  const botao = el('btnDesativar');
+  const voltando = aberto && !aberto.ativo;
+  botao.disabled = true;
+  el('membroAviso').innerHTML = '';
+  try {
+    await chamar('/equipe/' + aberto.id + '/ativo', {
+      method: 'PATCH', body: JSON.stringify({ ativo: !!voltando }),
+    });
+    el('gavetaMembro').classList.remove('aberta');
+    aviso = voltando ? t('eq.reativado') : t('eq.desativado');
+    await carregar();
+  } catch (e) {
+    el('membroAviso').innerHTML = caixa('erro', e.message);
+  }
+  botao.disabled = false;
+}
+
+async function linkNovo(){
+  const botao = el('btnLink');
+  botao.disabled = true;
+  el('membroAviso').innerHTML = '';
+  try {
+    const r = await chamar('/equipe/' + aberto.id + '/acesso', {
+      method: 'POST', body: JSON.stringify({}),
+    });
+    mostrarLink(r.convite);
+    const lista = await chamar('/equipe');
+    equipe = lista.equipe || [];
+  } catch (e) {
+    el('membroAviso').innerHTML = caixa('erro', e.message);
+  }
+  botao.disabled = false;
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('eq.titulo');
+el('btnNovo').textContent = t('eq.novo');
+el('btnFechar').textContent = t('eq.fechar');
+el('btnSalvar').textContent = t('eq.salvar');
+el('btnDesativar').textContent = t('eq.desativar');
+el('btnLink').textContent = t('eq.novo_link');
+
+el('btnNovo').addEventListener('click', function () { abrir(null); });
+el('btnFechar').addEventListener('click', function () {
+  el('gavetaMembro').classList.remove('aberta');
+  desenhar();
+});
+el('btnSalvar').addEventListener('click', salvar);
+el('btnDesativar').addEventListener('click', desativar);
+el('btnLink').addEventListener('click', linkNovo);
+el('gavetaMembro').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaMembro')) { el('gavetaMembro').classList.remove('aberta'); desenhar(); }
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') { el('gavetaMembro').classList.remove('aberta'); }
+});
+
+carregar();
+</script>
+</body>
+</html>

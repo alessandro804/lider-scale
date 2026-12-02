@@ -38,7 +38,9 @@ const MENU = [
   // ★★★ Conexoes fica em CONFIGURACAO e e so do dono: conectar o WhatsApp da
   //   conta e decisao de quem responde por ela, nao de quem usa o canal.
   { id:'conexoes',      papeis:['super_adm','dono'] },
-  { id:'equipe',        papeis:['super_adm','dono'], pronto: false },
+  // ★★★ Equipe e de quem ADMINISTRA a conta: dar e tirar acesso e decisao de
+  //   quem responde por ela, pelo mesmo motivo das Conexoes logo acima.
+  { id:'equipe',        papeis:['super_adm','dono'] },
   { grupo: 'plataforma', papeis:['super_adm'] },
   { id:'contas',        papeis:['super_adm'], pronto: false },
   { id:'planos',        papeis:['super_adm'], pronto: false },
