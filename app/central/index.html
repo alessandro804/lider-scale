@@ -117,6 +117,8 @@ el('tituloTela').textContent = t('cen.titulo');
 
 let tarefas = [];
 let resumo = [];
+let existem = null;
+let couberam = null;
 let aba = 'fazer';
 let erro = '';
 let aviso = '';
@@ -169,6 +171,16 @@ function desenhar(){
      faz a pessoa ler instrucao onde esta escrito erro. */
   if (erro) html += caixa('erro', erro);
   if (aviso) html += caixa('atencao', aviso);
+
+  /* ★★★★ Se o servidor cortou a lista, a tela DIZ. Lista cortada em silencio
+     faz a pessoa trabalhar achando que viu tudo, e numa fila da mais antiga
+     para a mais nova o que fica de fora e sempre o que acabou de entrar. */
+  const classe = (aba === 'feitas' ? 'feita' : aba);
+  if (existem && couberam && existem[classe] > couberam[classe]) {
+    html += caixa('atencao', t('cen.cortada')
+      .replace('{{mostradas}}', couberam[classe])
+      .replace('{{total}}', existem[classe]));
+  }
 
   const lista = tarefas.filter(daAba);
   if (!lista.length) {
@@ -370,6 +382,8 @@ async function carregar(mostrarErro){
     const r = await chamar('/tarefas?estado=todas');
     tarefas = r.tarefas || [];
     resumo = r.resumo || [];
+    existem = r.existem || null;
+    couberam = r.couberam || null;
     podeMexer = !!r.pode_mexer;
     desenhar();
     erro = '';

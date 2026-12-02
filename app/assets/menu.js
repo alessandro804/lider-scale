@@ -30,7 +30,7 @@ const MENU = [
   //   caminho do dinheiro: proposta aceita, contrato assinado, sinal pago.
   { id:'contratos',     papeis:'*' },
   { grupo: 'configuracao' },
-  { id:'catalogo',      papeis:['super_adm','dono','gestor'], pronto: false },
+  { id:'catalogo',      papeis:['super_adm','dono','gestor'] },
   // ★★★ Closer tambem entra, e ve SO a propria comissao: quem vende tem
   //   direito de saber quanto ganhou sem pedir a ninguem. Quem garante o
   //   recorte e o servidor, nao este papel.

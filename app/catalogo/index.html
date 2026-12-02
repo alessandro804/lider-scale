@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catalogo · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.pr{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:16px 18px; margin-bottom:10px; cursor:pointer; transition: var(--transicao);
+}
+.pr:hover{ border-color: var(--borda-forte); }
+.pr.fora{ opacity:.55; }
+.pr .cab{ display:flex; gap:14px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; }
+.pr .nome{ font-size:15px; font-weight:650; line-height:1.35; }
+.pr .desc{ font-size:12.5px; color: var(--texto-3); margin-top:3px; }
+.pr .valor{ font-size:15px; font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pr .ciclo{ font-size:11.5px; color: var(--texto-3); font-weight:400; }
+.pr .marcas{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+
+.marca{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+  letter-spacing:.03em; text-transform:uppercase; padding:3px 9px; border-radius:99px;
+  border:1px solid var(--borda-forte); color: var(--texto-3); white-space:nowrap;
+}
+.marca.acao{ color: var(--violeta-200); border-color: var(--violeta-800); }
+.marca.sinal{ color: var(--verde); border-color: var(--verde); }
+.marca.contrato{ color: var(--ambar); border-color: var(--ambar); }
+.marca.plano{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform:none; letter-spacing:0; }
+.marca.fora{ color: var(--texto-3); }
+
+.gaveta-folha{ max-width:720px; }
+.par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
+@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+
+/* ── os marcos de entrega ─────────────────────────────────────────────── */
+.gaveta-folha > div > .marcar{ margin-bottom:4px; }
+.marco{ display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+.marco input.nome{ flex:1 1 auto; min-width:0; }
+.marco input.peso{ flex:0 0 92px; text-align:right; }
+.marco .tirar{
+  flex:0 0 auto; background:none; border:1px solid var(--borda); color: var(--texto-3);
+  border-radius: var(--raio-p); padding:7px 10px; cursor:pointer; font-size:12px;
+}
+.marco .tirar:hover{ border-color: var(--vermelho); color: var(--vermelho); }
+
+.aviso-congela{
+  font-size:12.5px; color: var(--texto-2); line-height:1.6;
+  background: var(--superficie-2); border:1px solid var(--borda);
+  border-left:2px solid var(--violeta); border-radius:0;
+  padding:12px 14px; margin-bottom:16px;
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"><button class="btn btn-principal" id="btnNovo"></button></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:78px;margin-bottom:20px"></div>
+    <div class="esqueleto" style="height:96px;margin-bottom:10px"></div>
+    <div class="esqueleto" style="height:96px"></div>
+  </main>
+</div>
+
+<div class="gaveta" id="gavetaProduto">
+  <div class="gaveta-folha">
+    <h2 id="produtoTitulo"></h2>
+    <div class="sub" id="produtoSub"></div>
+    <div id="produtoAviso"></div>
+    <div id="produtoCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFechar"></button>
+      <button class="btn btn-fantasma" id="btnArquivar"></button>
+      <button class="btn btn-principal" id="btnSalvar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+Menu.montar('catalogo');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'style="flex:0 0 auto">' + c + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' || tom === 'atencao' ? ICO.alerta : ICO.certo, 17) +
+    '<span>' + esc(texto) + '</span></div>';
+}
+
+/* ★★★★★ O DINHEIRO SO E FORMATADO PARA LER. Quem converte para centavos e o
+   servidor, com o mesmo conversor que a proposta usa: uma segunda formula
+   aqui seria uma segunda verdade, e no dia em que uma mudasse, a tela
+   mostraria um preco e o cliente pagaria outro. Esta funcao so desenha. */
+function emReais(centavos){
+  const n = Number(centavos || 0) / 100;
+  return n.toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { style: 'currency', currency: 'BRL' });
+}
+const mapaLang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+
+/* para o campo de edicao: centavos viram "1.111,11", sem simbolo */
+function paraCampo(centavos){
+  return (Number(centavos || 0) / 100).toLocaleString('pt-BR',
+    { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+let produtos = [];
+let acoes = [];
+let podeMexer = false;
+let verArquivados = false;
+let erro = '';
+let aviso = '';
+let aberto = null;
+let marcos = [];
+
+async function carregar(){
+  try {
+    const r = await chamar('/catalogo?todos=1');
+    produtos = r.produtos || [];
+    acoes = r.acoes || [];
+    podeMexer = !!r.pode_mexer;
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message);
+    return;
+  }
+  desenhar();
+}
+
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('cat.titulo') + '</h2><p>' + t('cat.sub') + '</p></div>';
+  if (erro) html += caixa('erro', erro);
+  if (aviso) html += caixa('certo', aviso);
+  if (!podeMexer) html += caixa('neutro', t('cat.so_dono'));
+
+  const emVenda = produtos.filter(function (p) { return p.ativo; });
+  const fora = produtos.filter(function (p) { return !p.ativo; });
+
+  html += '<div class="abas">' +
+    '<button class="aba' + (!verArquivados ? ' ativa' : '') + '" data-aba="venda">' +
+      t('cat.aba_venda') + ' (' + emVenda.length + ')</button>' +
+    '<button class="aba' + (verArquivados ? ' ativa' : '') + '" data-aba="fora">' +
+      t('cat.aba_fora') + ' (' + fora.length + ')</button>' +
+    '</div>';
+
+  const lista = verArquivados ? fora : emVenda;
+  if (!lista.length) {
+    html += '<div class="cartao" style="text-align:center;padding:34px 20px">' +
+      '<div class="cartao-titulo">' + t(verArquivados ? 'cat.vazio_fora' : 'cat.vazio_venda') + '</div>' +
+      '<div class="cartao-sub">' + t(verArquivados ? 'cat.vazio_fora_sub' : 'cat.vazio_venda_sub') + '</div></div>';
+  } else {
+    html += lista.map(desenharProduto).join('');
+  }
+
+  el('area').innerHTML = html;
+  el('btnNovo').style.display = podeMexer ? '' : 'none';
+  ligar();
+  erro = '';
+  aviso = '';
+}
+
+function desenharProduto(p){
+  const marcas = [];
+  marcas.push('<span class="marca acao">' + t('cat.acao.' + p.acao_pos_venda) + '</span>');
+  if (p.exige_sinal) {
+    marcas.push('<span class="marca sinal">' + t('cat.sinal_de')
+      .replace('{{n}}', Number(p.sinal_percentual)) + '</span>');
+  }
+  if (p.exige_contrato) marcas.push('<span class="marca contrato">' + t('cat.com_contrato') + '</span>');
+  if (p.plano_lider10) marcas.push('<span class="marca plano">' + esc(p.plano_lider10) + '</span>');
+  if (p.preco_editavel) marcas.push('<span class="marca">' + t('cat.preco_editavel') + '</span>');
+  if ((p.marcos || []).length) {
+    marcas.push('<span class="marca">' + t('cat.n_marcos').replace('{{n}}', p.marcos.length) + '</span>');
+  }
+  if (p.variavel_percentual) {
+    marcas.push('<span class="marca">' + Number(p.variavel_percentual) + '% ' +
+      esc(p.variavel_base || '') + '</span>');
+  }
+  if (!p.ativo) marcas.push('<span class="marca fora">' + t('cat.fora_do_catalogo') + '</span>');
+
+  return '<div class="pr' + (p.ativo ? '' : ' fora') + '" data-produto="' + p.id + '">' +
+    '<div class="cab">' +
+      '<div style="min-width:0">' +
+        '<div class="nome">' + esc(p.nome) + '</div>' +
+        (p.descricao ? '<div class="desc">' + esc(p.descricao) + '</div>' : '') +
+      '</div>' +
+      '<div class="valor">' + emReais(p.preco_centavos) +
+        (p.recorrente ? '<div class="ciclo">' + t('cat.ciclo_' + (p.ciclo || 'mensal')) + '</div>' : '') +
+      '</div>' +
+    '</div>' +
+    '<div class="marcas">' + marcas.join('') + '</div>' +
+  '</div>';
+}
+
+function ligar(){
+  document.querySelectorAll('[data-aba]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      verArquivados = b.getAttribute('data-aba') === 'fora';
+      desenhar();
+    });
+  });
+  document.querySelectorAll('[data-produto]').forEach(function (b) {
+    b.addEventListener('click', function () { abrir(Number(b.getAttribute('data-produto'))); });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA
+// ═══════════════════════════════════════════════════════════════════════════
+function abrir(id){
+  aberto = id ? produtos.find(function (p) { return p.id === id; }) : null;
+  marcos = aberto ? (aberto.marcos || []).map(function (m) { return { nome: m.nome, peso: m.peso }; }) : [];
+  erro = '';
+  el('produtoAviso').innerHTML = '';
+  el('produtoTitulo').textContent = aberto ? aberto.nome : t('cat.novo');
+  el('produtoSub').textContent = aberto ? (aberto.slug + '  ·  ' + t('cat.sub_editar')) : t('cat.sub_novo');
+
+  const p = aberto || {};
+  el('produtoCorpo').innerHTML =
+    /* ★★★★ O AVISO DE QUE EDITAR NAO MEXE NO PASSADO VEM ANTES DOS CAMPOS,
+       porque e a duvida que faz alguem nao mexer no preco com medo. */
+    '<div class="aviso-congela">' + t('cat.congela') + '</div>' +
+    '<div class="campo"><label for="campoNome">' + t('cat.nome') + '</label>' +
+      '<input id="campoNome" type="text" value="' + esc(p.nome || '') + '"></div>' +
+    '<div class="campo"><label for="campoDescricao">' + t('cat.descricao') + '</label>' +
+      '<input id="campoDescricao" type="text" value="' + esc(p.descricao || '') + '"></div>' +
+    '<div class="par">' +
+      '<div class="campo"><label for="campoPreco">' + t('cat.preco') + '</label>' +
+        '<input id="campoPreco" type="text" inputmode="decimal" value="' +
+          esc(p.id ? paraCampo(p.preco_centavos) : '') + '" placeholder="1.500,00">' +
+        '<div class="ajuda">' + t('cat.preco_dica') + '</div></div>' +
+      '<div class="campo"><label for="campoAcao">' + t('cat.acao') + '</label>' +
+        '<select id="campoAcao">' + acoes.map(function (a) {
+          return '<option value="' + a + '"' + (p.acao_pos_venda === a ? ' selected' : '') + '>' +
+            t('cat.acao.' + a) + '</option>';
+        }).join('') + '</select>' +
+        '<div class="ajuda">' + t('cat.acao_dica') + '</div></div>' +
+    '</div>' +
+    '<label class="marcar"><input type="checkbox" id="campoPrecoEditavel"' +
+      (p.preco_editavel ? ' checked' : '') + '><span>' + t('cat.preco_editavel_dica') + '</span></label>' +
+    '<div class="par">' +
+      '<div class="campo"><label class="marcar" style="margin:0 0 8px">' +
+        '<input type="checkbox" id="campoRecorrente"' + (p.recorrente ? ' checked' : '') + '>' +
+        '<span>' + t('cat.recorrente') + '</span></label>' +
+        '<select id="campoCiclo">' +
+          '<option value="">' + t('cat.sem_ciclo') + '</option>' +
+          '<option value="mensal"' + (p.ciclo === 'mensal' ? ' selected' : '') + '>' + t('cat.ciclo_mensal') + '</option>' +
+          '<option value="anual"' + (p.ciclo === 'anual' ? ' selected' : '') + '>' + t('cat.ciclo_anual') + '</option>' +
+        '</select></div>' +
+      '<div class="campo"><label class="marcar" style="margin:0 0 8px">' +
+        '<input type="checkbox" id="campoExigeSinal"' + (p.id ? (p.exige_sinal ? ' checked' : '') : ' checked') + '>' +
+        '<span>' + t('cat.exige_sinal') + '</span></label>' +
+        '<input id="campoSinal" type="number" min="0" max="100" step="0.5" value="' +
+          esc(p.id ? Number(p.sinal_percentual) : 30) + '">' +
+        '<div class="ajuda">' + t('cat.sinal_dica') + '</div></div>' +
+    '</div>' +
+    '<div class="par">' +
+      '<div class="campo"><label for="campoVariavel">' + t('cat.variavel') + '</label>' +
+        '<input id="campoVariavel" type="number" min="0" max="100" step="0.1" value="' +
+          esc(p.variavel_percentual == null ? '' : Number(p.variavel_percentual)) + '">' +
+        '<div class="ajuda">' + t('cat.variavel_dica') + '</div></div>' +
+      '<div class="campo"><label for="campoVariavelBase">' + t('cat.variavel_base') + '</label>' +
+        '<input id="campoVariavelBase" type="text" value="' + esc(p.variavel_base || '') + '"></div>' +
+    '</div>' +
+    '<div class="cartao-titulo" style="margin:20px 0 4px">' + t('cat.entrega') + '</div>' +
+    '<div class="cartao-sub" style="margin-bottom:10px">' + t('cat.entrega_dica') + '</div>' +
+    '<div id="listaMarcos"></div>' +
+    '<button type="button" class="btn btn-secundario" id="btnMaisMarco">' + t('cat.mais_marco') + '</button>' +
+    '<div class="cartao-titulo" style="margin:22px 0 4px">' + t('cat.pos_venda') + '</div>' +
+    '<div class="par" style="margin-top:10px">' +
+      '<div class="campo"><label for="campoPlano">' + t('cat.plano') + '</label>' +
+        '<input id="campoPlano" type="text" value="' + esc(p.plano_lider10 || '') + '">' +
+        '<div class="ajuda">' + t('cat.plano_dica') + '</div></div>' +
+      '<div class="campo"><label class="marcar" style="margin:0">' +
+        '<input type="checkbox" id="campoExigeContrato"' + (p.exige_contrato ? ' checked' : '') + '>' +
+        '<span>' + t('cat.exige_contrato') + '</span></label>' +
+        '<div class="ajuda">' + t('cat.exige_contrato_dica') + '</div></div>' +
+    '</div>';
+
+  desenharMarcos();
+  el('btnMaisMarco').addEventListener('click', function () {
+    marcos.push({ nome: '', peso: 1 });
+    desenharMarcos();
+  });
+
+  el('btnArquivar').style.display = (podeMexer && aberto) ? '' : 'none';
+  el('btnArquivar').textContent = (aberto && !aberto.ativo) ? t('cat.devolver') : t('cat.arquivar');
+  el('btnSalvar').style.display = podeMexer ? '' : 'none';
+  el('btnSalvar').textContent = t('cat.salvar');
+  el('gavetaProduto').classList.add('aberta');
+}
+
+/* ★★★ Os marcos sao redesenhados inteiros a cada mudanca de quantidade, e o
+   que o usuario ja digitou e lido do campo ANTES de redesenhar: sem isso,
+   acrescentar o terceiro marco apagaria o que estava escrito nos dois
+   primeiros. */
+function lerMarcosDaTela(){
+  const campos = document.querySelectorAll('[data-marco]');
+  const lidos = [];
+  campos.forEach(function (linha) {
+    lidos.push({
+      nome: linha.querySelector('.nome').value,
+      peso: linha.querySelector('.peso').value,
+    });
+  });
+  if (lidos.length) marcos = lidos;
+}
+
+function desenharMarcos(){
+  const onde = el('listaMarcos');
+  onde.innerHTML = marcos.map(function (m, i) {
+    return '<div class="marco" data-marco="' + i + '">' +
+      '<input class="nome" type="text" value="' + esc(m.nome) + '" placeholder="' + t('cat.marco_nome') + '">' +
+      '<input class="peso" type="number" min="0.01" step="0.5" value="' + esc(m.peso) + '">' +
+      '<button type="button" class="tirar" data-tirar="' + i + '">' + t('cat.tirar') + '</button>' +
+    '</div>';
+  }).join('') || '<div class="cartao-sub">' + t('cat.sem_marcos') + '</div>';
+
+  onde.querySelectorAll('[data-tirar]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      lerMarcosDaTela();
+      marcos.splice(Number(b.getAttribute('data-tirar')), 1);
+      desenharMarcos();
+    });
+  });
+}
+
+function oQueFoiEditado(){
+  lerMarcosDaTela();
+  const recorrente = el('campoRecorrente').checked;
+  return {
+    nome: el('campoNome').value,
+    descricao: el('campoDescricao').value,
+    preco: el('campoPreco').value,
+    preco_editavel: el('campoPrecoEditavel').checked,
+    recorrente: recorrente,
+    ciclo: el('campoCiclo').value,
+    exige_sinal: el('campoExigeSinal').checked,
+    sinal_percentual: el('campoSinal').value,
+    variavel_percentual: el('campoVariavel').value,
+    variavel_base: el('campoVariavelBase').value,
+    acao_pos_venda: el('campoAcao').value,
+    plano_lider10: el('campoPlano').value,
+    exige_contrato: el('campoExigeContrato').checked,
+    marcos: marcos.filter(function (m) { return String(m.nome || '').trim(); }),
+  };
+}
+
+async function salvar(){
+  const botao = el('btnSalvar');
+  const antes = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = t('cat.salvando');
+  el('produtoAviso').innerHTML = '';
+  try {
+    const corpo = oQueFoiEditado();
+    if (aberto) await chamar('/catalogo/' + aberto.id, { method: 'PATCH', body: JSON.stringify(corpo) });
+    else await chamar('/catalogo', { method: 'POST', body: JSON.stringify(corpo) });
+    el('gavetaProduto').classList.remove('aberta');
+    aviso = aberto ? t('cat.salvo') : t('cat.criado');
+    await carregar();
+  } catch (e) {
+    /* o motivo que o servidor devolveu aparece inteiro, em vermelho, dentro
+       da propria gaveta: mandar a pessoa fechar para ler o erro seria
+       esconder o erro */
+    el('produtoAviso').innerHTML = caixa('erro', e.message);
+  }
+  botao.disabled = false;
+  botao.textContent = antes;
+}
+
+async function arquivar(){
+  const botao = el('btnArquivar');
+  const voltando = aberto && !aberto.ativo;
+  botao.disabled = true;
+  try {
+    await chamar('/catalogo/' + aberto.id + '/arquivar', {
+      method: 'PATCH', body: JSON.stringify({ ativo: !!voltando }),
+    });
+    el('gavetaProduto').classList.remove('aberta');
+    aviso = voltando ? t('cat.devolvido') : t('cat.arquivado');
+    await carregar();
+  } catch (e) {
+    el('produtoAviso').innerHTML = caixa('erro', e.message);
+  }
+  botao.disabled = false;
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('cat.titulo');
+el('btnNovo').textContent = t('cat.novo');
+el('btnFechar').textContent = t('cat.fechar');
+el('btnSalvar').textContent = t('cat.salvar');
+el('btnArquivar').textContent = t('cat.arquivar');
+
+el('btnNovo').addEventListener('click', function () { abrir(null); });
+el('btnFechar').addEventListener('click', function () {
+  el('gavetaProduto').classList.remove('aberta');
+});
+el('btnSalvar').addEventListener('click', salvar);
+el('btnArquivar').addEventListener('click', arquivar);
+el('gavetaProduto').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaProduto')) el('gavetaProduto').classList.remove('aberta');
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') el('gavetaProduto').classList.remove('aberta');
+});
+
+carregar();
+</script>
+</body>
+</html>
