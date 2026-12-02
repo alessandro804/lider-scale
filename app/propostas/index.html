@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Propostas · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.pp{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:14px 16px; margin-bottom:9px; cursor:pointer; transition: var(--transicao);
+  display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+}
+.pp:hover{ border-color: var(--borda-forte); }
+.pp.apagada{ opacity:.62; }
+.pp .quem{ flex:1 1 230px; min-width:0; }
+.pp .nome{ font-size:14.5px; font-weight:650; line-height:1.35; }
+.pp .neg{ font-size:12.5px; color: var(--texto-3); margin-top:2px; overflow:hidden; text-overflow:ellipsis; }
+.pp .meio{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.pp .dir{ flex:0 0 auto; text-align:right; min-width:120px; }
+.pp .valor{ font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pp .pe-linha{ font-size:11.5px; color: var(--texto-3); margin-top:3px; white-space:nowrap; }
+
+.selo-pp{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+  letter-spacing:.03em; text-transform:uppercase; padding:3px 9px; border-radius:99px;
+  border:1px solid var(--borda-forte); color: var(--texto-3); white-space:nowrap;
+}
+.selo-pp.enviada{ color: var(--violeta-200); border-color: var(--violeta-800); }
+.selo-pp.aceita{ color: var(--verde); border-color: var(--verde); }
+.selo-pp.vence{ color: var(--ambar); border-color: var(--ambar); }
+.selo-pp.expirada{ color: var(--ambar); border-color: var(--ambar); }
+.selo-pp.recusada{ color: var(--vermelho); border-color: var(--vermelho); }
+
+.busca-caixa{ margin-bottom:14px; }
+.busca-caixa input{ max-width:420px; }
+
+.gaveta-folha{ max-width:680px; }
+
+.pl-item{ display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:8px 0; border-bottom:1px solid var(--borda); }
+.pl-item .d{ color: var(--texto-3); font-size:12px; margin-top:2px; }
+.pl-item .v{ font-weight:650; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.pl-par{ display:flex; justify-content:space-between; gap:12px; font-size:12.5px; padding:6px 0; color: var(--texto-2); }
+.pl-total{ display:flex; justify-content:space-between; gap:12px; font-size:14px; font-weight:750; padding:10px 0 0; }
+
+.link-caixa{
+  background: var(--superficie-2); border:1px solid var(--borda);
+  border-left:2px solid var(--violeta); padding:12px 14px; margin-top:16px;
+}
+.link-caixa .titulo{ font-size:12.5px; font-weight:700; margin-bottom:6px; }
+.link-caixa .linha{ display:flex; gap:8px; }
+.link-caixa input{ flex:1 1 auto; min-width:0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:78px;margin-bottom:20px"></div>
+    <div class="esqueleto" style="height:66px;margin-bottom:9px"></div>
+    <div class="esqueleto" style="height:66px"></div>
+  </main>
+</div>
+
+<div class="gaveta" id="gavetaProposta">
+  <div class="gaveta-folha">
+    <h2 id="propostaTitulo"></h2>
+    <div class="sub" id="propostaSub"></div>
+    <div id="propostaAviso"></div>
+    <div id="propostaCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFechar"></button>
+      <button class="btn btn-principal" id="btnPdf"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+Menu.montar('propostas');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  olho: '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'style="flex:0 0 auto;vertical-align:-2px">' + c + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' || tom === 'atencao' ? ICO.alerta : ICO.certo, 17) +
+    '<span>' + esc(texto) + '</span></div>';
+}
+const mapaLang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+function dinheiro(centavos){
+  return (Number(centavos || 0) / 100).toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { style: 'currency', currency: 'BRL' });
+}
+function emData(iso){
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleDateString(Idioma.escolhido(),
+    { day:'2-digit', month:'2-digit', year:'2-digit', timeZone:'America/Sao_Paulo' }); }
+  catch (e) { return ''; }
+}
+/* P-0007 e apresentacao, nunca chave: a porta publica so abre por token */
+function numeroDe(p){ return 'P-' + String(p.id).padStart(4, '0'); }
+
+function diasAte(iso){
+  if (!iso) return null;
+  return Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
+}
+
+let propostas = [];
+let abas = {};
+let aba = 'enviada';
+let busca = '';
+let erro = '';
+let aberto = null;
+let relogioBusca = null;
+
+async function carregar(){
+  try {
+    const r = await chamar('/propostas' + (busca ? '?busca=' + encodeURIComponent(busca) : ''));
+    propostas = r.propostas || [];
+    abas = r.abas || {};
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message);
+    return;
+  }
+  desenhar();
+}
+
+/* o selo que a pessoa le, calculado do estado e da validade */
+function seloDe(p){
+  if (p.classe === 'encerrada' && p.estado === 'enviada') return ['expirada', t('pl.estado.expirada')];
+  if (p.estado === 'enviada') {
+    const dias = diasAte(p.validade_em);
+    if (dias !== null && dias <= 3) {
+      return ['vence', dias <= 0 ? t('pl.vence_hoje') : t('pl.vence_em').replace('{{n}}', dias)];
+    }
+    return ['enviada', t('pl.estado.enviada')];
+  }
+  if (p.estado === 'aceita') return ['aceita', t('pl.estado.aceita')];
+  if (p.estado === 'recusada') return ['recusada', t('pl.estado.recusada')];
+  if (p.estado === 'substituida') return ['', t('pl.estado.substituida')];
+  return ['', t('pl.estado.rascunho')];
+}
+
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('pl.titulo') + '</h2><p>' + t('pl.sub') + '</p></div>';
+  if (erro) html += caixa('erro', erro);
+
+  html += '<div class="campo busca-caixa"><input id="campoBusca" type="text" value="' + esc(busca) + '" ' +
+    'placeholder="' + t('pl.busca') + '"></div>';
+
+  const ordem = ['enviada', 'rascunho', 'aceita', 'encerrada'];
+  html += '<div class="abas">' + ordem.map(function (c) {
+    const a = abas[c] || { existem: 0 };
+    return '<button class="aba' + (aba === c ? ' ativa' : '') + '" data-aba="' + c + '">' +
+      t('pl.aba.' + c) + ' (' + a.existem + ')</button>';
+  }).join('') + '</div>';
+
+  const daAba = propostas.filter(function (p) { return p.classe === aba; });
+  const resumo = abas[aba] || { existem: 0, couberam: daAba.length };
+
+  /* ★★★★ A LISTA NUNCA CORTA EM SILENCIO, regra da Central: quando sobrou
+     coisa de fora, a tela diz quantas, em caixa propria. */
+  if (resumo.existem > resumo.couberam) {
+    html += caixa('neutro', t('pl.cortada')
+      .replace('{{n}}', resumo.couberam).replace('{{total}}', resumo.existem));
+  }
+
+  if (!daAba.length) {
+    html += '<div class="cartao" style="text-align:center;padding:34px 20px">' +
+      '<div class="cartao-titulo">' + t(busca ? 'pl.vazio_busca' : 'pl.vazio.' + aba) + '</div>' +
+      '<div class="cartao-sub">' + t(busca ? 'pl.vazio_busca_sub' : 'pl.vazio_sub.' + aba) + '</div></div>';
+  } else {
+    html += daAba.map(desenharProposta).join('');
+  }
+
+  el('area').innerHTML = html;
+  ligar();
+  erro = '';
+}
+
+function desenharProposta(p){
+  const selo = seloDe(p);
+  const selos = [];
+  selos.push('<span class="selo-pp">' + numeroDe(p) + ' · v' + p.versao + '</span>');
+  selos.push('<span class="selo-pp ' + selo[0] + '">' + selo[1] + '</span>');
+  if (Number(p.aberturas) > 0) {
+    selos.push('<span class="selo-pp">' + icone(ICO.olho, 12) + ' ' + Number(p.aberturas) + '</span>');
+  }
+
+  const quando = p.enviada_em || p.criada_em;
+  const rodape = [];
+  if (p.closer) rodape.push(esc(p.closer));
+  rodape.push(emData(quando));
+
+  /* o atributo vem antes da classe para o pedaco de HTML nao parecer frase
+     de tela na varredura dos idiomas, mesma licao da leva 7 */
+  return '<div data-proposta="' + p.id + '" class="pp' + (p.classe === 'encerrada' ? ' apagada' : '') + '">' +
+    '<div class="quem">' +
+      '<div class="nome">' + esc(p.cliente_empresa || p.cliente_nome || t('pl.sem_cliente')) + '</div>' +
+      '<div class="neg">' + esc(p.oportunidade || '') + '</div>' +
+    '</div>' +
+    '<div class="meio">' + selos.join('') + '</div>' +
+    '<div class="dir">' +
+      '<div class="valor">' + dinheiro(p.total_centavos) + '</div>' +
+      '<div class="pe-linha">' + rodape.join(' · ') + '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function ligar(){
+  document.querySelectorAll('[data-aba]').forEach(function (b) {
+    b.addEventListener('click', function () { aba = b.getAttribute('data-aba'); desenhar(); });
+  });
+  document.querySelectorAll('[data-proposta]').forEach(function (b) {
+    b.addEventListener('click', function () { abrir(Number(b.getAttribute('data-proposta'))); });
+  });
+  const campo = el('campoBusca');
+  campo.addEventListener('input', function () {
+    /* a busca espera a pessoa parar de digitar: cada tecla indo ao servidor
+       seria uma consulta por letra */
+    clearTimeout(relogioBusca);
+    relogioBusca = setTimeout(async function () {
+      busca = campo.value.trim();
+      await carregar();
+      const dePovo = el('campoBusca');
+      dePovo.focus();
+      dePovo.setSelectionRange(dePovo.value.length, dePovo.value.length);
+    }, 350);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA · a proposta inteira, com itens, parcelas e o link
+// ═══════════════════════════════════════════════════════════════════════════
+async function abrir(id){
+  const daLista = propostas.find(function (p) { return p.id === id; });
+  if (!daLista) return;
+  aberto = daLista;
+  el('propostaAviso').innerHTML = '';
+  el('propostaTitulo').textContent = daLista.cliente_empresa || daLista.cliente_nome || numeroDe(daLista);
+  el('propostaSub').textContent = numeroDe(daLista) + ' · v' + daLista.versao +
+    (daLista.oportunidade ? ' · ' + daLista.oportunidade : '');
+  el('propostaCorpo').innerHTML = '<div class="esqueleto" style="height:120px"></div>';
+  el('btnPdf').style.display = 'none';
+  el('gavetaProposta').classList.add('aberta');
+
+  let d;
+  try { d = await chamar('/propostas/' + id); }
+  catch (e) { el('propostaCorpo').innerHTML = caixa('erro', e.message); return; }
+  const p = d.proposta || {};
+  const itens = d.itens || [];
+  const parcelas = d.parcelas || [];
+  const selo = seloDe(Object.assign({}, daLista, p));
+
+  let html = '';
+  if (selo[0] === 'expirada') html += caixa('atencao', t('pl.expirada_dica'));
+  else if (p.estado === 'aceita') {
+    html += caixa('certo', t('pl.aceita_dica')
+      .replace('{{nome}}', p.aceite_nome || '').replace('{{dia}}', emData(p.aceita_em)));
+  } else if (p.estado === 'substituida') html += caixa('neutro', t('pl.substituida_dica'));
+  else if (p.estado === 'rascunho') html += caixa('neutro', t('pl.rascunho_dica'));
+
+  html += '<div class="cartao-titulo" style="margin:14px 0 6px">' + t('pl.itens') + '</div>';
+  html += itens.map(function (i) {
+    const nota = i.recorrente ? t('pl.ciclo_' + (i.ciclo || 'mensal')) : '';
+    return '<div class="pl-item"><div><div>' + esc(i.produto_nome) +
+      (Number(i.quantidade) > 1 ? ' × ' + Number(i.quantidade) : '') + '</div>' +
+      (nota ? '<div class="d">' + nota + '</div>' : '') + '</div>' +
+      '<div class="v">' + dinheiro(Number(i.preco_centavos) * Number(i.quantidade || 1)) + '</div></div>';
+  }).join('');
+
+  if (parcelas.length) {
+    html += '<div class="cartao-titulo" style="margin:16px 0 6px">' + t('pl.parcelas') + '</div>';
+    html += parcelas.map(function (x) {
+      return '<div class="pl-par"><span>' + esc(x.nome || '') + '</span>' +
+        '<span>' + dinheiro(x.valor_centavos) + '</span></div>';
+    }).join('');
+  }
+  html += '<div class="pl-total"><span>' + t('pl.total') + '</span><span>' + dinheiro(p.total_centavos) + '</span></div>';
+
+  const detalhes = [];
+  if (p.validade_em) detalhes.push(t('pl.validade') + ' ' + emData(p.validade_em));
+  if (p.enviada_em) detalhes.push(t('pl.enviada_em') + ' ' + emData(p.enviada_em));
+  detalhes.push(t('pl.aberturas') + ' ' + Number(daLista.aberturas || 0));
+  html += '<div class="cartao-sub" style="margin-top:12px">' + detalhes.join(' · ') + '</div>';
+  if (p.observacao) {
+    html += '<div class="cartao-sub" style="margin-top:8px">' + esc(p.observacao) + '</div>';
+  }
+
+  /* o link do cliente so existe depois do envio: rascunho nao tem porta */
+  if (p.token && (p.estado === 'enviada' || p.estado === 'aceita')) {
+    const link = 'https://liderscale.com/p/?t=' + p.token;
+    html += '<div class="link-caixa">' +
+      '<div class="titulo">' + t('pl.link') + '</div>' +
+      '<div class="linha">' +
+        '<input id="campoLink" type="text" readonly value="' + esc(link) + '">' +
+        '<button type="button" class="btn btn-secundario" id="btnCopiar">' + t('pl.copiar') + '</button>' +
+      '</div></div>';
+  }
+
+  el('propostaCorpo').innerHTML = html;
+  el('btnPdf').style.display = '';
+
+  const botaoCopiar = el('btnCopiar');
+  if (botaoCopiar) {
+    botaoCopiar.addEventListener('click', async function () {
+      const campo = el('campoLink');
+      campo.select();
+      let copiou = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(campo.value);
+          copiou = true;
+        } else { copiou = document.execCommand('copy'); }
+      } catch (e) { copiou = false; }
+      botaoCopiar.textContent = copiou ? t('pl.copiado') : t('pl.copie_a_mao');
+    });
+  }
+}
+
+async function baixarPdf(){
+  if (!aberto) return;
+  const b = el('btnPdf');
+  const antes = b.textContent;
+  b.disabled = true;
+  b.textContent = t('pl.gerando');
+  try {
+    const r = await fetch(API + '/propostas/' + aberto.id + '/pdf?i=' + Idioma.escolhido(), {
+      headers: { Authorization: 'Bearer ' + Sessao.token() },
+    });
+    if (!r.ok) throw new Error(t('pl.pdf_falhou'));
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = ('Proposta-' + numeroDe(aberto) + '-v' + aberto.versao).replace(/[^A-Za-z0-9-]/g, '') + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  } catch (e) {
+    el('propostaAviso').innerHTML = caixa('erro', e.message);
+  }
+  b.disabled = false;
+  b.textContent = antes;
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('pl.titulo');
+el('btnFechar').textContent = t('pl.fechar');
+el('btnPdf').textContent = t('pl.pdf');
+
+el('btnFechar').addEventListener('click', function () {
+  el('gavetaProposta').classList.remove('aberta');
+});
+el('btnPdf').addEventListener('click', baixarPdf);
+el('gavetaProposta').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaProposta')) el('gavetaProposta').classList.remove('aberta');
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') el('gavetaProposta').classList.remove('aberta');
+});
+
+carregar();
+</script>
+</body>
+</html>

@@ -25,7 +25,7 @@ const MENU = [
   //   vai acontecer, a reuniao e o que aconteceu, e quem acabou de sair de
   //   uma conversa procura a segunda ao lado da primeira.
   { id:'reunioes',      papeis:'*' },
-  { id:'propostas',     papeis:'*', pronto: false },
+  { id:'propostas',     papeis:'*' },
   // ★★★ Contratos vem depois de propostas porque e o passo seguinte do
   //   caminho do dinheiro: proposta aceita, contrato assinado, sinal pago.
   { id:'contratos',     papeis:'*' },
