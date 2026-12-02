@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+/* ── as listas de trabalho ────────────────────────────────────────────────
+   ★★★★ A LISTA FICA NO TOPO, E NAO NUMA TELA SEPARADA. O SDR abre o Radar
+   para trabalhar a fila, e nao para administrar buscas: a lista e so o
+   filtro de qual fila ele esta olhando. */
+.listas{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.chip{
+  background: var(--superficie); border:1px solid var(--borda); border-radius:99px;
+  padding:7px 14px; font-size:13px; font-weight:600; color: var(--texto-2);
+  cursor:pointer; transition: var(--transicao); display:inline-flex; align-items:center; gap:8px;
+}
+.chip:hover{ border-color: var(--borda-forte); color: var(--texto); }
+.chip.ativo{ background: var(--violeta-900); border-color: var(--violeta-400); color:#fff; }
+.chip .n{ font-size:11.5px; font-weight:700; opacity:.75; }
+.chip.ativo .n{ opacity:.9; }
+
+.lista-barra{
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:12px 16px; margin-bottom:16px; font-size:13px; color: var(--texto-2);
+}
+.lista-barra .nome{ font-weight:650; color: var(--texto); font-size:14px; }
+.lista-barra .criterio{ color: var(--texto-3); }
+.lista-barra .dir{ margin-left:auto; display:flex; gap:8px; }
+.lista-barra .btn{ padding:7px 12px; font-size:12.5px; }
+
+/* ── as abas da fila ──────────────────────────────────────────────────── */
+.busca-linha{ display:flex; gap:10px; align-items:center; margin:0 0 14px; flex-wrap:wrap; }
+.busca-linha input{
+  flex:1 1 220px; background: var(--superficie-2); border:1px solid var(--borda);
+  border-radius: var(--raio-p); padding:9px 13px; color: var(--texto); font-size:13.5px;
+  font-family:inherit;
+}
+.busca-linha input:focus{ outline:none; border-color: var(--violeta-400); }
+
+/* ── o cartao do lead ─────────────────────────────────────────────────── */
+.lead{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:16px 18px; margin-bottom:12px;
+}
+.lead .quem{ font-size:15px; font-weight:650; line-height:1.35; }
+.lead .fantasia{ font-size:12.5px; color: var(--texto-3); margin-top:2px; }
+.lead .onde{ font-size:12.5px; color: var(--texto-2); margin-top:7px; line-height:1.6; }
+.lead .contato{ font-size:13px; margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+.lead .contato a{ color: var(--violeta-200); text-decoration:none; font-weight:600; }
+.lead .contato a:hover{ text-decoration:underline; }
+.lead .contato .nada{ color: var(--texto-3); font-size:12.5px; }
+.lead .acoes{ display:flex; gap:7px; flex-wrap:wrap; margin-top:13px; }
+.lead .acoes .btn{ padding:7px 12px; font-size:12.5px; }
+.lead .cab{ display:flex; gap:12px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; }
+.lead .selos{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+
+.selo{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+  letter-spacing:.03em; text-transform:uppercase; padding:3px 9px; border-radius:99px;
+  border:1px solid var(--borda-forte); color: var(--texto-3); white-space:nowrap;
+}
+.selo.novo{ color: var(--violeta-200); border-color: var(--violeta-400); }
+.selo.marcado{ color: var(--ambar); border-color: var(--ambar); }
+.selo.ganho{ color: var(--verde); border-color: var(--verde); }
+
+/* ── a gaveta de escolher ramo e cidade ───────────────────────────────── */
+.escolhidos{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.escolhido{
+  display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600;
+  background: var(--violeta-900); border:1px solid var(--violeta-400); color:#fff;
+  border-radius:99px; padding:5px 10px;
+}
+.escolhido button{
+  background:none; border:none; color:#fff; cursor:pointer; padding:0; line-height:0;
+  opacity:.7;
+}
+.escolhido button:hover{ opacity:1; }
+.sugestoes{
+  border:1px solid var(--borda); border-radius: var(--raio-p); margin-top:8px;
+  max-height:190px; overflow:auto; background: var(--superficie-2);
+}
+.sugestoes button{
+  display:block; width:100%; text-align:left; background:none; border:none;
+  padding:9px 13px; font-size:13px; color: var(--texto-2); cursor:pointer;
+  font-family:inherit; border-bottom:1px solid var(--borda);
+}
+.sugestoes button:last-child{ border-bottom:none; }
+.sugestoes button:hover{ background: var(--superficie-3); color: var(--texto); }
+.sugestoes .codigo{ color: var(--texto-3); font-size:11.5px; margin-left:6px; }
+
+.par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+.marcar{ display:flex; align-items:center; gap:9px; font-size:13.5px; color: var(--texto-2); margin-top:10px; }
+.marcar input{ width:16px; height:16px; accent-color: var(--violeta); }
+
+/* ── o historico do lead ──────────────────────────────────────────────── */
+.toque{
+  border-left:2px solid var(--borda-forte); padding:0 0 12px 14px; margin-left:3px;
+  font-size:13px; color: var(--texto-2);
+}
+.toque:last-child{ padding-bottom:0; }
+.toque .quando{ font-size:11.5px; color: var(--texto-3); }
+.toque .oque{ font-weight:600; color: var(--texto); }
+/* ★★★ Classe usada e nao estilizada ja deixou um formulario colado na lista
+   nesta base de codigo, sem estourar nada. A conferencia das telas cobra
+   isso, e e por isso que esta regra existe aqui e nao em outro arquivo. */
+.esperando{
+  font-size:12.5px; color: var(--texto-3); display:flex; align-items:center;
+  gap:8px; justify-content:center; padding:18px 0;
+}
+.comandos{
+  background: var(--superficie-2); border:1px solid var(--borda); border-radius: var(--raio-p);
+  padding:12px 14px; margin:10px 0 0; font-size:12px; line-height:1.9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--texto-2);
+  overflow-x:auto; white-space:pre;
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir">
+      <button class="btn btn-principal" id="btnNovaLista"></button>
+    </div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:78px;margin-bottom:20px"></div>
+    <div class="esqueleto" style="height:44px;margin-bottom:16px"></div>
+    <div class="esqueleto" style="height:120px;margin-bottom:12px"></div>
+    <div class="esqueleto" style="height:120px"></div>
+  </main>
+</div>
+
+<!-- a lista nova -->
+<div class="gaveta" id="gavetaLista">
+  <div class="gaveta-folha">
+    <h2 id="listaTitulo"></h2>
+    <div class="sub" id="listaSub"></div>
+    <div id="listaAviso"></div>
+    <div id="listaCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFecharLista"></button>
+      <button class="btn btn-fantasma" id="btnPrevia"></button>
+      <button class="btn btn-principal" id="btnCriar"></button>
+    </div>
+  </div>
+</div>
+
+<!-- o lead -->
+<div class="gaveta" id="gavetaLead">
+  <div class="gaveta-folha">
+    <h2 id="leadTitulo"></h2>
+    <div class="sub" id="leadSub"></div>
+    <div id="leadAviso"></div>
+    <div id="leadCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFecharLead"></button>
+      <button class="btn btn-principal" id="btnConfirmar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const usuario = Sessao.usuario();
+Menu.montar('radar');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  x: '<path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'style="flex:0 0 auto">' + c + '</svg>';
+}
+/* ★★★★ O ICONE TEM DE CONCORDAR COM A COR. A primeira versao desenhava um
+   certo verde em cima de uma caixa ambar, e a frase embaixo dizia que a
+   busca nao achou nenhuma empresa: um visto ao lado de "nao achei" se le
+   como se tivesse dado certo. Alerta para erro e para atencao; certo so
+   quando foi certo mesmo. */
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' || tom === 'atencao' ? ICO.alerta : ICO.certo, 17) +
+    '<span>' + esc(texto) + '</span></div>';
+}
+
+const mapaLang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+function emData(iso){
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { day: '2-digit', month: 'short' });
+}
+function emHora(iso){
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { hour: '2-digit', minute: '2-digit' });
+}
+/* ★★ A base devolve o telefone como 37999887766, que e como a Receita publica.
+   Quem le a tela reconhece o numero formatado, e o `tel:` usa os digitos. */
+function telefoneNaTela(v){
+  const d = String(v || '').replace(/\D/g, '');
+  if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+  if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+  return d;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// O ESTADO DA TELA
+// ═══════════════════════════════════════════════════════════════════════════
+let base = { pronta: false, tem: {} };
+let extras = { faltam: [], do_dono_do_sistema: false, pode_montar_lista: false, portes: {},
+               teto_padrao: 500, teto_maximo: 2000, teto_contagem: 20000, teto_dia_whatsapp: 40 };
+let buscas = [];
+let fila = { leads: [], resumo: {}, canais: [], resultados: [] };
+let recorte = 'fila';
+let buscaAtiva = null;
+let termo = '';
+let erro = '';
+
+// a lista sendo montada na gaveta
+let escolha = { ramos: [], cidades: [] };
+let relogioRamo = null;
+let relogioCidade = null;
+
+// o lead aberto na gaveta
+let lead = null;
+let modo = 'toque';
+let canalEscolhido = 'ligacao';
+let ocupado = false;
+
+const RECORTES = ['fila', 'nunca', 'agendados', 'viraram', 'descartados'];
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CARREGAR
+// ═══════════════════════════════════════════════════════════════════════════
+async function carregar(){
+  try {
+    const [b, l] = await Promise.all([chamar('/radar/base'), chamar('/radar/buscas')]);
+    base = b.base || { pronta: false, tem: {} };
+    extras = Object.assign(extras, {
+      faltam: b.faltam || [],
+      do_dono_do_sistema: !!b.do_dono_do_sistema,
+      pode_montar_lista: !!b.pode_montar_lista,
+      portes: b.portes || {},
+      teto_padrao: b.teto_padrao || 500,
+      teto_maximo: b.teto_maximo || 2000,
+      teto_contagem: b.teto_contagem || 20000,
+      teto_dia_whatsapp: b.teto_dia_whatsapp || 40,
+    });
+    buscas = l.buscas || [];
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message || t('rd.nao_carregou'));
+    return;
+  }
+  await carregarFila();
+}
+
+async function carregarFila(){
+  let endereco = '/radar/fila?recorte=' + recorte;
+  if (buscaAtiva) endereco += '&busca_id=' + buscaAtiva;
+  if (termo) endereco += '&termo=' + encodeURIComponent(termo);
+  try {
+    const r = await chamar(endereco);
+    fila = { leads: r.leads || [], resumo: r.resumo || {},
+             canais: r.canais || [], resultados: r.resultados || [] };
+  } catch (e) {
+    erro = e.message;
+    fila = { leads: [], resumo: {}, canais: [], resultados: [] };
+  }
+  desenhar();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DESENHAR
+// ═══════════════════════════════════════════════════════════════════════════
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('rd.titulo') + '</h2><p>' + t('rd.sub') + '</p></div>';
+  /* ★★★ O erro primeiro, e cada um na propria caixa: erro grudado com aviso
+     informativo faz o aviso ser lido como instrucao do erro. */
+  if (erro) html += caixa('erro', erro);
+  if (avisoAtual) html += caixa('certo', avisoAtual);
+
+  /* ★★★★★ ERRO E AVISO NUNCA NA MESMA CAIXA, e o erro vem primeiro: base pela
+     metade nao e falha de nada que a pessoa fez, entao e ambar. */
+  if (!base.pronta || !base.pode_escolher_ramo || !base.pode_escolher_cidade) {
+    html += faltaBase();
+  }
+  if (!extras.pode_montar_lista) html += caixa('neutro', t('rd.so_dono'));
+
+  html += listas();
+  html += abas();
+  html += '<div class="busca-linha">' +
+    '<input id="campoTermo" type="search" placeholder="' + esc(t('rd.procurar')) + '" value="' + esc(termo) + '">' +
+    '</div>';
+  html += fila.leads.length
+    ? fila.leads.map(cartao).join('')
+    : '<div class="cartao" style="text-align:center;padding:34px 20px">' +
+      '<div class="cartao-titulo">' + t('rd.vazia') + '</div>' +
+      '<div class="cartao-sub">' + t('rd.vazia_sub') + '</div></div>';
+
+  el('area').innerHTML = html;
+  ligar();
+  /* ★★ Mostrados uma vez: avisos que ficam na tela depois de resolvidos
+     ensinam a pessoa a nao ler aviso. */
+  erro = '';
+  avisoAtual = '';
+}
+
+/* ★★★★★ O PASSO A PASSO SO APARECE PARA QUEM PODE EXECUTA-LO. Carregar a base
+   e comando no servidor: mostrar isso para o usuario de uma conta cliente
+   seria linguagem tecnica para quem nao tem servidor nenhum. Para ele, a
+   frase diz que a base esta sendo preparada, e e verdade. */
+function faltaBase(){
+  if (!extras.do_dono_do_sistema) {
+    return caixa('atencao', t('rd.base_preparando'));
+  }
+  let html = caixa('atencao', t('rd.base_falta') + ' ' + t('rd.base_falta_sub'));
+  /* ★★★ desde a leva 9 a carga e automatica: um comando comeca, o outro
+     acompanha. O caminho manual, arquivo por arquivo, continua existindo na
+     ferramenta para quem precisar, mas a tela ensina o caminho simples. */
+  html += '<div class="cartao" style="margin-bottom:16px">' +
+    '<div class="cartao-titulo">' + t('rd.base_passos') + '</div>' +
+    '<div class="cartao-sub">' + t('rd.base_auto') + '</div>' +
+    '<div class="comandos">' +
+      esc("docker exec -d lider-scale-backend sh -c 'node /app/ferramentas/radar.js baixar >> /tmp/radar-baixa.log 2>&1'") +
+      '\n\n' + esc('docker exec lider-scale-backend node /app/ferramentas/radar.js') +
+    '</div></div>';
+  return html;
+}
+
+function listas(){
+  let html = '<div class="listas">';
+  html += '<button class="chip' + (buscaAtiva ? '' : ' ativo') + '" data-lista="">' +
+    t('rd.todas') + '<span class="n">' + (fila.resumo.leads || 0) + '</span></button>';
+  for (const b of buscas) {
+    html += '<button class="chip' + (String(buscaAtiva) === String(b.id) ? ' ativo' : '') +
+      '" data-lista="' + b.id + '">' + esc(b.nome) +
+      '<span class="n">' + (b.novos || 0) + '</span></button>';
+  }
+  html += '</div>';
+
+  const b = buscas.find((x) => String(x.id) === String(buscaAtiva));
+  if (b) {
+    html += '<div class="lista-barra">' +
+      '<span class="nome">' + esc(b.nome) + '</span>' +
+      '<span class="criterio">' +
+        t('rd.trazidas').replace('{{n}}', b.leads || 0).replace('{{total}}', b.achou || b.leads || 0) +
+      '</span>' +
+      (extras.pode_montar_lista
+        ? '<span class="dir">' +
+            '<button class="btn btn-secundario" data-mais="' + b.id + '">' + t('rd.trazer_mais') + '</button>' +
+            '<button class="btn btn-fantasma" data-apagar="' + b.id + '">' + t('rd.apagar_lista') + '</button>' +
+          '</span>'
+        : '') +
+      '</div>';
+  }
+  return html;
+}
+
+function abas(){
+  const r = fila.resumo || {};
+  const quantos = { fila: null, nunca: r.novos, agendados: r.agendados,
+                    viraram: r.viraram, descartados: r.descartados };
+  return '<div class="abas">' + RECORTES.map(function (x) {
+    return '<button class="aba' + (recorte === x ? ' ativa' : '') + '" data-recorte="' + x + '">' +
+      t('rd.' + x) + (quantos[x] != null ? ' (' + quantos[x] + ')' : '') + '</button>';
+  }).join('') + '</div>';
+}
+
+function cartao(l){
+  const nome = l.razao_social || l.nome_fantasia || ('CNPJ ' + l.cnpj);
+  const fantasia = l.nome_fantasia && l.nome_fantasia !== l.razao_social ? l.nome_fantasia : '';
+  const onde = [l.cnae_texto, [l.municipio, l.uf].filter(Boolean).join('/'),
+                extras.portes[l.porte] || ''].filter(Boolean).join(' · ');
+
+  let selos = '';
+  if (!l.toques) selos += '<span class="selo novo">' + t('rd.nunca_tocado') + '</span>';
+  else selos += '<span class="selo">' + t('rd.toques_n').replace('{{n}}', l.toques) +
+    (l.ultimo_toque_em ? ' · ' + esc(emData(l.ultimo_toque_em)) : '') + '</span>';
+  if (l.proximo_toque_em) {
+    selos += '<span class="selo marcado">' + t('rd.volta_em') + ' ' + esc(emData(l.proximo_toque_em)) + '</span>';
+  }
+  if (l.estado === 'virou_oportunidade') {
+    selos += '<span class="selo ganho">' + t('rd.viraram') + '</span>';
+  }
+
+  let contato = '<div class="contato">';
+  if (l.telefone) {
+    contato += '<a href="tel:+55' + esc(String(l.telefone).replace(/\D/g, '')) + '">' +
+      esc(telefoneNaTela(l.telefone)) + '</a>';
+  } else {
+    contato += '<span class="nada">' + t('rd.sem_telefone') + '</span>';
+  }
+  if (l.email) contato += '<a href="mailto:' + esc(l.email) + '">' + esc(l.email) + '</a>';
+  if (l.contato_nome) contato += '<span class="nada">' + esc(l.contato_nome) + '</span>';
+  contato += '</div>';
+
+  let acoes = '';
+  if (l.estado !== 'virou_oportunidade') {
+    acoes = '<div class="acoes">' +
+      /* ★★★ O canal vem ANTES do id no atributo, e isso nao e estetica: a
+         conferencia dos idiomas pega texto preso em portugues olhando as
+         strings do arquivo, e com o id na frente sobrava o pedaco
+         `" data-canal="email">`, que ela leu como frase de tela. Com o canal
+         antes, o pedaco comeca em `<button` e ela sabe que e html. */
+      /* ★★★★ O BOTAO PRINCIPAL E O DO DIA A DIA, e nao o da vitoria. "Virou
+         negocio" acontece uma vez por semana; "liguei" acontece cinquenta
+         vezes por dia, e e nele que a mao vai sozinha. Destacar o raro
+         acima do frequente e desenhar para a foto, nao para quem trabalha. */
+      '<button class="btn btn-principal" data-canal="ligacao" data-toque="' + l.id + '">' +
+        t('rd.ligar') + '</button>' +
+      '<button class="btn btn-secundario" data-canal="email" data-toque="' + l.id + '">' +
+        t('rd.mandar_email') + '</button>' +
+      /* ★★★ Sem telefone na base nao ha WhatsApp possivel: o botao existir
+         seria oferecer um caminho que termina em recusa. */
+      (l.telefone
+        ? '<button class="btn btn-secundario" data-zap="' + l.id + '">' + t('rd.whatsapp') + '</button>'
+        : '') +
+      '<button class="btn btn-secundario" data-virou="' + l.id + '">' + t('rd.virou') + '</button>' +
+      (l.estado === 'descartado'
+        ? ''
+        : '<button class="btn btn-fantasma" data-descartar="' + l.id + '">' + t('rd.descartar') + '</button>') +
+      '<button class="btn btn-fantasma" data-bloquear="' + l.id + '">' + t('rd.nao_contatar') + '</button>' +
+      '</div>';
+  } else if (l.oportunidade_id) {
+    acoes = '<div class="acoes">' +
+      '<a class="btn btn-secundario" href="../oportunidades/">' + t('rd.ver_oportunidade') + '</a></div>';
+  }
+
+  return '<div class="lead">' +
+    '<div class="cab">' +
+      '<div>' +
+        '<div class="quem">' + esc(nome) + '</div>' +
+        (fantasia ? '<div class="fantasia">' + esc(fantasia) + '</div>' : '') +
+        '<div class="onde">' + esc(onde) + '</div>' +
+      '</div>' +
+      '<div class="selos">' + selos + '</div>' +
+    '</div>' +
+    contato +
+    (l.observacao ? '<div class="onde">' + esc(l.observacao) + '</div>' : '') +
+    acoes +
+  '</div>';
+}
+
+function ligar(){
+  document.querySelectorAll('[data-lista]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      buscaAtiva = b.getAttribute('data-lista') || null;
+      carregarFila();
+    });
+  });
+  document.querySelectorAll('[data-recorte]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      recorte = b.getAttribute('data-recorte');
+      carregarFila();
+    });
+  });
+  document.querySelectorAll('[data-mais]').forEach(function (b) {
+    b.addEventListener('click', function () { trazerMais(b.getAttribute('data-mais'), b); });
+  });
+  document.querySelectorAll('[data-apagar]').forEach(function (b) {
+    b.addEventListener('click', function () { apagarLista(b.getAttribute('data-apagar')); });
+  });
+  document.querySelectorAll('[data-toque]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      abrirLead(b.getAttribute('data-toque'), 'toque', b.getAttribute('data-canal'));
+    });
+  });
+  document.querySelectorAll('[data-zap]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirLead(b.getAttribute('data-zap'), 'whatsapp'); });
+  });
+  document.querySelectorAll('[data-virou]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirLead(b.getAttribute('data-virou'), 'virou'); });
+  });
+  document.querySelectorAll('[data-descartar]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirLead(b.getAttribute('data-descartar'), 'descartar'); });
+  });
+  document.querySelectorAll('[data-bloquear]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirLead(b.getAttribute('data-bloquear'), 'bloqueio'); });
+  });
+
+  const campo = el('campoTermo');
+  if (campo) {
+    let relogio = null;
+    campo.addEventListener('input', function () {
+      clearTimeout(relogio);
+      relogio = setTimeout(function () {
+        termo = campo.value.trim();
+        carregarFila();
+      }, 400);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TRAZER MAIS, E APAGAR A LISTA
+// ═══════════════════════════════════════════════════════════════════════════
+async function trazerMais(id, botao){
+  erro = '';
+  botao.disabled = true;
+  botao.textContent = t('rd.rodando');
+  try {
+    const r = await chamar('/radar/buscas/' + id + '/rodar', { method: 'POST', body: '{}' });
+    /* ★★★★ A frase diz QUAL das duas coisas aconteceu. "Nada novo" sem
+       explicacao faria a pessoa clicar de novo achando que falhou. */
+    if (r.gravadas) {
+      erro = '';
+      avisar(r.modo === 'novas'
+        ? t('rd.novas_da_base').replace('{{n}}', r.gravadas)
+        : t('rd.trouxe').replace('{{n}}', r.gravadas) +
+          (r.barrados ? ' ' + t('rd.barrados').replace('{{n}}', r.barrados) : ''));
+    } else {
+      avisar(t('rd.nada_novo'));
+    }
+  } catch (e) {
+    erro = e.message;
+  }
+  await recarregarListas();
+}
+
+async function apagarLista(id){
+  lead = null;
+  modo = 'apagar';
+  el('leadTitulo').textContent = t('rd.apagar_lista');
+  el('leadSub').textContent = '';
+  el('leadAviso').innerHTML = caixa('atencao', t('rd.apagar_lista_aviso'));
+  el('leadCorpo').innerHTML = '';
+  el('btnConfirmar').textContent = t('rd.apagar_lista');
+  el('btnConfirmar').setAttribute('data-id', id);
+  el('gavetaLead').classList.add('aberta');
+}
+
+async function recarregarListas(){
+  try {
+    const l = await chamar('/radar/buscas');
+    buscas = l.buscas || [];
+  } catch (e) { /* a fila abaixo ja vai mostrar o estado */ }
+  await carregarFila();
+}
+
+/* ★★★★ O AVISO DE QUE DEU CERTO TEM DE APARECER. A primeira versao guardava
+   o texto numa variavel e nunca o desenhava: "trouxe 37 empresas" ficava so
+   na memoria do navegador, e quem clicou em trazer mais nao recebia resposta
+   nenhuma. Ele sai uma vez, na propria caixa, separado do erro. */
+let avisoAtual = '';
+function avisar(texto){ avisoAtual = texto; }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA DO LEAD
+// ═══════════════════════════════════════════════════════════════════════════
+async function abrirLead(id, qual, canal){
+  modo = qual;
+  canalEscolhido = canal || 'ligacao';
+  erro = '';
+  el('leadAviso').innerHTML = '';
+  el('leadCorpo').innerHTML = '<div class="esperando"><span class="girando"></span></div>';
+  el('gavetaLead').classList.add('aberta');
+
+  try {
+    const r = await chamar('/radar/leads/' + id);
+    lead = r.lead;
+    lead.toques_feitos = r.toques || [];
+  } catch (e) {
+    el('leadCorpo').innerHTML = caixa('erro', e.message);
+    return;
+  }
+  desenharLead();
+}
+
+function desenharLead(){
+  const nome = lead.razao_social || lead.nome_fantasia || ('CNPJ ' + lead.cnpj);
+  el('leadTitulo').textContent = nome;
+  el('leadSub').textContent = [lead.cnae_texto, [lead.municipio, lead.uf].filter(Boolean).join('/')]
+    .filter(Boolean).join(' · ');
+  el('btnConfirmar').removeAttribute('data-id');
+
+  if (modo === 'virou') {
+    el('leadAviso').innerHTML = caixa('neutro', t('rd.virou_sub'));
+    el('leadCorpo').innerHTML =
+      '<div class="campo"><label>' + t('rd.contato_nome') + '</label>' +
+      '<input id="campoContatoVirou" type="text" value="' + esc(lead.contato_nome || '') + '">' +
+      '<div class="ajuda">' + t('rd.contato_nome_dica') + '</div></div>';
+    el('btnConfirmar').textContent = t('rd.virou');
+    return;
+  }
+  if (modo === 'descartar') {
+    el('leadAviso').innerHTML = caixa('neutro', t('rd.descartar_sub'));
+    el('leadCorpo').innerHTML =
+      '<div class="campo"><label>' + t('rd.observacao') + '</label>' +
+      '<input id="campoNotaDescarte" type="text" value="' + esc(lead.observacao || '') + '"></div>';
+    el('btnConfirmar').textContent = t('rd.descartar');
+    return;
+  }
+  if (modo === 'bloqueio') {
+    el('leadAviso').innerHTML = caixa('atencao', t('rd.bloqueio_sub'));
+    el('leadCorpo').innerHTML =
+      '<div class="campo"><label>' + t('rd.bloqueio_motivo') + '</label>' +
+      '<input id="campoMotivo" type="text" value=""></div>' +
+      '<label class="marcar"><input type="checkbox" id="campoApagar" checked>' +
+      '<span>' + t('rd.bloqueio_apagar') + '</span></label>';
+    el('btnConfirmar').textContent = t('rd.nao_contatar');
+    return;
+  }
+
+  // ── toque e whatsapp compartilham o formulario ─────────────────────────
+  const soWhatsApp = modo === 'whatsapp';
+  let html = '';
+
+  if (soWhatsApp) {
+    /* ★★★★★ A guarda explica NA TELA por que o WhatsApp ainda nao esta
+       liberado, antes de a pessoa clicar e receber um nao.
+       ★★★ E o aviso mora na faixa de aviso, e nao no corpo: no corpo ele
+       ficava embaixo do erro quando o envio era recusado, e os dois juntos
+       diziam coisas diferentes sobre o mesmo clique. */
+    if (!lead.toques_feitos.some(function (x) { return x.resultado === 'respondeu'; })) {
+      el('leadAviso').innerHTML = caixa('atencao', t('rd.whatsapp_so_depois'));
+    }
+    html += '<div class="campo"><label>' + t('rd.contato_nome') + '</label>' +
+      '<input id="campoContatoZap" type="text" value="' + esc(lead.contato_nome || '') + '">' +
+      '<div class="ajuda">' + t('rd.contato_nome_dica') + '</div></div>';
+  } else {
+    html += '<div class="campo"><label>' + t('rd.canal') + '</label>' +
+      '<select id="campoCanal">' + (fila.canais.length ? fila.canais : ['ligacao', 'email'])
+        .filter(function (c) { return c !== 'whatsapp'; })
+        .map(function (c) {
+          return '<option value="' + c + '"' + (c === canalEscolhido ? ' selected' : '') + '>' +
+            t('rd.canal_' + c) + '</option>';
+        }).join('') + '</select></div>';
+
+    html += '<div class="par">' +
+      '<div class="campo"><label>' + t('rd.resultado') + '</label>' +
+      '<select id="campoResultado">' + (fila.resultados.length ? fila.resultados : ['sem_resposta'])
+        .filter(function (x) { return x !== 'enviado'; })
+        .map(function (x) {
+          return '<option value="' + x + '">' + t('rd.res_' + x) + '</option>';
+        }).join('') + '</select></div>' +
+      '<div class="campo"><label>' + t('rd.marcar_proximo') + '</label>' +
+      '<input id="campoProximo" type="date"></div>' +
+      '</div>';
+
+    html += '<div class="campo"><label>' + t('rd.contato_nome') + '</label>' +
+      '<input id="campoContato" type="text" value="' + esc(lead.contato_nome || '') + '">' +
+      '<div class="ajuda">' + t('rd.contato_nome_dica') + '</div></div>';
+    html += '<div class="campo"><label>' + t('rd.observacao') + '</label>' +
+      '<input id="campoNota" type="text" value="">' +
+      '<div class="ajuda">' + t('rd.observacao_dica') + '</div></div>';
+
+    /* ★★★ O contato aparece AQUI tambem. Quem abriu esta gaveta para
+       registrar uma ligacao esta com o telefone na mao; ter de fechar para
+       reler o numero e um passo a mais cinquenta vezes por dia. */
+    if (lead.telefone || lead.email) {
+      html += '<div class="contato" style="margin:0 0 16px">' +
+        (lead.telefone
+          ? '<a href="tel:+55' + esc(String(lead.telefone).replace(/\D/g, '')) + '">' +
+            esc(telefoneNaTela(lead.telefone)) + '</a>' : '') +
+        (lead.email ? '<a href="mailto:' + esc(lead.email) + '">' + esc(lead.email) + '</a>' : '') +
+        '</div>';
+    }
+  }
+
+  html += '<div class="cartao-titulo" style="margin:18px 0 10px">' + t('rd.historico') + '</div>';
+  html += lead.toques_feitos.length
+    ? lead.toques_feitos.map(function (x) {
+        return '<div class="toque">' +
+          '<div class="quando">' + esc(emData(x.criado_em)) + ' ' + esc(emHora(x.criado_em)) +
+          (x.quem ? ' · ' + esc(x.quem) : '') + '</div>' +
+          '<div class="oque">' + t('rd.canal_' + x.canal) +
+          (x.resultado ? ' · ' + t('rd.res_' + x.resultado) : '') + '</div>' +
+          (x.observacao ? '<div>' + esc(x.observacao) + '</div>' : '') +
+          '</div>';
+      }).join('')
+    : '<div class="cartao-sub">' + t('rd.sem_historico') + '</div>';
+
+  el('leadCorpo').innerHTML = html;
+  el('btnConfirmar').textContent = soWhatsApp ? t('rd.whatsapp_envia') : t('rd.salvar');
+}
+
+/* ★★★ A data marcada vale para as 9 da manha do dia escolhido, e nao para a
+   meia-noite: ninguem liga para empresa a meia-noite, e um lead que volta
+   para a fila de madrugada aparece no dia certo mesmo assim. */
+function proximoEscolhido(){
+  const campo = el('campoProximo');
+  if (!campo || !campo.value) return null;
+  const partes = String(campo.value).split('-');
+  if (partes.length !== 3) return null;
+  const d = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]), 9, 0, 0);
+  return d.toISOString();
+}
+
+async function confirmar(){
+  if (ocupado) return;
+  ocupado = true;
+  const botao = el('btnConfirmar');
+  const antes = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = t('rd.salvando');
+  el('leadAviso').innerHTML = '';
+
+  try {
+    if (modo === 'apagar') {
+      await chamar('/radar/buscas/' + botao.getAttribute('data-id'), { method: 'DELETE' });
+      if (String(buscaAtiva) === String(botao.getAttribute('data-id'))) buscaAtiva = null;
+      fechar();
+      await recarregarListas();
+      return;
+    }
+    if (modo === 'virou') {
+      const r = await chamar('/radar/leads/' + lead.id + '/oportunidade', {
+        method: 'POST',
+        body: JSON.stringify({ contato_nome: (el('campoContatoVirou') || {}).value || '' }),
+      });
+      fechar();
+      avisar(t('rd.virou_feito'));
+      await carregarFila();
+      return;
+    }
+    if (modo === 'descartar') {
+      await chamar('/radar/leads/' + lead.id, {
+        method: 'PATCH',
+        body: JSON.stringify({ estado: 'descartado', observacao: (el('campoNotaDescarte') || {}).value || '' }),
+      });
+      fechar();
+      await carregarFila();
+      return;
+    }
+    if (modo === 'bloqueio') {
+      const apagar = (el('campoApagar') || {}).checked;
+      const motivo = (el('campoMotivo') || {}).value || '';
+      const pedido = apagar ? 'apagar' : 'nao_contatar';
+      /* ★★★ O pedido vale para o telefone e para o e-mail: quem pede para nao
+         receber nao pediu por um canal so. Sem telefone nem e-mail, bloqueia
+         pelo CNPJ, que e o que sempre existe. */
+      const partes = [];
+      if (lead.telefone) partes.push({ tipo: 'telefone', valor: lead.telefone });
+      if (lead.email) partes.push({ tipo: 'email', valor: lead.email });
+      if (!partes.length) partes.push({ tipo: 'cnpj', valor: lead.cnpj });
+      for (const p of partes) {
+        await chamar('/radar/bloqueios', {
+          method: 'POST',
+          body: JSON.stringify({ tipo: p.tipo, valor: p.valor, pedido, motivo }),
+        });
+      }
+      await chamar('/radar/leads/' + lead.id, {
+        method: 'PATCH', body: JSON.stringify({ estado: 'descartado' }),
+      });
+      fechar();
+      avisar(t('rd.bloqueio_feito'));
+      await carregarFila();
+      return;
+    }
+    if (modo === 'whatsapp') {
+      const id = lead.id;
+      const r = await chamar('/radar/leads/' + id + '/whatsapp', {
+        method: 'POST',
+        body: JSON.stringify({ contato_nome: (el('campoContatoZap') || {}).value || '' }),
+      });
+      const recado = r.sai_as
+        ? t('rd.whatsapp_segurado').replace('{{hora}}', emHora(r.sai_as))
+        : t('rd.whatsapp_enviado');
+      /* ★★★ O historico tem de aparecer com o toque novo dentro, entao a
+         gaveta e redesenhada ANTES do recado: desenhar primeiro apagaria o
+         recado, que foi o que aconteceu na primeira versao. */
+      await abrirLead(id, 'whatsapp');
+      el('leadAviso').innerHTML = caixa('certo', recado);
+      await carregarFila();
+      return;
+    }
+
+    // o toque comum
+    await chamar('/radar/leads/' + lead.id + '/toque', {
+      method: 'POST',
+      body: JSON.stringify({
+        canal: (el('campoCanal') || {}).value || canalEscolhido,
+        resultado: (el('campoResultado') || {}).value || null,
+        observacao: (el('campoNota') || {}).value || '',
+        contato_nome: (el('campoContato') || {}).value || '',
+        proximo_toque_em: proximoEscolhido(),
+      }),
+    });
+    fechar();
+    await carregarFila();
+  } catch (e) {
+    /* ★★★★★ A guarda recusando NAO e falha do sistema, e o motivo dela e o
+       que diz a pessoa o que fazer. Sai em vermelho porque e um nao, e
+       sozinho na propria caixa. */
+    el('leadAviso').innerHTML = caixa('erro', motivoDaGuarda(e));
+  } finally {
+    ocupado = false;
+    botao.disabled = false;
+    botao.textContent = antes;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   O MOTIVO DA GUARDA, NA LINGUA DE QUEM LE
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ O SERVIDOR DEVOLVE O MOTIVO EM PORTUGUES, sempre, porque ele nao
+   sabe quem esta olhando. Numa tela em ingles aquilo aparecia inteiro em
+   portugues, e isso e o tipo de coisa que so se ve olhando a tela.
+
+   ★★★★ A traducao e pelo CODIGO da guarda, e nao pela frase: comparar texto
+   quebraria no dia em que alguem ajustasse uma virgula no servidor. E
+   quando o codigo e desconhecido, o que o servidor disse aparece como veio,
+   nunca trocado por um texto nosso dizendo que nao sabemos explicar. */
+function motivoDaGuarda(e){
+  const guarda = e && e.dados && e.dados.guarda ? String(e.dados.guarda) : '';
+  if (guarda === 'numero')         return t('rd.guarda_numero');
+  if (guarda === 'primeiro_toque') return t('rd.guarda_primeiro_toque');
+  if (guarda === 'teto')           return t('rd.guarda_teto').replace('{{n}}', extras.teto_dia_whatsapp);
+  return e && e.message ? e.message : t('rd.nao_carregou');
+}
+
+function fechar(){
+  el('gavetaLead').classList.remove('aberta');
+  lead = null;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA DA LISTA NOVA
+// ═══════════════════════════════════════════════════════════════════════════
+function abrirLista(){
+  escolha = { ramos: [], cidades: [] };
+  el('listaTitulo').textContent = t('rd.nova_lista');
+  el('listaSub').textContent = t('rd.sub');
+  el('listaAviso').innerHTML = '';
+  el('listaCorpo').innerHTML =
+    '<div class="campo"><label>' + t('rd.nome_da_lista') + '</label>' +
+      '<input id="campoNome" type="text" value="">' +
+      '<div class="ajuda">' + t('rd.nome_da_lista_dica') + '</div></div>' +
+    '<div class="campo"><label>' + t('rd.ramo') + '</label>' +
+      '<input id="campoRamo" type="text" autocomplete="off">' +
+      '<div class="ajuda">' + t('rd.ramo_dica') + '</div>' +
+      '<div class="escolhidos" id="escolhidosRamo"></div>' +
+      '<div id="sugereRamo"></div>' +
+    '</div>' +
+    '<div class="campo"><label>' + t('rd.cidade') + '</label>' +
+      '<input id="campoCidade" type="text" autocomplete="off">' +
+      '<div class="ajuda">' + t('rd.cidade_dica') + '</div>' +
+      '<div class="escolhidos" id="escolhidosCidade"></div>' +
+      '<div id="sugereCidade"></div>' +
+    '</div>' +
+    '<div class="par">' +
+      '<div class="campo"><label>' + t('rd.uf') + '</label>' +
+        '<input id="campoUf" type="text" maxlength="2" placeholder="MG">' +
+        '<div class="ajuda">' + t('rd.uf_dica') + '</div></div>' +
+      '<div class="campo"><label>' + t('rd.porte') + '</label>' +
+        '<select id="campoPorte"><option value="">' + t('rd.qualquer_porte') + '</option>' +
+        Object.keys(extras.portes).map(function (k) {
+          return '<option value="' + k + '">' + esc(extras.portes[k]) + '</option>';
+        }).join('') + '</select></div>' +
+    '</div>' +
+    '<div class="campo"><label>' + t('rd.teto') + '</label>' +
+      '<input id="campoTeto" type="number" min="1" max="' + extras.teto_maximo + '" value="' +
+      extras.teto_padrao + '">' +
+      '<div class="ajuda">' + t('rd.teto_dica') + '</div></div>' +
+    '<label class="marcar"><input type="checkbox" id="campoComTelefone" checked>' +
+      '<span>' + t('rd.com_telefone') + '</span></label>' +
+    '<label class="marcar"><input type="checkbox" id="campoComEmail">' +
+      '<span>' + t('rd.com_email') + '</span></label>';
+
+  el('gavetaLista').classList.add('aberta');
+  ligarEscolha();
+  desenharEscolhidos();
+}
+
+function ligarEscolha(){
+  el('campoRamo').addEventListener('input', function () {
+    clearTimeout(relogioRamo);
+    relogioRamo = setTimeout(function () { sugerir('ramos', el('campoRamo').value, 'sugereRamo'); }, 350);
+  });
+  el('campoCidade').addEventListener('input', function () {
+    clearTimeout(relogioCidade);
+    relogioCidade = setTimeout(function () { sugerir('cidades', el('campoCidade').value, 'sugereCidade'); }, 350);
+  });
+}
+
+/* ★★★★ A ESCOLHA E DE LISTA, E NAO DIGITADA. O criterio gravado e o codigo, e
+   codigo nao se digita: quem tentar escrever o CNAE de cabeca vai errar um
+   digito e a busca devolve zero sem dizer por que. */
+async function sugerir(qual, texto, onde){
+  const alvo = el(onde);
+  if (!alvo) return;
+  if (String(texto || '').trim().length < 3) { alvo.innerHTML = ''; return; }
+  let lista = [];
+  try {
+    const r = await chamar('/radar/' + qual + '?termo=' + encodeURIComponent(texto));
+    lista = r.lista || [];
+  } catch (e) {
+    alvo.innerHTML = caixa('erro', e.message);
+    return;
+  }
+  if (!lista.length) { alvo.innerHTML = ''; return; }
+  alvo.innerHTML = '<div class="sugestoes">' + lista.map(function (x) {
+    return '<button type="button" data-escolher="' + qual + '" data-codigo="' + esc(x.codigo) +
+      '" data-nome="' + esc(x.nome) + '">' + esc(x.nome) +
+      '<span class="codigo">' + esc(x.codigo) + '</span></button>';
+  }).join('') + '</div>';
+
+  alvo.querySelectorAll('[data-escolher]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const chave = qual === 'ramos' ? 'ramos' : 'cidades';
+      const codigo = b.getAttribute('data-codigo');
+      if (!escolha[chave].some(function (x) { return x.codigo === codigo; })) {
+        escolha[chave].push({ codigo: codigo, nome: b.getAttribute('data-nome') });
+      }
+      alvo.innerHTML = '';
+      el(qual === 'ramos' ? 'campoRamo' : 'campoCidade').value = '';
+      desenharEscolhidos();
+    });
+  });
+}
+
+function desenharEscolhidos(){
+  const desenha = function (chave, onde) {
+    el(onde).innerHTML = escolha[chave].map(function (x) {
+      return '<span class="escolhido">' + esc(x.nome) +
+        '<button type="button" data-tirar="' + chave + '" data-codigo="' + esc(x.codigo) + '">' +
+        icone(ICO.x, 12) + '</button></span>';
+    }).join('');
+  };
+  desenha('ramos', 'escolhidosRamo');
+  desenha('cidades', 'escolhidosCidade');
+  document.querySelectorAll('[data-tirar]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const chave = b.getAttribute('data-tirar');
+      escolha[chave] = escolha[chave].filter(function (x) { return x.codigo !== b.getAttribute('data-codigo'); });
+      desenharEscolhidos();
+    });
+  });
+}
+
+function criteriosDaTela(){
+  const uf = String((el('campoUf') || {}).value || '').trim().toUpperCase();
+  const porte = String((el('campoPorte') || {}).value || '');
+  return {
+    cnaes: escolha.ramos.map(function (x) { return x.codigo; }),
+    municipios: escolha.cidades.map(function (x) { return x.codigo; }),
+    ufs: uf ? [uf] : [],
+    portes: porte ? [porte] : [],
+    com_telefone: !!(el('campoComTelefone') || {}).checked,
+    com_email: !!(el('campoComEmail') || {}).checked,
+    teto: Number((el('campoTeto') || {}).value || extras.teto_padrao),
+  };
+}
+
+async function previa(){
+  const cri = criteriosDaTela();
+  if (!cri.cnaes.length && !cri.municipios.length && !cri.ufs.length) {
+    el('listaAviso').innerHTML = caixa('erro', t('rd.escolha_algo'));
+    return;
+  }
+  const botao = el('btnPrevia');
+  botao.disabled = true;
+  botao.textContent = t('rd.conferindo');
+  el('listaAviso').innerHTML = '';
+  try {
+    const r = await chamar('/radar/previa', { method: 'POST', body: JSON.stringify({ criterios: cri }) });
+    el('listaAviso').innerHTML = caixa(
+      r.quantas ? 'neutro' : 'atencao',
+      r.passou_do_teto
+        ? t('rd.previa_muitas').replace('{{n}}', r.teto_contagem)
+        : (r.quantas
+            ? t('rd.previa_achou').replace('{{n}}', r.quantas)
+            : t('rd.previa_nenhuma')));
+  } catch (e) {
+    el('listaAviso').innerHTML = caixa('erro', e.message);
+  }
+  botao.disabled = false;
+  botao.textContent = t('rd.previa');
+}
+
+async function criar(){
+  const cri = criteriosDaTela();
+  if (!cri.cnaes.length && !cri.municipios.length && !cri.ufs.length) {
+    el('listaAviso').innerHTML = caixa('erro', t('rd.escolha_algo'));
+    return;
+  }
+  const nome = String((el('campoNome') || {}).value || '').trim() ||
+    (escolha.ramos[0] ? escolha.ramos[0].nome : '') +
+    (escolha.cidades[0] ? ' · ' + escolha.cidades[0].nome : '');
+
+  const botao = el('btnCriar');
+  botao.disabled = true;
+  botao.textContent = t('rd.criando');
+  el('listaAviso').innerHTML = '';
+  try {
+    const r = await chamar('/radar/buscas', {
+      method: 'POST', body: JSON.stringify({ nome: nome, criterios: cri }),
+    });
+    el('gavetaLista').classList.remove('aberta');
+    buscaAtiva = r.busca_id;
+    recorte = 'fila';
+    avisar(t('rd.trouxe').replace('{{n}}', r.gravadas) +
+      (r.barrados ? ' ' + t('rd.barrados').replace('{{n}}', r.barrados) : ''));
+    await recarregarListas();
+  } catch (e) {
+    el('listaAviso').innerHTML = caixa('erro', e.message);
+  }
+  botao.disabled = false;
+  botao.textContent = t('rd.criar');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DE PE
+// ═══════════════════════════════════════════════════════════════════════════
+el('tituloTela').textContent = t('rd.titulo');
+el('btnNovaLista').textContent = t('rd.nova_lista');
+el('btnFecharLista').textContent = t('rd.fechar');
+el('btnPrevia').textContent = t('rd.previa');
+el('btnCriar').textContent = t('rd.criar');
+el('btnFecharLead').textContent = t('rd.fechar');
+
+el('btnNovaLista').addEventListener('click', abrirLista);
+el('btnFecharLista').addEventListener('click', function () {
+  el('gavetaLista').classList.remove('aberta');
+});
+el('btnPrevia').addEventListener('click', previa);
+el('btnCriar').addEventListener('click', criar);
+el('btnFecharLead').addEventListener('click', fechar);
+el('btnConfirmar').addEventListener('click', confirmar);
+
+/* ★★★ Clique no fundo fecha, como nas outras telas. */
+el('gavetaLista').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaLista')) el('gavetaLista').classList.remove('aberta');
+});
+el('gavetaLead').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaLead')) fechar();
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Escape') return;
+  el('gavetaLista').classList.remove('aberta');
+  fechar();
+});
+
+carregar();
+</script>
+</body>
+</html>

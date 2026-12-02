@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contrato</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../app/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   O CONTRATO QUE O CLIENTE ASSINA
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ MESMA DECISAO DA PAGINA DA PROPOSTA: nada de base.css, nada de
+     sessao.js, nada do painel. Quem le isto nunca entrou no sistema, e muitas
+     vezes esta no celular. Cada arquivo a mais e uma chance a mais de a
+     pagina abrir quebrada na frente de quem vai assinar um compromisso.
+
+   ★★★★★ O TEXTO DO CONTRATO E O CONTEUDO DA PAGINA, e nao um anexo. A
+     tentacao e mostrar um resumo bonito e um botao "baixar o contrato": quem
+     assina sem ler assina porque nao leu, e o documento que prova a
+     assinatura tem de ser o mesmo que estava na tela. Aqui o texto inteiro
+     esta na pagina, rolavel, antes do botao.
+   ═══════════════════════════════════════════════════════════════════════════ */
+*{ margin:0; padding:0; box-sizing:border-box; }
+:root{
+  --tinta:#17132A; --tinta-2:#4A4466; --tinta-3:#857FA0;
+  --papel:#FFFFFF; --papel-2:#F7F5FC; --borda:#E6E1F2;
+  --violeta:#782CFB; --violeta-escuro:#4A1B9E; --violeta-leve:#F2ECFF;
+  --verde:#0F9D58; --verde-fundo:#EAF7EF; --verde-borda:#BFE3CC;
+  --vermelho:#C62828; --vermelho-fundo:#FDECEC; --vermelho-borda:#F5C2C2;
+  --ambar:#B06A00; --ambar-fundo:#FFF6E6; --ambar-borda:#F0DCB4;
+  --raio:14px; --raio-p:9px;
+}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background: var(--papel-2); color: var(--tinta);
+  -webkit-font-smoothing:antialiased; line-height:1.55;
+  padding:24px 16px 60px;
+}
+.folha{
+  max-width:760px; margin:0 auto; background: var(--papel);
+  border:1px solid var(--borda); border-radius: var(--raio);
+  box-shadow:0 2px 14px rgba(23,19,42,.07); overflow:hidden;
+}
+.topo{
+  background: linear-gradient(118deg, var(--violeta-escuro), var(--violeta));
+  color:#fff; padding:28px 30px 26px;
+}
+.topo .de{ font-size:12.5px; opacity:.82; letter-spacing:.04em; text-transform:uppercase; font-weight:600; }
+.topo h1{ font-size:23px; font-weight:750; letter-spacing:-.03em; margin:7px 0 4px; }
+.topo .versao{
+  display:inline-block; margin-top:14px; padding:4px 11px;
+  background:rgba(255,255,255,.16); border-radius:100px;
+  font-size:11.5px; font-weight:650; letter-spacing:.03em;
+}
+.corpo{ padding:28px 30px; }
+.secao{ margin-bottom:26px; }
+.secao:last-child{ margin-bottom:0; }
+.rotulo{
+  font-size:11.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase;
+  color: var(--tinta-3); margin-bottom:11px;
+}
+.partes{ background: var(--papel-2); border-radius: var(--raio-p); padding:15px 17px; }
+.partes .linha{ display:flex; gap:10px; font-size:14px; padding:4px 0; flex-wrap:wrap; }
+.partes .rot{ color: var(--tinta-3); min-width:92px; }
+.partes .val{ font-weight:650; }
+
+/* ── o texto do contrato ─────────────────────────────────────────────────
+   ★★★ `pre-wrap` preserva as quebras que ele escreveu e ainda quebra a linha
+     comprida no celular. Nem `pre`, que vira barra de rolagem horizontal,
+     nem texto corrido, que junta as clausulas. */
+.contrato{
+  white-space:pre-wrap; font-size:14.5px; line-height:1.75; color: var(--tinta);
+  background: var(--papel); border:1px solid var(--borda);
+  border-radius: var(--raio-p); padding:22px 24px;
+  max-height:60vh; overflow-y:auto;
+}
+.dados{ display:flex; gap:12px; flex-wrap:wrap; margin-top:14px; }
+.dado{
+  flex:1 1 180px; background: var(--papel-2); border-radius: var(--raio-p); padding:13px 15px;
+}
+.dado .rot{ font-size:11.5px; color: var(--tinta-3); font-weight:600;
+  letter-spacing:.05em; text-transform:uppercase; }
+.dado .val{ font-size:17px; font-weight:720; margin-top:3px; font-variant-numeric:tabular-nums; }
+
+/* ── assinar ── */
+.assinar{
+  border-top:1px solid var(--borda); padding:24px 30px 28px; background: var(--papel-2);
+}
+.assinar h2{ font-size:17px; font-weight:700; margin-bottom:5px; }
+.assinar .sub{ font-size:13.5px; color: var(--tinta-2); margin-bottom:17px; }
+.campo{ margin-bottom:13px; }
+.campo label{ display:block; font-size:12.5px; font-weight:650; color: var(--tinta-2); margin-bottom:5px; }
+.campo input[type=text]{
+  width:100%; padding:11px 13px; font-size:15px; font-family:inherit;
+  border:1px solid var(--borda); border-radius: var(--raio-p);
+  background: var(--papel); color: var(--tinta);
+}
+.campo input[type=text]:focus{ outline:none; border-color: var(--violeta); }
+.marcar{ display:flex; gap:10px; align-items:flex-start; font-size:13.5px;
+  color: var(--tinta-2); margin:14px 0 18px; cursor:pointer; }
+.marcar input{ width:18px; height:18px; margin-top:1px; accent-color: var(--violeta); flex:0 0 auto; }
+.btn{
+  width:100%; padding:14px 18px; font-size:15.5px; font-weight:700; font-family:inherit;
+  border:none; border-radius: var(--raio-p); cursor:pointer;
+  background: var(--violeta); color:#fff; transition:.15s;
+}
+.btn:hover{ background: var(--violeta-escuro); }
+.btn:disabled{ opacity:.55; cursor:default; }
+.btn-fraco{
+  background: var(--papel); color: var(--tinta-2); border:1px solid var(--borda);
+  font-weight:600; font-size:14px; padding:11px 16px; width:auto;
+}
+.btn-fraco:hover{ background: var(--papel-2); color: var(--tinta); }
+
+.aviso{
+  display:flex; gap:10px; align-items:flex-start; padding:13px 16px;
+  border-radius: var(--raio-p); font-size:13.5px; margin-bottom:16px; line-height:1.55;
+}
+.aviso.erro{ background: var(--vermelho-fundo); border:1px solid var(--vermelho-borda); color: var(--vermelho); }
+.aviso.atencao{ background: var(--ambar-fundo); border:1px solid var(--ambar-borda); color: var(--ambar); }
+.aviso.certo{ background: var(--verde-fundo); border:1px solid var(--verde-borda); color:#0B6B3C; }
+.aviso svg{ flex:0 0 auto; margin-top:1px; }
+
+.assinado{
+  padding:18px 20px; background: var(--verde-fundo);
+  border:1px solid var(--verde-borda); border-radius: var(--raio-p);
+}
+.assinado h2{ font-size:16px; font-weight:720; color:#0B6B3C; margin-bottom:9px; }
+.assinado .linha{ display:flex; gap:10px; font-size:13.5px; padding:3px 0; flex-wrap:wrap; }
+.assinado .rot{ color: var(--tinta-3); min-width:120px; }
+.assinado .val{ font-weight:650; color: var(--tinta); }
+.assinado .resumo{
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px;
+  word-break:break-all; color: var(--tinta-2); margin-top:4px;
+}
+
+.baixar{ margin-top:16px; }
+.idiomas{ display:flex; gap:7px; margin-top:18px; justify-content:center; }
+.lang{
+  padding:6px 12px; font-size:12.5px; font-weight:600; font-family:inherit;
+  border:1px solid var(--borda); background: var(--papel); color: var(--tinta-3);
+  border-radius:100px; cursor:pointer;
+}
+.lang.atual{ background: var(--violeta-leve); border-color: var(--violeta); color: var(--violeta-escuro); }
+.recado{
+  max-width:470px; margin:70px auto; background: var(--papel); text-align:center;
+  border:1px solid var(--borda); border-radius: var(--raio); padding:40px 30px;
+}
+.recado .ico{ color: var(--tinta-3); margin-bottom:14px; }
+.recado h2{ font-size:19px; font-weight:700; margin-bottom:8px; }
+.recado p{ font-size:14.5px; color: var(--tinta-2); }
+@media (max-width: 560px){
+  body{ padding:12px 10px 40px; }
+  .topo, .corpo, .assinar{ padding-left:19px; padding-right:19px; }
+  .contrato{ padding:17px 16px; max-height:none; }
+}
+@media print{
+  body{ background:#fff; padding:0; }
+  .folha{ border:none; box-shadow:none; }
+  .assinar, .idiomas, .baixar{ display:none; }
+  .contrato{ max-height:none; overflow:visible; border:none; padding:0; }
+}
+</style>
+</head>
+<body>
+
+<div id="tela">
+  <div class="folha">
+    <div class="corpo"><div class="rotulo">carregando</div></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const API = 'https://api.scale.lidercommerce.com.br';
+
+/* ═══════════════════════════════════════════════════════════════════════
+   OS TRES IDIOMAS, aqui dentro
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★ O idioma sai do navegador de quem ABRE, e nao de quem enviou. Um
+     cliente nos Estados Unidos recebe o link em ingles sem ninguem ter de
+     lembrar de trocar nada. */
+const FRASES = {
+  pt: {
+    titulo: 'Contrato', contrato_de: 'Contrato numero', versao: 'Versao',
+    entre: 'Entre', e: 'e', documento: 'CNPJ ou CPF',
+    total: 'Valor total', primeiro_pagamento: 'Primeiro pagamento',
+    texto_do_contrato: 'O contrato',
+    baixar: 'Baixar o contrato em PDF', baixando: 'Preparando o arquivo',
+    baixar_erro: 'Nao foi possivel preparar o arquivo agora. Tente de novo em instantes.',
+    assinar_titulo: 'Assinar este contrato',
+    assinar_sub: 'Leia o contrato inteiro acima antes de assinar. Ao assinar, ficam registrados o seu nome, o seu documento, o horario, o endereco de onde voce acessou e o resumo digital do texto que estava na tela.',
+    nome: 'Seu nome completo', nome_dica: 'Como esta no documento',
+    doc: 'Seu CNPJ ou CPF',
+    concordo: 'Li o contrato inteiro e concordo com ele.',
+    assinar: 'Assinar o contrato', assinando: 'Registrando a assinatura',
+    assinado_titulo: 'Contrato assinado',
+    assinado_quem: 'Assinado por', assinado_doc: 'Documento',
+    assinado_quando: 'Data e hora', assinado_resumo: 'Resumo digital do texto assinado',
+    assinado_explica: 'Este resumo foi calculado sobre o texto exato que estava na tela no momento da assinatura. Qualquer alteracao posterior faz ele deixar de bater, e e assim que se confere que o contrato continua sendo o mesmo.',
+    vencido: 'O prazo deste contrato venceu.',
+    vencido_sub: 'Fale com quem enviou para receber um atualizado.',
+    mudou: 'Este contrato foi atualizado depois que esta pagina foi aberta.',
+    mudou_sub: 'Atualize a pagina, leia a versao nova e assine.',
+    atualizar: 'Atualizar a pagina',
+    indisponivel: 'Contrato nao disponivel',
+    indisponivel_sub: 'Este link nao abre nenhum contrato. Confira o endereco com quem enviou.',
+    sem_link: 'Link incompleto',
+    sem_link_sub: 'Abra o endereco completo que voce recebeu, com o codigo no fim.',
+    sem_rede: 'Nao foi possivel carregar',
+    sem_rede_sub: 'Confira sua conexao com a internet e tente de novo em instantes.',
+  },
+  en: {
+    titulo: 'Agreement', contrato_de: 'Agreement number', versao: 'Version',
+    entre: 'Between', e: 'and', documento: 'Tax ID',
+    total: 'Total amount', primeiro_pagamento: 'First payment',
+    texto_do_contrato: 'The agreement',
+    baixar: 'Download the agreement as PDF', baixando: 'Preparing the file',
+    baixar_erro: 'The file could not be prepared right now. Try again in a moment.',
+    assinar_titulo: 'Sign this agreement',
+    assinar_sub: 'Read the whole agreement above before signing. Signing records your name, your tax ID, the time, the address you accessed from and the digital digest of the text that was on screen.',
+    nome: 'Your full name', nome_dica: 'As it appears on your ID',
+    doc: 'Your tax ID',
+    concordo: 'I have read the whole agreement and I agree with it.',
+    assinar: 'Sign the agreement', assinando: 'Recording the signature',
+    assinado_titulo: 'Agreement signed',
+    assinado_quem: 'Signed by', assinado_doc: 'Tax ID',
+    assinado_quando: 'Date and time', assinado_resumo: 'Digital digest of the signed text',
+    assinado_explica: 'This digest was computed over the exact text on screen at the moment of signing. Any later change makes it stop matching, and that is how the agreement is confirmed to be the same one.',
+    vencido: 'This agreement has expired.',
+    vencido_sub: 'Contact whoever sent it to receive an updated one.',
+    mudou: 'This agreement was updated after this page was opened.',
+    mudou_sub: 'Refresh the page, read the new version and sign.',
+    atualizar: 'Refresh the page',
+    indisponivel: 'Agreement not available',
+    indisponivel_sub: 'This link does not open any agreement. Check the address with whoever sent it.',
+    sem_link: 'Incomplete link',
+    sem_link_sub: 'Open the full address you received, with the code at the end.',
+    sem_rede: 'Could not load',
+    sem_rede_sub: 'Check your internet connection and try again in a moment.',
+  },
+  es: {
+    titulo: 'Contrato', contrato_de: 'Contrato numero', versao: 'Version',
+    entre: 'Entre', e: 'y', documento: 'Identificacion fiscal',
+    total: 'Importe total', primeiro_pagamento: 'Primer pago',
+    texto_do_contrato: 'El contrato',
+    baixar: 'Descargar el contrato en PDF', baixando: 'Preparando el archivo',
+    baixar_erro: 'No fue posible preparar el archivo ahora. Intenta de nuevo en instantes.',
+    assinar_titulo: 'Firmar este contrato',
+    assinar_sub: 'Lee el contrato entero arriba antes de firmar. Al firmar quedan registrados tu nombre, tu identificacion, la hora, la direccion desde donde accediste y el resumen digital del texto que estaba en pantalla.',
+    nome: 'Tu nombre completo', nome_dica: 'Como aparece en el documento',
+    doc: 'Tu identificacion fiscal',
+    concordo: 'Lei el contrato entero y estoy de acuerdo con el.',
+    assinar: 'Firmar el contrato', assinando: 'Registrando la firma',
+    assinado_titulo: 'Contrato firmado',
+    assinado_quem: 'Firmado por', assinado_doc: 'Identificacion',
+    assinado_quando: 'Fecha y hora', assinado_resumo: 'Resumen digital del texto firmado',
+    assinado_explica: 'Este resumen fue calculado sobre el texto exacto que estaba en pantalla en el momento de la firma. Cualquier cambio posterior hace que deje de coincidir, y asi se confirma que el contrato sigue siendo el mismo.',
+    vencido: 'El plazo de este contrato vencio.',
+    vencido_sub: 'Habla con quien lo envio para recibir uno actualizado.',
+    mudou: 'Este contrato fue actualizado despues de abrir esta pagina.',
+    mudou_sub: 'Actualiza la pagina, lee la version nueva y firma.',
+    atualizar: 'Actualizar la pagina',
+    indisponivel: 'Contrato no disponible',
+    indisponivel_sub: 'Este enlace no abre ningun contrato. Confirma la direccion con quien lo envio.',
+    sem_link: 'Enlace incompleto',
+    sem_link_sub: 'Abre la direccion completa que recibiste, con el codigo al final.',
+    sem_rede: 'No fue posible cargar',
+    sem_rede_sub: 'Revisa tu conexion a internet e intenta de nuevo en instantes.',
+  },
+};
+
+const CHAVE_IDIOMA = 'scale_idioma_contrato';
+function idiomaAtual(){
+  const g = localStorage.getItem(CHAVE_IDIOMA);
+  if (g && FRASES[g]) return g;
+  const n = String(navigator.language || 'pt').slice(0, 2).toLowerCase();
+  return FRASES[n] ? n : 'pt';
+}
+function f(chave){
+  const L = FRASES[idiomaAtual()];
+  return (L && L[chave] != null) ? L[chave] : FRASES.pt[chave];
+}
+function trocarIdioma(id){
+  if (!FRASES[id]) return;
+  localStorage.setItem(CHAVE_IDIOMA, id);
+  window.location.reload();
+}
+function texto(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+/* ★★★ O DINHEIRO VEM PRONTO DO SERVIDOR, em real do jeito brasileiro, como
+   ja vem na pagina da proposta. Formatar aqui pelo idioma de quem le faria
+   "R$ 25,000.00" aparecer numa pagina em ingles, e esse numero se le de dois
+   jeitos diferentes conforme onde a pessoa aprendeu a ler. */
+/* ★★★★ DATA DE CALENDARIO NAO TEM FUSO. `new Date('2026-12-05')` e meia-noite
+   em UTC, e no Brasil aquilo vira 4 de dezembro. Num contrato, um dia a
+   menos na data do primeiro pagamento e erro que custa dinheiro. */
+function dataCombinada(valor){
+  if (!valor) return '';
+  const m = String(valor).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.toLocaleDateString({ pt:'pt-BR', en:'en-US', es:'es-ES' }[idiomaAtual()] || 'pt-BR',
+    { day:'2-digit', month:'long', year:'numeric', timeZone:'UTC' });
+}
+function dataHora(iso){
+  if (!iso) return '';
+  const d = new Date(iso);
+  const l = { pt:'pt-BR', en:'en-US', es:'es-ES' }[idiomaAtual()] || 'pt-BR';
+  return d.toLocaleDateString(l, { day:'2-digit', month:'2-digit', year:'numeric', timeZone:'America/Sao_Paulo' }) +
+    ', ' + d.toLocaleTimeString(l, { hour:'2-digit', minute:'2-digit', hour12:false, timeZone:'America/Sao_Paulo' });
+}
+const ICO_ALERTA = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg>';
+const ICO_CERTO = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>';
+
+function seletorIdioma(){
+  return '<div class="idiomas">' + ['pt','en','es'].map(function (i) {
+    return '<button class="lang' + (i === idiomaAtual() ? ' atual' : '') + '" data-l="' + i + '">' +
+      ({ pt:'Portugues', en:'English', es:'Espanol' })[i] + '</button>';
+  }).join('') + '</div>';
+}
+function ligarIdiomas(){
+  document.querySelectorAll('.lang').forEach(function (b) {
+    b.addEventListener('click', function () { trocarIdioma(b.dataset.l); });
+  });
+}
+function recado(titulo, corpo){
+  document.getElementById('tela').innerHTML =
+    '<div class="recado">' +
+      '<svg class="ico" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">' +
+        '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg>' +
+      '<h2>' + texto(titulo) + '</h2><p>' + texto(corpo) + '</p>' + seletorIdioma() +
+    '</div>';
+  ligarIdiomas();
+}
+
+let contrato = null;
+let token = null;
+let erro = '';
+
+function desenhar(k){
+  contrato = k;
+  const assinado = !!k.assinado_em;
+  const vencido = k.validade_em && new Date(k.validade_em).getTime() < Date.now();
+
+  const partes =
+    '<div class="partes">' +
+      '<div class="linha"><span class="rot">' + f('entre') + '</span>' +
+        '<span class="val">' + texto(k.de.nome || '') +
+        (k.de.documento ? '  ·  ' + texto(k.de.documento) : '') + '</span></div>' +
+      '<div class="linha"><span class="rot">' + f('e') + '</span>' +
+        '<span class="val">' + texto(k.para.empresa || k.para.nome || '') +
+        (k.para.documento ? '  ·  ' + texto(k.para.documento) : '') + '</span></div>' +
+    '</div>';
+
+  let dados = '';
+  if (k.total || k.data_primeiro_pagamento) {
+    dados = '<div class="dados">' +
+      (k.total
+        ? '<div class="dado"><div class="rot">' + f('total') + '</div>' +
+          '<div class="val">' + texto(k.total) + '</div></div>' : '') +
+      (k.data_primeiro_pagamento
+        ? '<div class="dado"><div class="rot">' + f('primeiro_pagamento') + '</div>' +
+          '<div class="val">' + texto(dataCombinada(k.data_primeiro_pagamento)) + '</div></div>' : '') +
+      '</div>';
+  }
+
+  let fim = '';
+  if (assinado) {
+    fim = '<div class="assinar"><div class="assinado">' +
+      '<h2>' + ICO_CERTO + ' ' + f('assinado_titulo') + '</h2>' +
+      '<div class="linha"><span class="rot">' + f('assinado_quem') + '</span>' +
+        '<span class="val">' + texto(k.assinante_nome || '') + '</span></div>' +
+      '<div class="linha"><span class="rot">' + f('assinado_quando') + '</span>' +
+        '<span class="val">' + texto(dataHora(k.assinado_em)) + '</span></div>' +
+      '<div class="linha" style="display:block"><span class="rot">' + f('assinado_resumo') + '</span>' +
+        '<div class="resumo">' + texto(k.impressao || '') + '</div></div>' +
+      '<p style="font-size:12.5px;color:var(--tinta-2);margin-top:10px">' + f('assinado_explica') + '</p>' +
+      '</div>' + botaoDeBaixar() + '</div>';
+  } else if (vencido) {
+    fim = '<div class="assinar">' +
+      '<div class="aviso atencao">' + ICO_ALERTA + '<span><b>' + f('vencido') + '</b> ' + f('vencido_sub') + '</span></div>' +
+      botaoDeBaixar() + '</div>';
+  } else {
+    fim = '<div class="assinar">' +
+      '<h2>' + f('assinar_titulo') + '</h2>' +
+      '<div class="sub">' + f('assinar_sub') + '</div>' +
+      '<div id="aviso"></div>' +
+      '<div class="campo"><label for="campoNome">' + f('nome') + '</label>' +
+        '<input id="campoNome" type="text" autocomplete="name" placeholder="' + texto(f('nome_dica')) + '" value="' +
+        texto(k.para.nome || '') + '"></div>' +
+      '<div class="campo"><label for="campoDoc">' + f('doc') + '</label>' +
+        '<input id="campoDoc" type="text" inputmode="numeric" value="' + texto(k.para.documento_cru || '') + '"></div>' +
+      '<label class="marcar" for="campoConcordo"><input type="checkbox" id="campoConcordo">' +
+        '<span>' + f('concordo') + '</span></label>' +
+      '<button class="btn" id="btnAssinar">' + f('assinar') + '</button>' +
+      botaoDeBaixar() +
+    '</div>';
+  }
+
+  document.getElementById('tela').innerHTML =
+    '<div class="folha">' +
+      '<div class="topo">' +
+        '<div class="de">' + f('contrato_de') + ' ' + texto(k.numero || '') + '</div>' +
+        '<h1>' + texto(k.titulo || f('titulo')) + '</h1>' +
+        '<span class="versao">' + f('versao') + ' ' + texto(k.versao) + '</span>' +
+      '</div>' +
+      '<div class="corpo">' +
+        '<div class="secao">' + partes + dados + '</div>' +
+        '<div class="secao">' +
+          '<div class="rotulo">' + f('texto_do_contrato') + '</div>' +
+          '<div class="contrato">' + texto(k.corpo || '') + '</div>' +
+        '</div>' +
+      '</div>' +
+      fim +
+    '</div>' + seletorIdioma();
+
+  ligarIdiomas();
+  ligarBaixar();
+  const botao = document.getElementById('btnAssinar');
+  if (botao) botao.addEventListener('click', assinar);
+
+  document.title = f('titulo') + ' ' + (k.numero || '');
+}
+
+function botaoDeBaixar(){
+  return '<div class="baixar"><button class="btn btn-fraco" id="btnBaixar">' + f('baixar') + '</button></div>';
+}
+function ligarBaixar(){
+  const b = document.getElementById('btnBaixar');
+  if (!b) return;
+  b.addEventListener('click', async function () {
+    const antes = b.textContent;
+    b.disabled = true;
+    b.textContent = f('baixando');
+    try {
+      const r = await fetch(API + '/c/' + encodeURIComponent(token) + '/pdf?i=' + idiomaAtual());
+      if (!r.ok) throw new Error('http ' + r.status);
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (f('titulo') + '-' + (contrato.numero || '')).replace(/[^A-Za-z0-9-]/g, '') + '.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    } catch (e) {
+      mostrarAviso('erro', f('baixar_erro'));
+    }
+    b.disabled = false;
+    b.textContent = antes;
+  });
+}
+
+function mostrarAviso(tom, frase, extra){
+  const onde = document.getElementById('aviso');
+  if (!onde) return;
+  onde.innerHTML = '<div class="aviso ' + tom + '">' +
+    (tom === 'certo' ? ICO_CERTO : ICO_ALERTA) +
+    '<span>' + texto(frase) + (extra ? ' ' + texto(extra) : '') + '</span></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ASSINAR
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ A PAGINA DEVOLVE O RESUMO DO QUE ELA MOSTROU. Se o contrato foi
+     ajustado depois que esta aba abriu, o servidor recusa e a pagina pede
+     para recarregar. Sem isso, dava para assinar um texto que nunca esteve
+     nesta tela. */
+async function assinar(){
+  const b = document.getElementById('btnAssinar');
+  const nome = (document.getElementById('campoNome') || {}).value || '';
+  const documento = (document.getElementById('campoDoc') || {}).value || '';
+  const concordo = !!(document.getElementById('campoConcordo') || {}).checked;
+
+  b.disabled = true;
+  b.textContent = f('assinando');
+  try {
+    const r = await fetch(API + '/c/' + encodeURIComponent(token) + '/assinar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome, documento, concordo, impressao: contrato.impressao }),
+    });
+    const dados = await r.json().catch(function () { return null; });
+
+    if (dados && dados.ok) {
+      const atual = await carregar(token);
+      if (atual) desenhar(atual);
+      return;
+    }
+    /* ★★★ O contrato mudou no meio: o recado vem com o botao de recarregar,
+       porque aqui a pessoa nao tem o que corrigir no formulario. */
+    if (dados && dados.codigo === 'mudou') {
+      mostrarAviso('atencao', f('mudou'), f('mudou_sub'));
+      const onde = document.getElementById('aviso');
+      if (onde) {
+        onde.innerHTML += '<button class="btn btn-fraco" id="btnRecarregar">' + f('atualizar') + '</button>';
+        document.getElementById('btnRecarregar')
+          .addEventListener('click', function () { window.location.reload(); });
+      }
+    } else {
+      mostrarAviso('erro', (dados && dados.erro) || f('sem_rede_sub'));
+    }
+  } catch (e) {
+    mostrarAviso('erro', f('sem_rede_sub'));
+  }
+  b.disabled = false;
+  b.textContent = f('assinar');
+}
+
+async function carregar(t){
+  const corta = new AbortController();
+  const relogio = setTimeout(function () { corta.abort(); }, 20000);
+  let r;
+  try { r = await fetch(API + '/c/' + encodeURIComponent(t), { signal: corta.signal }); }
+  finally { clearTimeout(relogio); }
+  const dados = await r.json().catch(function () { return null; });
+  if (!r.ok || !dados || dados.ok === false) return null;
+  return dados.contrato;
+}
+
+(async function abrir(){
+  token = new URLSearchParams(window.location.search).get('t');
+  if (!token) {
+    recado(f('sem_link'), f('sem_link_sub'));
+    return;
+  }
+  try {
+    const k = await carregar(token);
+    if (!k) {
+      /* ★★★ MESMO RECADO para link errado, contrato apagado e rascunho: a
+         pagina nunca conta a quem tentou adivinhar que aquele link existe. */
+      recado(f('indisponivel'), f('indisponivel_sub'));
+      return;
+    }
+    desenhar(k);
+  } catch (e) {
+    recado(f('sem_rede'), f('sem_rede_sub'));
+  }
+})();
+</script>
+</body>
+</html>

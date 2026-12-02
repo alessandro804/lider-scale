@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contratos · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+/* ── a gaveta desta tela ────────────────────────────────────────────────
+   ★★★ Mais larga que a gaveta padrao: aqui dentro ele le o contrato INTEIRO
+     na frente do cliente, e 520px fazem o texto virar uma coluna estreita.
+   ★★★★ E o pe GRUDA no rodape: a gaveta do modelo passa da altura da tela,
+     e com o pe no fim do rolo ele precisaria rolar a lista de variaveis toda
+     para achar o botao de salvar. Botao que foge da tela e botao que nao
+     existe. */
+.gaveta-folha{ max-width:720px; }
+.gaveta-folha .pe{
+  position: sticky; bottom:-24px; margin-top:22px;
+  background: var(--superficie); padding:14px 0 0;
+  border-top:1px solid var(--borda); flex-wrap:wrap;
+}
+
+.k{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:16px 18px; margin-bottom:12px; cursor:pointer; transition: var(--transicao);
+}
+.k:hover{ border-color: var(--borda-forte); }
+.k .cab{ display:flex; gap:12px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; }
+.k .quem{ font-size:15px; font-weight:650; line-height:1.35; }
+.k .num{ font-size:12px; color: var(--texto-3); margin-top:2px; font-variant-numeric:tabular-nums; }
+.k .linha{ font-size:12.5px; color: var(--texto-2); margin-top:9px; line-height:1.6; }
+.k .selos{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+
+.selo{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+  letter-spacing:.03em; text-transform:uppercase; padding:3px 9px; border-radius:99px;
+  border:1px solid var(--borda-forte); color: var(--texto-3); white-space:nowrap;
+}
+.selo.rascunho{ color: var(--texto-3); }
+.selo.enviado{ color: var(--ambar); border-color: var(--ambar); }
+.selo.assinado{ color: var(--verde); border-color: var(--verde); }
+.selo.cancelado{ color: var(--vermelho); border-color: var(--vermelho); }
+
+/* ── o texto do contrato dentro da gaveta ───────────────────────────────
+   ★★★ Fonte de leitura e altura generosa: este campo e onde ele vai ler o
+     contrato inteiro na frente do cliente, e campo apertado faz pular
+     paragrafo. */
+.texto-contrato{
+  width:100%; min-height:300px; max-height:52vh; resize:vertical;
+  font-family:inherit; font-size:14px; line-height:1.7;
+  background: var(--superficie-2); color: var(--texto);
+  border:1px solid var(--borda); border-radius: var(--raio-p); padding:16px 18px;
+}
+.texto-contrato:focus{ outline:none; border-color: var(--violeta-400); }
+.texto-modelo{ min-height:360px; }
+
+.par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+
+.variaveis{ display:flex; gap:6px; flex-wrap:wrap; margin-top:9px; }
+.variavel{
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
+  background: var(--superficie-2); border:1px solid var(--borda); border-radius:99px;
+  padding:4px 10px; color: var(--texto-2);
+}
+.variavel.nao{ border-color: var(--ambar); color: var(--ambar); }
+.variavel b{ color: var(--texto-3); font-weight:500; margin-left:6px; font-family:inherit; }
+
+.modelo{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:16px 18px; margin-bottom:12px;
+}
+.modelo .cab{ display:flex; gap:12px; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+.modelo .nome{ font-size:15px; font-weight:650; }
+.modelo .sub{ font-size:12.5px; color: var(--texto-3); margin-top:3px; }
+.modelo .dir{ display:flex; gap:8px; align-items:center; }
+.modelo .btn{ padding:7px 12px; font-size:12.5px; }
+.marcar{ display:flex; align-items:center; gap:9px; font-size:13.5px; color: var(--texto-2); margin-top:12px; }
+.marcar input{ width:16px; height:16px; accent-color: var(--violeta); }
+
+.link-caixa{
+  display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap;
+}
+.link-caixa input{
+  flex:1 1 240px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px;
+  background: var(--superficie-2); border:1px solid var(--borda); border-radius: var(--raio-p);
+  padding:9px 12px; color: var(--texto-2);
+}
+.arquivo{ display:none; }
+.esperando{
+  font-size:12.5px; color: var(--texto-3); display:flex; align-items:center;
+  gap:8px; justify-content:center; padding:18px 0;
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:78px;margin-bottom:20px"></div>
+    <div class="esqueleto" style="height:44px;margin-bottom:16px"></div>
+    <div class="esqueleto" style="height:110px;margin-bottom:12px"></div>
+    <div class="esqueleto" style="height:110px"></div>
+  </main>
+</div>
+
+<!-- o contrato -->
+<div class="gaveta" id="gavetaContrato">
+  <div class="gaveta-folha">
+    <h2 id="contratoTitulo"></h2>
+    <div class="sub" id="contratoSub"></div>
+    <div id="contratoAviso"></div>
+    <div id="contratoCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFecharContrato"></button>
+      <button class="btn btn-fantasma" id="btnCancelarContrato"></button>
+      <button class="btn btn-secundario" id="btnSalvarContrato"></button>
+      <button class="btn btn-principal" id="btnEnviarContrato"></button>
+    </div>
+  </div>
+</div>
+
+<!-- o modelo -->
+<div class="gaveta" id="gavetaModelo">
+  <div class="gaveta-folha">
+    <h2 id="modeloTitulo"></h2>
+    <div class="sub" id="modeloSub"></div>
+    <div id="modeloAviso"></div>
+    <div id="modeloCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFecharModelo"></button>
+      <button class="btn btn-fantasma" id="btnSubirArquivo"></button>
+      <button class="btn btn-principal" id="btnSalvarModelo"></button>
+    </div>
+  </div>
+</div>
+<input type="file" class="arquivo" id="campoArquivo" accept=".docx,.txt,.md">
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+Menu.montar('contratos');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'style="flex:0 0 auto">' + c + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' || tom === 'atencao' ? ICO.alerta : ICO.certo, 17) +
+    '<span>' + esc(texto) + '</span></div>';
+}
+const mapaLang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+function emData(iso){
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { day: '2-digit', month: 'short' });
+}
+/* ★★★ Dia de calendario nao tem fuso: o servidor ja manda "2026-12-05" em
+   texto, e montar um `Date` com isso devolveria o dia anterior. */
+function emDiaCombinado(dia){
+  if (!dia) return '';
+  const m = String(dia).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.toLocaleDateString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+let aba = 'contratos';
+let contratos = [];
+let modelos = [];
+let produtos = [];
+let variaveis = [];
+let podeMexer = false;
+let erro = '';
+let aviso = '';
+let aberto = null;     // o contrato na gaveta
+let modeloAberto = null;
+
+async function carregar(){
+  try {
+    const [k, m] = await Promise.all([chamar('/contratos'), chamar('/contratos/modelos')]);
+    contratos = k.contratos || [];
+    podeMexer = !!k.pode_mexer;
+    modelos = m.modelos || [];
+    produtos = m.produtos || [];
+    variaveis = m.variaveis || [];
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message || t('ct.nao_carregou'));
+    return;
+  }
+  desenhar();
+}
+
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('ct.titulo') + '</h2><p>' + t('ct.sub') + '</p></div>';
+  if (erro) html += caixa('erro', erro);
+  if (aviso) html += caixa('certo', aviso);
+  if (!podeMexer) html += caixa('neutro', t('ct.so_dono'));
+
+  html += '<div class="abas">' +
+    '<button class="aba' + (aba === 'contratos' ? ' ativa' : '') + '" data-aba="contratos">' +
+      t('ct.aba_contratos') + ' (' + contratos.length + ')</button>' +
+    '<button class="aba' + (aba === 'modelos' ? ' ativa' : '') + '" data-aba="modelos">' +
+      t('ct.aba_modelos') + '</button>' +
+    '</div>';
+
+  html += aba === 'contratos' ? listaDeContratos() : listaDeModelos();
+
+  el('area').innerHTML = html;
+  ligar();
+  erro = '';
+  aviso = '';
+}
+
+function listaDeContratos(){
+  if (!contratos.length) {
+    return '<div class="cartao" style="text-align:center;padding:34px 20px">' +
+      '<div class="cartao-titulo">' + t('ct.vazio') + '</div>' +
+      '<div class="cartao-sub">' + t('ct.vazio_sub') + '</div></div>';
+  }
+  return contratos.map(function (k) {
+    const linha = [
+      t('ct.versao') + ' ' + k.versao,
+      k.total_centavos ? emReais(k.total_centavos) : '',
+      k.data_primeiro_pagamento
+        ? t('ct.primeiro_pagamento') + ': ' + emDiaCombinado(k.data_primeiro_pagamento) : '',
+      k.estado === 'assinado' && k.assinante_nome
+        ? t('ct.assinado_por') + ' ' + k.assinante_nome + ' · ' + emData(k.assinado_em)
+        : (k.estado === 'enviado'
+            ? (k.aberturas ? t('ct.aberturas').replace('{{n}}', k.aberturas) : t('ct.nao_abriu'))
+            : ''),
+    ].filter(Boolean).join('  ·  ');
+
+    return '<div class="k" data-contrato="' + k.id + '">' +
+      '<div class="cab">' +
+        '<div>' +
+          '<div class="quem">' + esc(k.cliente_empresa || k.cliente_nome || k.titulo || '') + '</div>' +
+          '<div class="num">' + esc(k.numero) + (k.oportunidade ? '  ·  ' + esc(k.oportunidade) : '') + '</div>' +
+        '</div>' +
+        '<div class="selos"><span class="selo ' + esc(k.estado) + '">' +
+          t('ct.estado_' + k.estado) + '</span></div>' +
+      '</div>' +
+      '<div class="linha">' + esc(linha) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function listaDeModelos(){
+  const padrao = modelos.find(function (m) { return !m.produto_id; });
+  let html = cartaoDeModelo(padrao, null);
+
+  if (!produtos.length) {
+    html += '<div class="cartao-sub" style="margin-top:14px">' + t('ct.sem_produtos') + '</div>';
+    return html;
+  }
+  html += produtos.map(function (p) {
+    const m = modelos.find(function (x) { return String(x.produto_id) === String(p.id); });
+    return cartaoDeModelo(m, p);
+  }).join('');
+  return html;
+}
+
+function cartaoDeModelo(m, produto){
+  const nome = produto ? produto.nome : t('ct.modelo_padrao');
+  const sub = produto
+    ? (m ? t('ct.modelo_do_servico') : t('ct.sem_modelo'))
+    : t('ct.modelo_sub');
+
+  let selo = '';
+  if (m && !m.revisado) selo = '<span class="selo enviado">' + t('ct.nao_conferido') + '</span>';
+  else if (m) selo = '<span class="selo assinado">' + t('ct.conferido') + '</span>';
+  const quando = (m && m.revisado && m.revisado_em)
+    ? '  ·  ' + t('ct.modelo_revisado_em') + ' ' + emData(m.revisado_em) : '';
+
+  return '<div class="modelo">' +
+    '<div class="cab">' +
+      '<div><div class="nome">' + esc(nome) + '</div><div class="sub">' + esc(sub + quando) + '</div></div>' +
+      '<div class="dir">' + selo +
+        (podeMexer
+          ? '<button class="btn btn-secundario" data-modelo="' + (produto ? produto.id : '') + '">' +
+            t('ct.abrir') + '</button>'
+          : '') +
+      '</div>' +
+    '</div>' +
+    (produto && podeMexer
+      ? '<label class="marcar"><input type="checkbox" data-exige="' + produto.id + '"' +
+        (produto.exige_contrato ? ' checked' : '') + '>' +
+        '<span>' + t('ct.exige_contrato') + '</span></label>'
+      : '') +
+  '</div>';
+}
+
+function ligar(){
+  document.querySelectorAll('[data-aba]').forEach(function (b) {
+    b.addEventListener('click', function () { aba = b.getAttribute('data-aba'); desenhar(); });
+  });
+  document.querySelectorAll('[data-contrato]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirContrato(b.getAttribute('data-contrato')); });
+  });
+  document.querySelectorAll('[data-modelo]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirModelo(b.getAttribute('data-modelo') || null); });
+  });
+  document.querySelectorAll('[data-exige]').forEach(function (b) {
+    b.addEventListener('click', function () { trocarExigencia(b.getAttribute('data-exige'), b.checked); });
+  });
+}
+
+async function trocarExigencia(produto_id, exige){
+  try {
+    await chamar('/contratos/exigencia', {
+      method: 'POST', body: JSON.stringify({ produto_id: Number(produto_id), exige: exige }),
+    });
+    const p = produtos.find(function (x) { return String(x.id) === String(produto_id); });
+    if (p) p.exige_contrato = exige;
+  } catch (e) {
+    erro = e.message;
+    desenhar();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA DO CONTRATO
+// ═══════════════════════════════════════════════════════════════════════════
+async function abrirContrato(id){
+  el('contratoAviso').innerHTML = '';
+  el('contratoCorpo').innerHTML = '<div class="esperando"><span class="girando"></span></div>';
+  el('gavetaContrato').classList.add('aberta');
+  try {
+    const r = await chamar('/contratos/' + id);
+    aberto = r.contrato;
+  } catch (e) {
+    el('contratoCorpo').innerHTML = caixa('erro', e.message);
+    return;
+  }
+  desenharContrato();
+}
+
+function desenharContrato(){
+  const k = aberto;
+  const assinado = k.estado === 'assinado';
+  const fechado = assinado || k.estado === 'cancelado';
+
+  el('contratoTitulo').textContent = k.cliente_empresa || k.cliente_nome || k.titulo || '';
+  el('contratoSub').textContent = k.numero + '  ·  ' + t('ct.versao') + ' ' + k.versao +
+    '  ·  ' + t('ct.estado_' + k.estado);
+
+  if (assinado) {
+    el('contratoAviso').innerHTML = caixa('certo',
+      t('ct.assinado_por') + ' ' + (k.assinante_nome || '') + '. ' + t('ct.assinado_nao_edita'));
+  }
+
+  let html = '';
+  if (!fechado) {
+    html += '<div class="campo"><label>' + t('ct.texto_do_contrato') + '</label>' +
+      '<textarea id="campoTexto" class="texto-contrato">' + esc(k.corpo || '') + '</textarea>' +
+      '<div class="ajuda">' + t('ct.texto_dica') + '</div></div>' +
+      '<div class="campo"><label>' + t('ct.observacao') + '</label>' +
+      '<input id="campoObs" type="text" value="' + esc(k.observacao || '') + '">' +
+      '<div class="ajuda">' + t('ct.observacao_dica') + '</div></div>' +
+      '<div class="par">' +
+        '<div class="campo"><label>' + t('ct.data_pagamento') + '</label>' +
+        '<input id="campoPagamento" type="date" value="' + esc(k.data_primeiro_pagamento || '') + '">' +
+        '<div class="ajuda">' + t('ct.data_pagamento_dica') + '</div></div>' +
+        '<div class="campo"><label>' + t('ct.validade') + '</label>' +
+        '<input id="campoValidade" type="date" value="' +
+          esc(k.validade_em ? String(k.validade_em).slice(0, 10) : '') + '"></div>' +
+      '</div>';
+  } else {
+    html += '<div class="texto-contrato" style="white-space:pre-wrap">' + esc(k.corpo || '') + '</div>';
+  }
+
+  if (k.estado === 'enviado' || assinado) {
+    html += '<div class="link-caixa">' +
+      '<input id="campoLink" type="text" readonly value="' + esc(k.link || '') + '">' +
+      '<button class="btn btn-secundario" id="btnCopiar">' + t('ct.copiar_link') + '</button>' +
+      '<button class="btn btn-secundario" id="btnBaixar">' + t('ct.baixar') + '</button>' +
+      '</div>';
+  }
+
+  el('contratoCorpo').innerHTML = html;
+  el('btnSalvarContrato').style.display = fechado ? 'none' : '';
+  el('btnEnviarContrato').style.display = fechado ? 'none' : '';
+  el('btnCancelarContrato').style.display = (fechado || !podeMexer) ? 'none' : '';
+  el('btnEnviarContrato').textContent = t('ct.enviar');
+  el('btnSalvarContrato').textContent = t('ct.salvar');
+
+  const copiar = el('btnCopiar');
+  if (copiar) {
+    copiar.addEventListener('click', function () {
+      const campo = el('campoLink');
+      campo.select();
+      try { document.execCommand('copy'); } catch (e) { /* o campo fica selecionado */ }
+      copiar.textContent = t('ct.link_copiado');
+    });
+  }
+  const baixar = el('btnBaixar');
+  if (baixar) baixar.addEventListener('click', baixarPdf);
+}
+
+async function baixarPdf(){
+  const b = el('btnBaixar');
+  const antes = b.textContent;
+  b.disabled = true;
+  try {
+    const r = await fetch(API + '/contratos/' + aberto.id + '/pdf?i=' + Idioma.escolhido(), {
+      headers: { Authorization: 'Bearer ' + Sessao.token() },
+    });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = ('Contrato-' + (aberto.numero || '')).replace(/[^A-Za-z0-9-]/g, '') + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  } catch (e) {
+    el('contratoAviso').innerHTML = caixa('erro', e.message);
+  }
+  b.disabled = false;
+  b.textContent = antes;
+}
+
+function oQueFoiEditado(){
+  return {
+    corpo: (el('campoTexto') || {}).value,
+    observacao: (el('campoObs') || {}).value || '',
+    data_primeiro_pagamento: (el('campoPagamento') || {}).value || null,
+    validade_em: (el('campoValidade') || {}).value || null,
+  };
+}
+
+async function salvarContrato(seguir){
+  const botao = seguir ? el('btnEnviarContrato') : el('btnSalvarContrato');
+  const antes = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = seguir ? t('ct.enviando') : t('ct.salvando');
+  el('contratoAviso').innerHTML = '';
+  try {
+    const r = await chamar('/contratos/' + aberto.id, {
+      method: 'PATCH', body: JSON.stringify(oQueFoiEditado()),
+    });
+    aberto = Object.assign(aberto, r.contrato);
+    if (r.subiu_versao) el('contratoAviso').innerHTML = caixa('atencao', t('ct.subiu_versao'));
+
+    if (seguir) {
+      const env = await chamar('/contratos/' + aberto.id + '/enviar', { method: 'POST', body: '{}' });
+      aberto = Object.assign(aberto, env.contrato, { link: env.link });
+      el('contratoAviso').innerHTML =
+        caixa('certo', t('ct.enviado_recado')) +
+        (env.aviso === 'sem-whatsapp' ? caixa('atencao', t('ct.sem_whatsapp')) : '');
+      desenharContrato();
+    }
+    await recarregarLista();
+  } catch (e) {
+    el('contratoAviso').innerHTML = caixa('erro', e.message);
+  }
+  botao.disabled = false;
+  botao.textContent = antes;
+}
+
+async function cancelarContrato(){
+  el('contratoAviso').innerHTML = caixa('atencao', t('ct.confirmar_cancelar_sub'));
+  const botao = el('btnCancelarContrato');
+  if (botao.getAttribute('data-certeza') !== '1') {
+    botao.setAttribute('data-certeza', '1');
+    botao.textContent = t('ct.confirmar_cancelar');
+    return;
+  }
+  botao.removeAttribute('data-certeza');
+  try {
+    await chamar('/contratos/' + aberto.id + '/cancelar', { method: 'POST', body: '{}' });
+    el('gavetaContrato').classList.remove('aberta');
+    await recarregarLista();
+  } catch (e) {
+    el('contratoAviso').innerHTML = caixa('erro', e.message);
+  }
+}
+
+async function recarregarLista(){
+  try {
+    const k = await chamar('/contratos');
+    contratos = k.contratos || [];
+  } catch (e) { erro = e.message; }
+  desenhar();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA DO MODELO
+// ═══════════════════════════════════════════════════════════════════════════
+function abrirModelo(produto_id){
+  const m = modelos.find(function (x) {
+    return produto_id ? String(x.produto_id) === String(produto_id) : !x.produto_id;
+  });
+  const produto = produto_id ? produtos.find(function (p) { return String(p.id) === String(produto_id); }) : null;
+  modeloAberto = { id: m ? m.id : null, produto_id: produto_id ? Number(produto_id) : null, modelo: m || null };
+
+  el('modeloTitulo').textContent = produto ? produto.nome : t('ct.modelo_padrao');
+  el('modeloSub').textContent = t('ct.modelo_sub');
+  el('modeloAviso').innerHTML = (m && !m.revisado) ? caixa('atencao', t('ct.modelo_nao_revisado')) : '';
+
+  const corpoBase = m ? m.corpo : ((modelos.find(function (x) { return !x.produto_id; }) || {}).corpo || '');
+
+  el('modeloCorpo').innerHTML =
+    '<div class="campo"><label>' + t('ct.texto_do_contrato') + '</label>' +
+    '<textarea id="campoModeloTexto" class="texto-contrato texto-modelo">' + esc(corpoBase) + '</textarea>' +
+    '<div class="ajuda">' + t('ct.arquivo_dica') + '</div></div>' +
+    '<div class="cartao-titulo" style="margin:16px 0 0">' + t('ct.variaveis') + '</div>' +
+    '<div class="variaveis">' + variaveis.map(function (v) {
+      return '<span class="variavel">{{' + esc(v.chave) + '}}<b>' + esc(v.titulo) + '</b></span>';
+    }).join('') + '</div>' +
+    '<div id="modeloDesconhecidas"></div>';
+
+  el('gavetaModelo').classList.add('aberta');
+  mostrarDesconhecidas();
+  el('campoModeloTexto').addEventListener('input', mostrarDesconhecidas);
+}
+
+/* ★★★★ VARIAVEL QUE O SISTEMA NAO CONHECE FICA VISIVEL, e a tela avisa
+   enquanto ele escreve. Trocar por vazio deixaria um buraco no contrato que
+   so apareceria depois de enviado. */
+function mostrarDesconhecidas(){
+  const texto = String((el('campoModeloTexto') || {}).value || '');
+  const achadas = (texto.match(/\{\{[a-z0-9_]+\}\}/g) || [])
+    .map(function (x) { return x.slice(2, -2); });
+  const conhecidas = variaveis.map(function (v) { return v.chave; });
+  const fora = [...new Set(achadas.filter(function (x) { return conhecidas.indexOf(x) < 0; }))];
+  el('modeloDesconhecidas').innerHTML = fora.length
+    ? '<div class="cartao-titulo" style="margin:16px 0 0">' + t('ct.variaveis_desconhecidas') + '</div>' +
+      '<div class="variaveis">' + fora.map(function (x) {
+        return '<span class="variavel nao">{{' + esc(x) + '}}</span>';
+      }).join('') + '</div>'
+    : '';
+}
+
+async function salvarModelo(){
+  const botao = el('btnSalvarModelo');
+  const antes = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = t('ct.salvando');
+  el('modeloAviso').innerHTML = '';
+  try {
+    await chamar('/contratos/modelos', {
+      method: 'POST',
+      body: JSON.stringify({
+        produto_id: modeloAberto.produto_id,
+        corpo: (el('campoModeloTexto') || {}).value || '',
+      }),
+    });
+    el('gavetaModelo').classList.remove('aberta');
+    const m = await chamar('/contratos/modelos');
+    modelos = m.modelos || [];
+    produtos = m.produtos || [];
+    desenhar();
+  } catch (e) {
+    el('modeloAviso').innerHTML = caixa('erro', e.message);
+  }
+  botao.disabled = false;
+  botao.textContent = antes;
+}
+
+/* ★★★★ O ARQUIVO VIRA TEXTO NO CAMPO, e nao vai direto para o banco: ele le
+   o que entrou, ajusta se quiser, e salva. Subir e salvar no mesmo clique
+   gravaria um contrato que ninguem olhou. */
+async function subirArquivo(ev){
+  const arquivo = ev.target.files && ev.target.files[0];
+  if (!arquivo) return;
+  const botao = el('btnSubirArquivo');
+  const antes = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = t('ct.subindo');
+  el('modeloAviso').innerHTML = '';
+  try {
+    const base64 = await new Promise(function (ok, nao) {
+      const leitor = new FileReader();
+      leitor.onload = function () { ok(String(leitor.result).split(',')[1] || ''); };
+      leitor.onerror = function () { nao(new Error(t('ct.nao_carregou'))); };
+      leitor.readAsDataURL(arquivo);
+    });
+    const r = await chamar('/contratos/modelos', {
+      method: 'POST',
+      body: JSON.stringify({
+        produto_id: modeloAberto.produto_id,
+        arquivo_nome: arquivo.name,
+        arquivo_base64: base64,
+      }),
+    });
+    el('campoModeloTexto').value = r.modelo.corpo || '';
+    mostrarDesconhecidas();
+    const m = await chamar('/contratos/modelos');
+    modelos = m.modelos || [];
+  } catch (e) {
+    el('modeloAviso').innerHTML = caixa('erro', e.message);
+  }
+  botao.disabled = false;
+  botao.textContent = antes;
+  ev.target.value = '';
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('ct.titulo');
+el('btnFecharContrato').textContent = t('ct.fechar');
+el('btnCancelarContrato').textContent = t('ct.cancelar');
+el('btnSalvarContrato').textContent = t('ct.salvar');
+el('btnEnviarContrato').textContent = t('ct.enviar');
+el('btnFecharModelo').textContent = t('ct.fechar');
+el('btnSubirArquivo').textContent = t('ct.subir_arquivo');
+el('btnSalvarModelo').textContent = t('ct.salvar');
+
+el('btnFecharContrato').addEventListener('click', function () {
+  el('gavetaContrato').classList.remove('aberta');
+});
+el('btnSalvarContrato').addEventListener('click', function () { salvarContrato(false); });
+el('btnEnviarContrato').addEventListener('click', function () { salvarContrato(true); });
+el('btnCancelarContrato').addEventListener('click', cancelarContrato);
+el('btnFecharModelo').addEventListener('click', function () {
+  el('gavetaModelo').classList.remove('aberta');
+});
+el('btnSalvarModelo').addEventListener('click', salvarModelo);
+el('btnSubirArquivo').addEventListener('click', function () { el('campoArquivo').click(); });
+el('campoArquivo').addEventListener('change', subirArquivo);
+
+el('gavetaContrato').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaContrato')) el('gavetaContrato').classList.remove('aberta');
+});
+el('gavetaModelo').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaModelo')) el('gavetaModelo').classList.remove('aberta');
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Escape') return;
+  el('gavetaContrato').classList.remove('aberta');
+  el('gavetaModelo').classList.remove('aberta');
+});
+
+carregar();
+</script>
+</body>
+</html>

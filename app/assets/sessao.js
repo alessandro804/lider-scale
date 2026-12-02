@@ -106,6 +106,14 @@ async function chamar(caminho, opcoes) {
   if (!r.ok || (dados && dados.ok === false)) {
     const e = new Error((dados && dados.erro) || 'Nao foi possivel concluir agora. Tente de novo em instantes.');
     e.status = r.status;
+    /* ★★★★ O CORPO DA RESPOSTA VAI JUNTO COM O ERRO, e isto apareceu na leva
+       7: a rota do Radar devolve `guarda`, dizendo QUAL das tres guardas
+       barrou o disparo, e a tela precisa disso para falar na lingua de quem
+       esta lendo. Sem este campo, so sobrava a frase do servidor, que e
+       sempre em portugues, e ela aparecia inteira numa tela em ingles.
+       Nenhuma tela que ja existe muda de comportamento: quem so le
+       `e.message` continua lendo a mesma coisa. */
+    e.dados = dados || null;
     throw e;
   }
   return dados;

@@ -12,6 +12,10 @@
 const MENU = [
   { grupo: 'comercial' },
   { id:'inicio',        papeis:'*' },
+  // ★★★ O RADAR VEM ANTES DAS OPORTUNIDADES porque e de onde elas saem. O
+  //   menu segue o caminho do dinheiro: procurar, conversar, propor, fechar.
+  //   Quem abre o sistema pela manha e o SDR, e a primeira tela dele e esta.
+  { id:'radar',         papeis:'*' },
   { id:'oportunidades', papeis:'*' },
   // ★★★ A Central fica em COMERCIAL e nao em PLATAFORMA: ela e do time que
   //   vende e entrega, nao do dono do sistema.
@@ -22,6 +26,9 @@ const MENU = [
   //   uma conversa procura a segunda ao lado da primeira.
   { id:'reunioes',      papeis:'*' },
   { id:'propostas',     papeis:'*', pronto: false },
+  // ★★★ Contratos vem depois de propostas porque e o passo seguinte do
+  //   caminho do dinheiro: proposta aceita, contrato assinado, sinal pago.
+  { id:'contratos',     papeis:'*' },
   { grupo: 'configuracao' },
   { id:'catalogo',      papeis:['super_adm','dono','gestor'], pronto: false },
   // ★★★ Closer tambem entra, e ve SO a propria comissao: quem vende tem
@@ -48,7 +55,9 @@ const MENU = [
 const ICONES = {
   inicio:'<path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path>',
   oportunidades:'<path d="M3 6h18"></path><path d="M7 12h10"></path><path d="M10 18h4"></path>',
+  radar:'<circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4.5"></circle><path d="M12 12l6.5-5"></path>',
   propostas:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path>',
+  contratos:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M8 16c1.5-2 3-2 4 0s2.5 2 4 0"></path>',
   catalogo:'<path d="M20 7H4"></path><path d="M20 12H4"></path><path d="M20 17H4"></path>',
   comissoes:'<path d="M12 1v22"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>',
   conexoes:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path>',
