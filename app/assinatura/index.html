@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="mp.titulo">Seu plano · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+/* ★★★ O PLANO DE HOJE TEM MOLDURA PROPRIA, e os outros vem depois dele: numa
+   tela chamada "Seu plano", a primeira pergunta e sempre "qual e o meu". */
+.mp-hoje{
+  background: var(--superficie); border:1px solid var(--violeta-borda, var(--borda-forte));
+  border-radius: var(--raio); padding:17px 19px; margin-bottom:11px;
+}
+.mp-rotulo{
+  font-size:10.5px; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
+  color: var(--texto-3); margin-bottom:7px;
+}
+.mp-topo{ display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+.mp-nome{ font-size:17px; font-weight:750; }
+.mp-preco{ margin-top:10px; display:flex; align-items:baseline; gap:7px; flex-wrap:wrap; }
+.mp-preco b{ font-size:25px; font-weight:750; font-variant-numeric: tabular-nums; }
+.mp-preco span{ font-size:12.5px; color: var(--texto-3); }
+.mp-equivale{ font-size:12px; color: var(--texto-3); margin-top:3px; }
+.mp-partes{
+  margin-top:11px; display:flex; flex-direction:column; gap:5px;
+  font-size:12.5px; color: var(--texto-2);
+}
+.mp-partes b{ font-variant-numeric: tabular-nums; font-weight:650; color: var(--texto); }
+.mp-risca{ height:1px; background: var(--borda); margin:13px 0 11px; }
+.mp-pe{ display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color: var(--texto-3); }
+
+/* ★★★ Os planos para escolher sao cartoes menores, e o botao mora dentro de
+   cada um: botao solto embaixo da lista obriga a pessoa a conferir duas vezes
+   qual plano ela tinha marcado. */
+.mp-outro{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:15px 17px; margin-bottom:9px; display:flex; gap:14px;
+  align-items:center; justify-content:space-between; flex-wrap:wrap;
+  transition: var(--transicao);
+}
+.mp-outro:hover{ border-color: var(--borda-forte); }
+.mp-outro-txt{ flex:1 1 240px; }
+.mp-secao{ font-size:14px; font-weight:700; margin:21px 0 4px; }
+.mp-secao-sub{ font-size:12.5px; color: var(--texto-3); line-height:1.55; margin:0 0 13px; }
+.mp-so-um{ font-size:12.5px; color: var(--texto-3); line-height:1.6; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:168px;margin-bottom:11px"></div>
+    <div class="esqueleto" style="height:82px"></div>
+  </main>
+</div>
+
+<div class="gaveta" id="gaveta">
+  <div class="gaveta-folha">
+    <h2 id="gvTitulo"></h2>
+    <div class="sub" id="gvSub"></div>
+    <div id="gvAviso"></div>
+    <div id="gvCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-principal" id="btnTrocar"></button>
+      <button class="btn btn-secundario" id="btnFechar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+Sessao.exigir();
+Menu.montar('');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+};
+function caixa(tom, texto) {
+  return '<div class="aviso aviso-' + tom + '">' +
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
+    (tom === 'erro' ? ICO.alerta : ICO.certo) + '</svg><span>' + esc(texto) + '</span></div>';
+}
+
+// ★★★★ O FUSO VEM ESCRITO, e nao herdado do navegador: a coluna e timestamptz
+//   e guarda UTC, e quem abrir o painel de outro fuso leria a data da propria
+//   maquina. O defeito de fuso do Lider 10 nasceu assim.
+const MAPA_LINGUA = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+function dia(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString(MAPA_LINGUA[Idioma.escolhido()] || 'pt-BR',
+    { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Sao_Paulo' });
+}
+
+let dados = null;
+// ★★★★★ NAO SE CHAMA `escolhido`, E ISSO CUSTOU UMA TELA MORTA ANTES DE EU
+//   LEMBRAR: `idioma.js` e script classico e declara uma funcao com esse nome
+//   no primeiro nivel, entao declarar o mesmo nome aqui e `SyntaxError:
+//   Identifier already has been declared`. O bloco de script inteiro morre, e
+//   a tela fica desenhada e sem reacao, sem nada no console da pessoa.
+//
+//   E a quarta vez que esta familia morde o projeto (o `const t` do login na
+//   leva 18 foi a terceira), e a varredura em jsdom pegou em dois segundos,
+//   com nome e sobrenome. A guarda da leva 18 esta pagando a conta dela.
+let aEscolher = null;
+let recado = null;
+
+function porCiclo(ciclo) {
+  return String(ciclo) === 'anual' ? t('mp.por_ano') : t('mp.por_mes');
+}
+
+// ★★★★★ O EQUIVALENTE POR MES E O NUMERO QUE DECIDE A TROCA, e por isso ele
+//   aparece: "R$ 11.900 ao ano" e "R$ 1.500 por mes" nao se comparam de
+//   cabeca, e quem le a tela tem de poder comparar sem abrir a calculadora.
+//
+// ★★★★ ELE SAI DO PRECO DO PLANO, NUNCA DO TOTAL, e a diferenca importa: o
+//   total do primeiro ciclo pode carregar a implantacao e as pessoas a mais,
+//   e dividir isso por doze faria o plano anual parecer mais caro do que e,
+//   por causa de uma cobranca que entra uma vez so.
+function equivalentePorMes(p) {
+  if (String(p.ciclo) !== 'anual') return '';
+  const preco = Number(p.plano_centavos || 0);
+  if (!preco) return '';
+  return t('mp.equivale').replace('{{valor}}', emReais(Math.round(preco / 12)));
+}
+
+// ★★★ As partes do valor, escritas uma por linha: um numero grande sozinho
+//   gera a pergunta "por que tanto", e a tela que nao responde manda a pessoa
+//   abrir um ticket para perguntar.
+function partesDe(p) {
+  const linhas = [];
+  linhas.push('<span>' + esc(t('mp.p_plano')) + ' <b>' + esc(emReais(p.plano_centavos)) + '</b></span>');
+  if (Number(p.pessoas_a_mais) > 0) {
+    linhas.push('<span>' +
+      esc(t('mp.p_pessoas').replace('{{n}}', String(p.pessoas_a_mais))
+        .replace('{{inclusos}}', String(p.inclusos))) +
+      ' <b>' + esc(emReais(p.pessoas_a_mais_centavos)) + '</b></span>');
+  }
+  if (Number(p.setup_centavos) > 0) {
+    linhas.push('<span>' + esc(t('mp.p_setup')) + ' <b>' + esc(emReais(p.setup_centavos)) + '</b></span>');
+  }
+  return '<div class="mp-partes">' + linhas.join('') + '</div>';
+}
+
+// ★★★ A situacao da conta em uma frase, com a data por extenso. "vencida" tem
+//   frase propria porque e a unica que pede acao de quem le.
+function fraseDaSituacao(c) {
+  if (c.situacao === 'cortesia') return t('mp.sit_cortesia').replace('{{dia}}', dia(c.cortesia_ate));
+  if (c.situacao === 'assinante') return t('mp.sit_assinante').replace('{{dia}}', dia(c.assinatura_ate));
+  if (c.situacao === 'vencida') return t('mp.sit_vencida');
+  if (c.situacao === 'suspensa') return t('mp.sit_suspensa');
+  return '';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A TELA
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ O BOTAO DE PAGAR SE ESCREVE UMA VEZ, e o rotulo e o que muda. As duas
+//   situacoes (cobranca ja aberta, ou abrir a primeira) desenham o mesmo
+//   botao com palavras diferentes, e escrever o id nos dois ramos faz a suite
+//   `qa_a_tela_acha_o_que_procura` acusar id repetido no arquivo, com razao:
+//   ela le o arquivo, nao o ramo que rodou. A licao esta no projeto desde as
+//   primeiras levas, com o conserto dito por extenso: virar ajudante com o id
+//   escrito uma vez.
+function botaoDePagar(rotulo) {
+  return '<button class="btn btn-principal" id="btnPagar">' + esc(rotulo) + '</button>' +
+         '<div id="pagarErro"></div>';
+}
+
+function desenhar() {
+  const c = dados.conta || {};
+  const planos = dados.planos || [];
+  const atual = planos.find((x) => x.atual) || null;
+  const outros = planos.filter((x) => !x.atual && x.ativo);
+  const cob = dados.cobranca || null;
+
+  let html = '';
+  if (recado) html += caixa(recado.tom, recado.texto);
+
+  // ── o plano de hoje ──────────────────────────────────────────────────────
+  if (!atual) {
+    html += caixa('atencao', t('mp.sem_plano'));
+  } else {
+    const equivale = equivalentePorMes(atual);
+    html += '<div class="mp-hoje">' +
+      '<div class="mp-rotulo">' + esc(t('mp.atual')) + '</div>' +
+      '<div class="mp-topo">' +
+        '<span class="mp-nome">' + esc(atual.nome) + '</span>' +
+        (atual.ativo ? '' : '<span class="etiqueta et-substituida">' + esc(t('mp.fora_de_linha')) + '</span>') +
+      '</div>' +
+      (atual.sem_valor
+        ? '<div class="mp-equivale" style="margin-top:9px">' + esc(t('mp.sem_valor')) + '</div>'
+        : '<div class="mp-preco"><b>' + esc(emReais(atual.total_centavos)) + '</b>' +
+            '<span>' + esc(porCiclo(atual.ciclo)) + '</span></div>' +
+          (equivale ? '<div class="mp-equivale">' + esc(equivale) + '</div>' : '') +
+          partesDe(atual)) +
+      '<div class="mp-risca"></div>' +
+      '<div class="mp-pe">' +
+        '<span>' + esc(fraseDaSituacao(c)) + '</span>' +
+        '<span>' + esc(t('mp.equipe').replace('{{n}}', String(atual.pessoas == null ? 0 : atual.pessoas))) + '</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  // ── a cobranca que esta esperando pagamento ──────────────────────────────
+  // ★★★★★ ELA DIZ DE QUE PLANO E, e isso e o conserto de uma armadilha que a
+  //   troca de plano cria: a cobranca aberta guarda a foto do plano que a
+  //   produziu (migracao 032), entao trocar para o anual e pagar o Pix que
+  //   estava aberto compra UM MES. Sem esta frase, o cliente leria "seu plano:
+  //   anual" na mesma tela em que paga um mes, e a conta dele nao fecharia.
+  if (cob && cob.link_pagamento) {
+    const deOutroPlano = !!(cob.partes && atual && cob.plano_slug && cob.plano_slug !== atual.slug);
+    html += '<div class="mp-secao">' + esc(t('mp.cob_titulo')) + '</div>';
+    html += '<p class="mp-secao-sub">' +
+      esc(t('mp.cob_texto')
+        .replace('{{valor}}', emReais(cob.valor_centavos))
+        .replace('{{plano}}', cob.plano_nome || (atual ? atual.nome : ''))) + '</p>';
+    if (deOutroPlano) {
+      html += caixa('atencao', t('mp.cob_outro_plano')
+        .replace('{{antigo}}', cob.plano_nome)
+        .replace('{{novo}}', atual.nome));
+    }
+    html += botaoDePagar(t('mp.abrir_pagamento'));
+  } else if (dados.a_pagar_centavos) {
+    html += '<div class="mp-secao">' + esc(t('mp.renovar_titulo')) + '</div>';
+    html += '<p class="mp-secao-sub">' + esc(t('mp.renovar_sub')) + '</p>';
+    html += botaoDePagar(t('mp.renovar'));
+  }
+
+  // ── os outros planos ─────────────────────────────────────────────────────
+  html += '<div class="mp-secao">' + esc(t('mp.trocar_titulo')) + '</div>';
+  if (!outros.length) {
+    html += '<p class="mp-so-um">' + esc(t('mp.so_um')) + '</p>';
+  } else {
+    html += '<p class="mp-secao-sub">' + esc(t('mp.trocar_sub')) + '</p>';
+    for (const p of outros) {
+      const equivale = equivalentePorMes(p);
+      html += '<div class="mp-outro">' +
+        '<div class="mp-outro-txt">' +
+          '<div class="mp-topo"><span class="mp-nome" style="font-size:15px">' + esc(p.nome) + '</span></div>' +
+          (p.sem_valor
+            ? '<div class="mp-equivale" style="margin-top:6px">' + esc(t('mp.sem_valor')) + '</div>'
+            : '<div class="mp-preco"><b style="font-size:19px">' + esc(emReais(p.total_centavos)) + '</b>' +
+                '<span>' + esc(porCiclo(p.ciclo)) + '</span></div>' +
+              (equivale ? '<div class="mp-equivale">' + esc(equivale) + '</div>' : '')) +
+        '</div>' +
+        (p.sem_valor ? '' :
+          '<button class="btn btn-secundario" data-plano="' + esc(p.slug) + '">' +
+          esc(t('mp.escolher')) + '</button>') +
+      '</div>';
+    }
+  }
+
+  el('area').innerHTML = html;
+  recado = null;
+
+  if (el('btnPagar')) el('btnPagar').addEventListener('click', pagar);
+  const botoes = el('area').querySelectorAll('[data-plano]');
+  for (const b of botoes) {
+    b.addEventListener('click', function () { abrir(this.getAttribute('data-plano')); });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PAGAR · o mesmo caminho do modal da conta vencida
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★ COBRANCA ABERTA E DEVOLVIDA, NUNCA DUPLICADA, e quem garante e o
+//   servidor: tres cliques aqui abrem a MESMA cobranca. A tela nao precisa
+//   esconder o botao para isso, e esconder seria pior, porque quem fechou a
+//   aba do pagamento precisa do link de volta.
+async function pagar() {
+  const b = el('btnPagar');
+  const antes = b.textContent;
+  b.disabled = true;
+  b.textContent = t('mp.abrindo');
+  el('pagarErro').innerHTML = '';
+  try {
+    const r = await chamar('/assinatura/cobrar', { method: 'POST' });
+    if (r && r.cobranca && r.cobranca.link_pagamento) {
+      window.open(r.cobranca.link_pagamento, '_blank', 'noopener');
+      await carregar();
+      return;
+    }
+    throw new Error(t('mp.sem_valor'));
+  } catch (e) {
+    el('pagarErro').innerHTML = caixa('erro', e.message);
+    b.disabled = false;
+    b.textContent = antes;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA · confirmar a troca, com o numero na frente
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ A CONFIRMACAO MOSTRA O VALOR, e e por isso que ela existe. Trocar do
+//   mensal para o anual multiplica a proxima cobranca por oito, e um clique
+//   que faz isso sem dizer o numero e uma armadilha, nao um atalho. Sem
+//   `confirm` nativo, que e regra do projeto.
+function abrir(slug) {
+  const p = (dados.planos || []).find((x) => x.slug === slug);
+  if (!p) return;
+  aEscolher = slug;
+
+  const cob = dados.cobranca || null;
+  const equivale = equivalentePorMes(p);
+
+  el('gvTitulo').textContent = t('mp.gv_titulo').replace('{{plano}}', p.nome);
+  el('gvSub').textContent = t('mp.gv_sub');
+  el('gvAviso').innerHTML = '';
+
+  let html = '<div class="mp-rotulo">' + esc(t('mp.gv_valor')) + '</div>' +
+    '<div class="mp-preco"><b>' + esc(emReais(p.total_centavos)) + '</b>' +
+      '<span>' + esc(porCiclo(p.ciclo)) + '</span></div>' +
+    (equivale ? '<div class="mp-equivale">' + esc(equivale) + '</div>' : '') +
+    partesDe(p);
+
+  // ★★★★ A COBRANCA ABERTA E DITA AQUI, no momento da decisao, e nao so na
+  //   tela de tras: quem esta com o dedo no botao precisa saber que o Pix que
+  //   ele tem na mao continua valendo o plano de agora.
+  if (cob && cob.link_pagamento) {
+    html += caixa('atencao', t('mp.gv_aberta')
+      .replace('{{valor}}', emReais(cob.valor_centavos))
+      .replace('{{plano}}', cob.plano_nome || ''));
+  }
+
+  el('gvCorpo').innerHTML = html;
+  el('btnTrocar').textContent = t('mp.gv_confirmar');
+  el('gaveta').classList.add('aberta');
+}
+
+function fechar() {
+  el('gaveta').classList.remove('aberta');
+  el('gvAviso').innerHTML = '';
+  aEscolher = null;
+}
+
+el('btnTrocar').onclick = async function () {
+  const b = this;
+  const antes = b.textContent;
+  if (!aEscolher) return;
+  b.disabled = true;
+  b.textContent = t('mp.trocando');
+  el('gvAviso').innerHTML = '';
+  try {
+    const r = await chamar('/assinatura/plano', { method: 'POST', corpo: { plano: aEscolher } });
+    recado = { tom: 'certo', texto: t('mp.trocado').replace('{{plano}}', r.plano.nome) };
+    fechar();
+    await carregar();
+  } catch (e) {
+    el('gvAviso').innerHTML = caixa('erro', e.message);
+  }
+  b.disabled = false;
+  b.textContent = antes;
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+async function carregar() {
+  try {
+    dados = await chamar('/assinatura');
+    desenhar();
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message);
+  }
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('mp.titulo');
+el('btnFechar').textContent = t('mp.fechar');
+el('btnFechar').addEventListener('click', fechar);
+el('gaveta').addEventListener('click', function (ev) {
+  if (ev.target === el('gaveta')) fechar();
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') fechar();
+});
+
+carregar();
+</script>
+</body>
+</html>

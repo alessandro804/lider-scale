@@ -504,6 +504,10 @@ const Vencida = {
     const T = (c, p) => (window.Idioma ? window.Idioma.t(c) : (p || c));
     const d = (dados && dados.conta_vencida) || {};
     const fechavel = !!(opcoes && opcoes.fechavel);
+    // ★★★ o papel vem da sessao, e nao da recusa: a recusa fala da CONTA, e
+    //   quem pode escolher plano e uma pergunta sobre a PESSOA.
+    const papelAqui = (Sessao.usuario() || {}).papel || '';
+    const podeVerPlano = papelAqui === 'dono' || papelAqui === 'super_adm';
     this.fechavel = fechavel;
 
     const fundo = document.createElement('div');
@@ -529,6 +533,26 @@ const Vencida = {
         //   nada enquanto carrega e botao em que ninguem clica.
         '<div id="vcValor" style="margin:0 0 16px"></div>' +
         '<div id="vcAcao"></div>' +
+        // ★★★★★ O CAMINHO PARA A TELA DO PLANO (leva 33), E ELE NAO E ENFEITE:
+        //   este modal NAO FECHA e cobre a tela inteira com a rolagem
+        //   travada, entao a gota do nome fica inalcancavel. Sem este link, a
+        //   tela onde se escolhe o plano seria inalcancavel exatamente para
+        //   quem mais precisa dela: a conta vencida, que e quem esta
+        //   escolhendo plano. E a licao da leva 26 outra vez: bloqueio novo
+        //   pede a porta de saida na mesma leva, e aqui a porta ja existia
+        //   sem nada apontando para ela.
+        //
+        // ★★★★ SO DONO E SUPER ADM, pelo mesmo motivo do item na gota e da faixa
+        //   de validade: a tela do plano e por papel. O modal aparece para
+        //   TODA a conta quando ela vence, closer incluido, e mandar um
+        //   vendedor para uma tela que responde 403 seria trocar um beco sem
+        //   saida por outro.
+        (podeVerPlano
+          ? '<div style="text-align:center;margin-top:13px">' +
+            '<a id="vcPlanos" href="/app/assinatura/"' +
+            ' style="font-size:13px;font-weight:600;color:var(--violeta,#7c5cff)">' +
+            T('vc.ver_planos') + '</a></div>'
+          : '') +
         (d.falar_com
           ? '<div style="text-align:center;margin-top:12px">' +
             '<a id="vcFalar" href="' + String(d.falar_com).replace(/"/g, '&quot;') + '"' +

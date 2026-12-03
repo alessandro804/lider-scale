@@ -356,10 +356,10 @@ el('btnSalvar').onclick = async function () {
     if (abertoSlug) {
       await chamar('/plataforma/planos/' + encodeURIComponent(abertoSlug),
         { method: 'PATCH', corpo });
-      aviso = { tom: 'ok', texto: t('pln.salvo') };
+      aviso = { tom: 'certo', texto: t('pln.salvo') };
     } else {
       await chamar('/plataforma/planos', { method: 'POST', corpo });
-      aviso = { tom: 'ok', texto: t('pln.criado') };
+      aviso = { tom: 'certo', texto: t('pln.criado') };
     }
     fechar();
     await carregar();

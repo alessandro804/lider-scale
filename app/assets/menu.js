@@ -93,7 +93,8 @@ const ICONES = {
 function gotaDaPessoa() {
   const u = Sessao.usuario();
   const nome = u.nome || 'Usuario';
-  const papel = t('papel.' + (u.papel || 'closer'));
+  const papelCru = u.papel || 'closer';
+  const papel = t('papel.' + papelCru);
 
   // ★★★ os itens que ainda nao existem aparecem apagados, nunca clicaveis.
   //   Item que leva a lugar nenhum ensina a pessoa a desconfiar do menu.
@@ -123,24 +124,38 @@ function gotaDaPessoa() {
         '<path d="M12 17h.01"></path></svg>' +
       t('pessoa.ajuda') + '</a>';
 
-  const emBreve = [
-    ['planos', '<path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7z"></path>'],
-  ].map(function (x) {
-    return '<div class="gota-item apagado">' +
-      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-      x[1] + '</svg>' + t('pessoa.' + x[0]) +
-      '<svg class="gota-breve" width="13" height="13" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-      '<circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg></div>';
-  }).join('');
+  // ★★★★★ O PLANO SAIU DO RELOGIO NA LEVA 33, e com ele acabou a ultima
+  //   promessa apagada do sistema. O item estava aqui desde a leva 14,
+  //   prometendo "Planos" com um relogio ao lado: a tabela de planos existia
+  //   desde a primeira migracao, a tela do super ADM nasceu na leva 28, e o
+  //   cliente nunca teve onde ver o plano que paga, nem como trocar.
+  //
+  // ★★★★ SO QUEM DECIDE DINHEIRO VE O ITEM, e e a mesma regra da faixa de
+  //   validade da leva 27: a rota que mostra o valor e do dono e do super
+  //   ADM, por papel. Desenhar o item para um closer seria desenhar uma porta
+  //   que responde 403, e porta que nao abre ensina a desconfiar do menu.
+  //
+  // ★★★ A LISTA DE ITENS APAGADOS FOI EMBORA INTEIRA junto com o item: array
+  //   vazio que ninguem preenche e o lugar onde a proxima promessa apagada
+  //   aparece sem ninguem decidir isso. E o nome dela nao se escreve aqui de
+  //   proposito: a conferencia que cobra o fim da lista le o ARQUIVO, e um
+  //   exemplo escrito em comentario responde por codigo que nao existe mais.
+  //   Mesma licao da leva 28, quando um comentario meu citou um `el` com nome
+  //   errado e a suite acusou, com razao.
+  const plano = (papelCru === 'dono' || papelCru === 'super_adm')
+    ? '<a class="gota-item" href="/app/assinatura/">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7z"></path></svg>' +
+        t('pessoa.planos') + '</a>'
+    : '';
 
   return '<div class="gota-quem">' + nome + '</div>' +
     '<div class="gota-email">' + (u.email || '') + '</div>' +
     '<div class="gota-papel">' + papel + '</div>' +
     '<div class="gota-risca"></div>' +
     meus +
+    plano +
     ajuda +
-    emBreve +
     '<div class="gota-risca"></div>' +
     '<button class="gota-item sair" data-sair="1">' +
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
