@@ -131,6 +131,11 @@ const Menu = {
     //   esperando alguem usar. Um leitor de tela em ingles anunciava "Mes".
     if (window.Idioma && window.Idioma.aplicar) window.Idioma.aplicar();
 
+    // ★★★ quem passa pelo portao com a conta incompleta (hoje, so o super
+    //   ADM) ve uma faixa ambar; quem e travado ve o modal, que vem do
+    //   `chamar()`. Nao espera a resposta: a tela nao depende disso.
+    if (window.avisarSeFaltaCadastro) window.avisarSeFaltaCadastro();
+
     const papel = (Sessao.usuario().papel) || 'closer';
     // ★★★★ A VOLTA ATE /app/ E CONTADA, nao chutada. A versao anterior
     //   assumia um nivel so, e em /app/oportunidades/nova/ a logo e todos os
