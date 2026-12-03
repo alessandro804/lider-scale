@@ -109,6 +109,33 @@ function caixa(tom, texto){
     icone(tom === 'erro' || tom === 'atencao' ? ICO.alerta : ICO.certo, 17) +
     '<span>' + esc(texto) + '</span></div>';
 }
+/* ★★★★★ O RECADO DO TETO DO PLANO ABRE PELO GANHO, NUNCA PELO BLOQUEIO, que
+   e a regra de 20/11: recurso preso ao plano tem de dizer o que a pessoa
+   ganha e quanto custa, e nao que ela bateu num limite.
+
+   ★★★★ E SAI EM AMBAR, NAO EM VERMELHO, de proposito. Vermelho existe para a
+   pessoa bater o olho e saber que aquilo e erro e nao instrucao (21/11), e
+   este texto E uma instrucao: ele oferece o lugar a mais e diz o caminho.
+   Nada falhou no sistema; o plano respondeu. Amber e a cor do que nao e falha
+   da operacao (02/11).
+
+   ★★★ O servidor manda os NUMEROS e esta tela escreve as palavras, na lingua
+   de quem le. Mesmo desenho do `completar` da leva 20 e do `pedir_documento`
+   da 21: frase pronta vinda do servidor chegaria em portugues para todo
+   mundo. */
+function recadoDoTeto(dados){
+  const p = dados && dados.plano_teto;
+  if (!p) return null;
+  const partes = [
+    t('eq.teto_ganho'),
+    t('eq.teto_lugares').replace('{{usados}}', p.usados).replace('{{teto}}', p.teto),
+  ];
+  partes.push(p.extra_centavos > 0
+    ? t('eq.teto_extra').replace('{{valor}}', emReais(p.extra_centavos))
+    : t('eq.teto_fale'));
+  return partes.join(' ');
+}
+
 function emData(iso){
   if (!iso) return '';
   try { return new Date(iso).toLocaleDateString(Idioma.escolhido(),
@@ -371,7 +398,8 @@ async function salvar(){
       return;
     }
   } catch (e) {
-    el('membroAviso').innerHTML = caixa('erro', e.message);
+    const teto = recadoDoTeto(e.dados);
+    el('membroAviso').innerHTML = teto ? caixa('atencao', teto) : caixa('erro', e.message);
   }
   botao.disabled = false;
   botao.textContent = antes;
@@ -390,7 +418,9 @@ async function desativar(){
     aviso = voltando ? t('eq.reativado') : t('eq.desativado');
     await carregar();
   } catch (e) {
-    el('membroAviso').innerHTML = caixa('erro', e.message);
+    /* ★★★ reativar tambem ocupa um lugar, entao o mesmo recado serve aqui */
+    const teto = recadoDoTeto(e.dados);
+    el('membroAviso').innerHTML = teto ? caixa('atencao', teto) : caixa('erro', e.message);
   }
   botao.disabled = false;
 }

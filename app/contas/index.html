@@ -260,10 +260,10 @@ async function abrir(id){
   let d;
   try { d = await chamar('/plataforma/contas/' + id); }
   catch (e) { el('contaCorpo').innerHTML = caixa('erro', e.message); return; }
-  desenharGaveta(d.conta || {}, d.equipe || []);
+  desenharGaveta(d.conta || {}, d.equipe || [], d.lugares || null);
 }
 
-function desenharGaveta(c, equipe){
+function desenharGaveta(c, equipe, lugares){
   const selo = seloDe(c);
   let html = '';
 
@@ -283,6 +283,22 @@ function desenharGaveta(c, equipe){
      disputa, a pergunta "quem aceitou, e quando" tem de ter resposta. */
   if (c.aceite_termos_em) {
     linhas.push([t('cn.aceite'), emData(c.aceite_termos_em) + (c.aceite_termos_ip ? ' · ' + esc(c.aceite_termos_ip) : '')]);
+  }
+  /* ★★★★ O TETO QUE TRANCA O CONVITE TEM DE APARECER AQUI (leva 24). Desde
+     ela, convidar a quinta pessoa numa conta de quatro lugares e recusado:
+     quem atende o cliente precisa ver, na ficha, se o problema e o plano ou
+     um defeito. Sem esta linha, o teto seria uma armadilha. */
+  if (lugares) {
+    /* ★★★ Numero nao se traduz: o valor e montado aqui com os numeros que o
+       servidor mandou, e so o rotulo e o complemento passam pelo idioma.
+       Uma chave com "{{usados}} de {{teto}}" sairia igual em portugues e em
+       espanhol, e a conferencia das linguas cobraria uma excecao por uma
+       frase que nao e frase. */
+    const v = lugares.teto == null
+      ? lugares.usados + ' · ' + t('cn.lugares_sem_teto')
+      : lugares.usados + ' / ' + lugares.teto +
+        (lugares.teto_proprio ? ' · ' + t('cn.lugares_acordo') : '');
+    linhas.push([t('cn.lugares'), v]);
   }
   html += linhas.map(function (l) {
     return '<div class="ficha"><span>' + l[0] + '</span><span>' + esc(l[1]) + '</span></div>';
@@ -306,6 +322,21 @@ function desenharGaveta(c, equipe){
       '<div class="campo"><label for="campoMeses">' + t('cn.dar_assinatura') + '</label>' +
         '<input id="campoMeses" type="number" min="0" max="120" value="1">' +
         '<div class="ajuda">' + t('cn.dar_assinatura_dica') + '</div></div>' +
+    '</div>' +
+    /* ★★★★★ A VALVULA DO BLOQUEIO. Teto que tranca sem caminho pela tela
+       obrigaria SQL na mao para destravar um cliente que quer crescer, e a
+       regra dele e que o que depende de uma acao nossa tenha passo claro.
+       Campo VAZIO manda `null`, que quer dizer "volta a seguir o plano": e
+       diferente de nao mexer no campo, que nao manda nada. */
+    '<div class="par">' +
+      '<div class="campo"><label for="campoLugares">' + t('cn.dar_lugares') + '</label>' +
+        '<input id="campoLugares" type="number" min="1" max="10000" value="' +
+          esc(lugares && lugares.teto_proprio ? lugares.teto : '') + '" placeholder="' +
+          esc(lugares && lugares.teto != null ? String(lugares.teto) : '') + '">' +
+        '<div class="ajuda">' + t('cn.dar_lugares_dica') + '</div></div>' +
+      '<div class="campo"><label>&nbsp;</label>' +
+        '<button class="btn btn-secundario" id="btnLugares" style="width:100%">' +
+          t('cn.aplicar_lugares') + '</button></div>' +
     '</div>' +
     '<div class="acoes-conta">' +
       '<button class="btn btn-principal" id="btnCortesia">' + t('cn.aplicar_cortesia') + '</button>' +
@@ -349,6 +380,13 @@ function desenharGaveta(c, equipe){
   });
   el('btnSuspender').addEventListener('click', function () {
     mexer({ ativa: c.ativa === false }, 'btnSuspender');
+  });
+  el('btnLugares').addEventListener('click', function () {
+    /* ★★★ Vazio manda NULO, que quer dizer "volta a seguir o plano". Mandar
+       zero seria outra coisa, e o servidor recusaria: teto de zero pessoa
+       trancaria a conta inteira. */
+    const bruto = String(el('campoLugares').value || '').trim();
+    mexer({ usuarios_limite: bruto === '' ? null : Number(bruto) }, 'btnLugares');
   });
 }
 
