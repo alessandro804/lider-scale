@@ -93,9 +93,22 @@ function gotaDaPessoa() {
 
   // ★★★ os itens que ainda nao existem aparecem apagados, nunca clicaveis.
   //   Item que leva a lugar nenhum ensina a pessoa a desconfiar do menu.
+  // ★★★★ "Dados da empresa" SAIU DO RELOGIO na leva 21: ela e a tela onde o
+  //   CPF/CNPJ e preenchido depois, porque so o telefone tranca a entrada. Ela
+  //   ja existia como tela de onboarding e passou a servir aos dois casos, em
+  //   vez de nascer uma tela paralela com o mesmo formulario.
+  const meus =
+    // ★★★ caminho ABSOLUTO: `base` e calculado dentro de `Menu.montar`, e esta
+    //   funcao e outra. Usar `base` aqui seria um ReferenceError que mataria a
+    //   gota do usuario inteira.
+    '<a class="gota-item" href="/app/completar/">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path>' +
+        '<path d="M9 21v-6h6v6"></path></svg>' +
+      t('pessoa.dados') + '</a>';
+
   const emBreve = [
     ['planos', '<path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7z"></path>'],
-    ['perfil', '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>'],
     ['ajuda',  '<circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path>'],
   ].map(function (x) {
     return '<div class="gota-item apagado">' +
@@ -110,6 +123,7 @@ function gotaDaPessoa() {
     '<div class="gota-email">' + (u.email || '') + '</div>' +
     '<div class="gota-papel">' + papel + '</div>' +
     '<div class="gota-risca"></div>' +
+    meus +
     emBreve +
     '<div class="gota-risca"></div>' +
     '<button class="gota-item sair" data-sair="1">' +

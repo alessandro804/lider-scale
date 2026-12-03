@@ -121,6 +121,34 @@ async function chamar(caminho, opcoes) {
     if (window.Cadastro && window.Cadastro.exigir) window.Cadastro.exigir(dados.completar);
   }
 
+  // ═════════════════════════════════════════════════════════════════════════
+  // ★★★★★ O CPF/CNPJ PEDIDO NO MEIO DA TAREFA, E A ACAO REPETIDA SOZINHA.
+  //   Decisao dele (leva 21): so o telefone tranca a entrada, e o documento e
+  //   pedido quando um papel sai para o cliente. Para isso nao virar um
+  //   empurra-empurra, o fluxo tem de ser invisivel: a pessoa clica em
+  //   "Baixar PDF", preenche o CNPJ, e o PDF baixa. Sem voltar, sem clicar de
+  //   novo, sem descobrir onde fica a tela de cadastro.
+  //
+  //   E por isso que isto mora no `chamar()`: ele e o unico lugar que sabe
+  //   QUAL chamada estava sendo feita e consegue refaze-la. Uma tela nova
+  //   ganha esse comportamento sem escrever uma linha.
+  //
+  // ★★★★ `naoRepetir` EVITA O LACO: se a chamada repetida tambem devolver
+  //   `pedir_documento`, algo esta errado do outro lado, e insistir abriria o
+  //   pedido para sempre. Uma repeticao e ajuda; duas e defeito.
+  if (r.status === 403 && dados && dados.pedir_documento
+      && !(opcoes && opcoes.naoRepetir)
+      && String(caminho).indexOf('/cadastro/completar') < 0) {
+    const vinculou = window.Documento && window.Documento.pedir
+      ? await window.Documento.pedir()
+      : false;
+    if (vinculou) {
+      return await chamar(caminho, Object.assign({}, opcoes || {}, { naoRepetir: true }));
+    }
+    // ★★★ desistiu: o erro segue o caminho normal, e a tela mostra a frase do
+    //   servidor, que ja diz o que fazer.
+  }
+
   if (!r.ok || (dados && dados.ok === false)) {
     const e = new Error((dados && dados.erro) || 'Nao foi possivel concluir agora. Tente de novo em instantes.');
     e.status = r.status;
@@ -301,6 +329,129 @@ const Cadastro = {
     });
   },
 };
+
+// ═══════════════════════════════════════════════════════════════════════════
+// O PEDIDO DO CPF/CNPJ · um campo, no meio da tarefa
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ ESTE FECHA, E O DO TELEFONE NAO, e a diferenca nao e descuido: o do
+//   telefone aparece para quem NAO PODE USAR o sistema, e deixar fechar seria
+//   deixar a pessoa vagar por telas que recusam tudo. Este aparece para quem
+//   esta no meio de uma tarefa e pode muito bem decidir que gera o documento
+//   depois. Trancar alguem que estava trabalhando por causa de um campo seria
+//   punir quem esta usando o sistema.
+//
+// ★★★★ ELE DEVOLVE `true` SE VINCULOU, e e por isso que o `chamar()` consegue
+//   repetir a acao: a promessa so resolve quando a pessoa termina, de um jeito
+//   ou de outro.
+const Documento = {
+  aberto: false,
+
+  pedir() {
+    if (this.aberto) return Promise.resolve(false);
+    this.aberto = true;
+    const T = (c) => (window.Idioma ? window.Idioma.t(c) : c);
+
+    return new Promise((resolve) => {
+      const fechar = (vinculou) => {
+        this.aberto = false;
+        const f = document.getElementById('docFundo');
+        if (f) f.remove();
+        document.body.style.overflow = '';
+        resolve(vinculou);
+      };
+
+      const fundo = document.createElement('div');
+      fundo.id = 'docFundo';
+      fundo.setAttribute('role', 'dialog');
+      fundo.setAttribute('aria-modal', 'true');
+      fundo.style.cssText =
+        'position:fixed;inset:0;z-index:9998;background:rgba(10,12,18,.72);' +
+        'display:flex;align-items:center;justify-content:center;padding:18px;' +
+        'backdrop-filter:blur(3px)';
+      fundo.innerHTML =
+        '<div style="background:var(--superficie,#171a22);border:1px solid var(--borda,#2a2f3a);' +
+        'border-radius:16px;padding:26px;max-width:420px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.45)">' +
+          '<h2 style="margin:0 0 8px;font-size:19px;font-weight:700">' + T('doc.titulo') + '</h2>' +
+          '<p style="margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--tinta-3,#8b95a7)">' +
+            T('doc.sub') + '</p>' +
+          '<div id="docErro"></div>' +
+          '<div style="margin-bottom:14px">' +
+            '<label for="docCampo" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px">' +
+              T('doc.campo') + '</label>' +
+            '<input id="docCampo" type="text" inputmode="numeric" placeholder="' + T('doc.campo_dica') + '"' +
+            ' style="width:100%;box-sizing:border-box;padding:10px 12px;font-size:15px;' +
+            'font-family:inherit;border:1px solid var(--borda,#2a2f3a);border-radius:9px;' +
+            'background:var(--fundo,#12141b);color:var(--tinta,#e8eaf0)">' +
+          '</div>' +
+          '<button id="docSalvar" style="width:100%;padding:11px;font-size:14.5px;font-weight:650;' +
+            'font-family:inherit;border:0;border-radius:9px;cursor:pointer;' +
+            'background:var(--violeta,#7c5cff);color:#fff">' + T('doc.salvar') + '</button>' +
+          '<div style="text-align:center;margin-top:13px">' +
+            '<a href="#" id="docDepois" style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' +
+              T('doc.depois') + '</a></div>' +
+        '</div>';
+
+      document.body.appendChild(fundo);
+      document.body.style.overflow = 'hidden';
+      const campo = document.getElementById('docCampo');
+      campo.focus();
+
+      // ★★★ a mascara arruma o que a pessoa ve, e muda de forma entre CPF e
+      //   CNPJ conforme ela digita: onze digitos e CPF, catorze e CNPJ.
+      campo.addEventListener('input', function () {
+        let v = this.value.replace(/\D/g, '').slice(0, 14);
+        if (v.length <= 11) {
+          v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2')
+               .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        } else {
+          v = v.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+               .replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
+        }
+        this.value = v;
+      });
+
+      const erro = (texto) => {
+        document.getElementById('docErro').innerHTML =
+          '<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);' +
+          'color:#fca5a5;border-radius:9px;padding:9px 11px;font-size:12.5px;margin-bottom:13px">' +
+          String(texto) + '</div>';
+      };
+
+      document.getElementById('docSalvar').addEventListener('click', async function () {
+        const b = this;
+        const valor = (campo.value || '').replace(/\D/g, '');
+        if (valor.length !== 11 && valor.length !== 14) return erro(T('doc.tamanho'));
+        b.disabled = true;
+        b.textContent = T('doc.salvando');
+        try {
+          // ★★★★ MANDA SO O DOCUMENTO: a rota mantem o que nao vem, entao o
+          //   telefone e o nome da empresa nao correm risco de ser apagados
+          //   por uma chamada que nao era sobre eles.
+          await chamar('/cadastro/completar', {
+            method: 'POST', body: JSON.stringify({ documento: valor }),
+          });
+          fechar(true);
+          return;
+        } catch (e) {
+          erro(e.message);
+        }
+        b.disabled = false;
+        b.textContent = T('doc.salvar');
+      });
+
+      document.getElementById('docDepois').addEventListener('click', function (ev) {
+        ev.preventDefault();
+        fechar(false);
+      });
+      // ★★★ este FECHA no Escape e no clique fora, ao contrario do do
+      //   telefone: quem esta trabalhando pode decidir fazer isso depois.
+      fundo.addEventListener('click', function (ev) { if (ev.target === fundo) fechar(false); });
+      fundo.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') fechar(false); });
+    });
+  },
+};
+
+window.Documento = Documento;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // O AVISO PARA QUEM PASSA

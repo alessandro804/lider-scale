@@ -96,6 +96,50 @@ h1{ font-size:21px; font-weight:730; letter-spacing:-.025em; margin-bottom:7px; 
    mordeu de novo. `t` ja esta disponivel: use direto. */
 window.Idioma.aplicar();
 window.Idioma.montarBotoes('seletorIdioma');
+
+/* ═════ A MESMA TELA SERVE AOS DOIS CASOS (leva 21) ═══════════════════════
+   ★★★★★ ELA NASCEU PARA O ONBOARDING e agora e tambem a tela de dados da
+   empresa, acessivel pelo menu a qualquer momento. Reaproveitar e melhor que
+   criar uma paralela: seria o mesmo formulario, com a mesma validacao e a
+   mesma rota, divergindo na primeira mudanca.
+
+   O que muda e o TEXTO: "Falta pouco" para quem acabou de chegar, "Dados da
+   empresa" para quem veio arrumar o CNPJ. Mesma tela dizendo a verdade sobre
+   o motivo de a pessoa estar nela. */
+(async function ajustarAoCaso() {
+  try {
+    const eu = await chamar('/auth/eu');
+    const c = (eu && eu.conta) || {};
+    const falta = (eu && eu.completar) || [];
+
+    /* ★★★ os campos nascem com o que a conta JA tem: quem veio pelo menu nao
+       deve digitar de novo o que ja informou, e ver o campo preenchido e o
+       que diz a ela que o sistema sabe. */
+    if (c.nome)      el('empresa').value = c.nome;
+    if (c.documento) el('documento').value = c.documento;
+    if (c.telefone)  el('telefone').value = c.telefone;
+    ['documento', 'telefone'].forEach(function (id) {
+      el(id).dispatchEvent(new Event('input'));
+    });
+
+    if (!falta.length) {
+      /* chegou aqui por vontade propria, e nao por exigencia */
+      document.title = t('cp.aba_dados');
+      el('primeiroNome').textContent = '';
+      document.querySelector('h1').textContent = t('cp.titulo_dados');
+      // ★★★ pelo SELETOR, e nao por `previousElementSibling`: o irmao anterior
+      //   do formulario e a caixa de aviso, e nao o subtitulo. Escrevi assim
+      //   primeiro e o texto iria para o lugar errado.
+      const sub = document.querySelector('p.sub');
+      if (sub) sub.textContent = t('cp.sub_dados');
+      el('btnSalvar').textContent = t('cp.salvar_dados');
+    }
+  } catch (e) {
+    /* ★★★ a tela funciona sem isto: ela ja desenha o formulario, e preencher
+       o que a conta tem e conveniencia, nao condicao. */
+    console.warn('[completar] nao deu para ler a conta: ' + (e && e.message));
+  }
+})();
 if (!Sessao.exigir()) throw new Error('sem sessao');
 
 const el = (id) => document.getElementById(id);
