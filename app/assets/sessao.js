@@ -510,13 +510,17 @@ const Vencida = {
         '<p style="margin:0 0 10px;font-size:13.5px;line-height:1.6">' + T('vc.guardado') + '</p>' +
         '<p style="margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--tinta-3,#8b95a7)">' +
           T('vc.sub') + '</p>' +
+        // ★★★★★ O CAMINHO DE PAGAR NASCE AQUI (leva 26), e o botao so aparece
+        //   depois de o valor chegar: botao de pagar que mostra "R$ 0,00" ou
+        //   nada enquanto carrega e botao em que ninguem clica.
+        '<div id="vcValor" style="margin:0 0 16px"></div>' +
+        '<div id="vcAcao"></div>' +
         (d.falar_com
-          ? '<a id="vcFalar" href="' + String(d.falar_com).replace(/"/g, '&quot;') + '"' +
+          ? '<div style="text-align:center;margin-top:12px">' +
+            '<a id="vcFalar" href="' + String(d.falar_com).replace(/"/g, '&quot;') + '"' +
             ' target="_blank" rel="noopener"' +
-            ' style="display:block;box-sizing:border-box;text-align:center;width:100%;' +
-            'padding:11px;font-size:14.5px;font-weight:650;border-radius:9px;' +
-            'background:var(--violeta,#7c5cff);color:#fff;text-decoration:none">' +
-            T('vc.falar') + '</a>'
+            ' style="font-size:13px;font-weight:600;color:var(--violeta,#7c5cff)">' +
+            T('vc.falar') + '</a></div>'
           : '') +
         '<div style="text-align:center;margin-top:14px">' +
           '<a href="#" id="vcSair" style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' +
@@ -525,6 +529,12 @@ const Vencida = {
 
     document.body.appendChild(fundo);
     document.body.style.overflow = 'hidden';
+
+    // ★★★ O valor vem depois, numa chamada so, e a rota esta liberada no
+    //   portao de proposito: sem isso esta leva seria uma porta trancada por
+    //   fora. Falhar aqui nao tira o modal do ar: o texto e o "falar com a
+    //   gente" continuam servindo.
+    this.carregarValor();
 
     document.getElementById('vcSair').addEventListener('click', function (ev) {
       ev.preventDefault();
@@ -537,6 +547,91 @@ const Vencida = {
     //   continuaria rodando atras do modal.
     fundo.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); }
+    });
+  },
+
+  // ───────────────────────────────────────────────────────────────────────
+  // O VALOR, E O BOTAO QUE ABRE A COBRANCA
+  // ───────────────────────────────────────────────────────────────────────
+  // ★★★★ O VALOR E MOSTRADO POR PARTES quando ele nao e so a mensalidade.
+  //   R$ 3.500 para quem esperava R$ 1.500 sem uma linha de explicacao e um
+  //   motivo para a pessoa fechar a tela e ligar reclamando: a implantacao
+  //   entra uma vez, e o texto diz isso.
+  async carregarValor() {
+    const T = (c, p) => (window.Idioma ? window.Idioma.t(c) : (p || c));
+    const caixaValor = document.getElementById('vcValor');
+    const caixaAcao = document.getElementById('vcAcao');
+    if (!caixaValor || !caixaAcao) return;
+
+    let d = null;
+    try { d = await chamar('/assinatura'); }
+    catch (e) {
+      caixaValor.innerHTML = '<div style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' +
+        T('vc.sem_valor') + '</div>';
+      return;
+    }
+
+    const v = d && d.valor;
+    if (!v || !v.total_centavos) {
+      caixaValor.innerHTML = '<div style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' +
+        T('vc.sem_valor') + '</div>';
+      return;
+    }
+
+    const porCiclo = (d.plano && String(d.plano.ciclo) === 'anual') ? T('vc.por_ano') : T('vc.por_mes');
+    const notas = [];
+    if (v.setup_centavos > 0) notas.push(T('vc.inclui_setup'));
+    if (v.pessoas_a_mais > 0) {
+      notas.push(T('vc.inclui_pessoas')
+        .replace('{{n}}', v.pessoas_a_mais).replace('{{inclusos}}', v.inclusos));
+    }
+
+    caixaValor.innerHTML =
+      '<div style="display:flex;align-items:baseline;gap:7px;flex-wrap:wrap">' +
+        '<b style="font-size:24px;font-weight:700">' + emReais(v.total_centavos) + '</b>' +
+        '<span style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' + porCiclo + '</span>' +
+      '</div>' +
+      (notas.length
+        ? '<div style="font-size:12px;line-height:1.5;color:var(--tinta-3,#8b95a7);margin-top:5px">' +
+          notas.join(' ') + '</div>'
+        : '');
+
+    const jaTem = !!(d.cobranca && d.cobranca.link_pagamento);
+    caixaAcao.innerHTML =
+      '<button id="vcPagar" style="width:100%;padding:11px;font-size:14.5px;' +
+      'font-weight:650;font-family:inherit;border:0;border-radius:9px;cursor:pointer;' +
+      'background:var(--violeta,#7c5cff);color:#fff">' +
+      T(jaTem ? 'vc.abrir_pagamento' : 'vc.ativar') + '</button>' +
+      '<div id="vcErro"></div>';
+
+    document.getElementById('vcPagar').addEventListener('click', async function () {
+      const b = this;
+      const antes = b.textContent;
+      b.disabled = true;
+      b.textContent = T('vc.abrindo');
+      document.getElementById('vcErro').innerHTML = '';
+      try {
+        const r = await chamar('/assinatura/cobrar', { method: 'POST' });
+        // ★★★ O pedido do CPF/CNPJ pode ter aparecido no meio (leva 21) e ele
+        //   devolve a rolagem ao fechar: como este modal nao fecha, a
+        //   rolagem volta a ser travada aqui.
+        document.body.style.overflow = 'hidden';
+        if (r && r.cobranca && r.cobranca.link_pagamento) {
+          window.open(r.cobranca.link_pagamento, '_blank', 'noopener');
+          b.textContent = T('vc.abrir_pagamento');
+          b.disabled = false;
+          return;
+        }
+        throw new Error(T('vc.sem_valor'));
+      } catch (e) {
+        document.body.style.overflow = 'hidden';
+        document.getElementById('vcErro').innerHTML =
+          '<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);' +
+          'color:#fca5a5;border-radius:9px;padding:9px 11px;font-size:12.5px;margin-top:11px">' +
+          String(e.message || e) + '</div>';
+        b.disabled = false;
+        b.textContent = antes;
+      }
     });
   },
 };
