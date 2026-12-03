@@ -18,6 +18,13 @@
    alternam, como no Lider 10. Trocar de caixa nao recarrega a pagina e nao
    move a logo de lugar, entao a troca nao pisca.
    ═══════════════════════════════════════════════════════════════════════════ */
+/* ★★★ o codigo em fonte larga e espacada: seis digitos que a pessoa esta
+   copiando da caixa de entrada precisam ser faceis de conferir um a um. */
+.campo-codigo{
+  font-size:22px; letter-spacing:7px; text-align:center; font-variant-numeric:tabular-nums;
+}
+.rec-explica{ font-size:13px; color:var(--texto-fraco,#8b95a7); margin:0 0 14px; line-height:1.5; }
+
 .login-split{ display:grid; grid-template-columns: 480px 1fr; min-height:100vh; }
 
 .login-form-side{
@@ -184,6 +191,66 @@
         </div>
       </div>
 
+      <!-- ════════ RECUPERAR A SENHA ════════ -->
+      <!-- ★★★★★ A TERCEIRA CAIXA, que o comentario no alto deste arquivo
+           promete desde a leva 1 e que nunca existiu. Ate a leva 16 o
+           "Esqueci minha senha" respondia "fale com o administrador da sua
+           conta", o que nao serve justamente para quem E o administrador e
+           esta sozinho na conta: cada esquecimento virava um atendimento.
+
+           ★★★★ ELA TEM DOIS PASSOS NO MESMO CARTAO, e nao duas telas. A
+           pessoa que acabou de digitar o e-mail nao deve digitar de novo: o
+           campo continua la, preenchido e travado, enquanto ela le o codigo
+           na caixa de entrada e volta para digitar aqui. -->
+      <div id="caixaRecuperar" style="display:none">
+        <div class="login-subtitle" style="margin-bottom:10px">Recuperar o acesso</div>
+
+        <!-- ★★★ a caixa do erro vem ANTES da do aviso, e cada uma na sua:
+             erro em vermelho, aviso em neutro, nunca no mesmo texto. -->
+        <div id="erroRec"></div>
+        <div id="avisoRec"></div>
+
+        <div class="campo">
+          <label for="recEmail">E-mail da conta</label>
+          <input type="email" id="recEmail" autocomplete="username" placeholder="seu@email.com">
+        </div>
+
+        <!-- ════ passo 1: pedir ════ -->
+        <div id="recPasso1">
+          <p class="rec-explica">Enviamos um codigo de 6 digitos para este e-mail.
+             Ele vale por 15 minutos.</p>
+          <button class="btn btn-principal btn-bloco btn-login" id="btnPedirCodigo">Enviar o codigo</button>
+        </div>
+
+        <!-- ════ passo 2: digitar o codigo e a senha nova ════ -->
+        <div id="recPasso2" style="display:none">
+          <div class="campo">
+            <label for="recCodigo">Codigo de 6 digitos</label>
+            <input type="text" id="recCodigo" inputmode="numeric" autocomplete="one-time-code"
+                   maxlength="7" placeholder="000000" class="campo-codigo">
+          </div>
+
+          <div class="campo">
+            <label for="recSenha">Nova senha</label>
+            <div class="senha-caixa">
+              <input type="password" id="recSenha" autocomplete="new-password" placeholder="Pelo menos 6 caracteres">
+              <button type="button" class="olho" data-alvo="recSenha" aria-label="Mostrar ou ocultar a senha">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button class="btn btn-principal btn-bloco btn-login" id="btnTrocarSenha">Trocar a senha e entrar</button>
+          <div class="forgot"><a href="#" id="linkOutroCodigo">Nao recebi o codigo, enviar de novo</a></div>
+        </div>
+
+        <div class="linha-rodape">
+          Lembrou a senha? <a href="#" id="linkVoltarDoRec">Fazer login</a>
+        </div>
+      </div>
+
       <!-- ════════ CRIAR CONTA ════════ -->
       <div id="caixaCriar" style="display:none">
         <div class="login-subtitle" style="margin-bottom:10px">Crie sua conta</div>
@@ -312,14 +379,22 @@ document.querySelectorAll('.olho').forEach(function (b) {
 });
 
 /* ── alternar as caixas, sem recarregar ────────────────────────────────── */
-function mostrarCriar(sim){
-  el('caixaEntrar').style.display = sim ? 'none' : '';
-  el('caixaCriar').style.display  = sim ? '' : 'none';
-  limpar('erroEntrar'); limpar('erroCriar');
-  (sim ? el('cadNome') : el('email')).focus();
+/* ★★★★ UMA FUNCAO PARA AS TRES, e nao um booleano por caixa. Com `mostrarCriar(true)`
+   e uma `mostrarRecuperar(true)` separadas, abrir uma nao fecharia a outra, e
+   duas caixas apareceriam juntas no mesmo cartao. Dizer QUAL abrir nao deixa
+   esse estado existir. */
+const CAIXAS = ['caixaEntrar', 'caixaCriar', 'caixaRecuperar'];
+const PRIMEIRO_CAMPO = { caixaEntrar:'email', caixaCriar:'cadNome', caixaRecuperar:'recEmail' };
+function mostrar(qual){
+  CAIXAS.forEach(function(c){ el(c).style.display = (c === qual) ? '' : 'none'; });
+  limpar('erroEntrar'); limpar('erroCriar'); limpar('erroRec'); limpar('avisoRec');
+  const campo = el(PRIMEIRO_CAMPO[qual]);
+  if (campo) campo.focus();
 }
-el('linkCriar').addEventListener('click', (e)=>{ e.preventDefault(); mostrarCriar(true); });
-el('linkVoltar').addEventListener('click', (e)=>{ e.preventDefault(); mostrarCriar(false); });
+function mostrarCriar(sim){ mostrar(sim ? 'caixaCriar' : 'caixaEntrar'); }
+el('linkCriar').addEventListener('click', (e)=>{ e.preventDefault(); mostrar('caixaCriar'); });
+el('linkVoltar').addEventListener('click', (e)=>{ e.preventDefault(); mostrar('caixaEntrar'); });
+el('linkVoltarDoRec').addEventListener('click', (e)=>{ e.preventDefault(); mostrar('caixaEntrar'); });
 
 /* ── mascaras, que so arrumam o que a pessoa ve ────────────────────────── */
 el('cadTelefone').addEventListener('input', function(){
@@ -501,9 +576,90 @@ async function entrarComGoogle(resposta){
   }
 }
 
+/* ★★★★★ ERA AQUI QUE A TELA DIZIA "fale com o administrador da sua conta".
+   Agora ela abre a caixa e leva o e-mail que a pessoa ja tinha digitado: quem
+   errou a senha e clicou aqui nao deve digitar o endereco de novo. */
 el('linkEsqueci').addEventListener('click', function(e){
   e.preventDefault();
-  recado('erroEntrar','A redefinicao por codigo entra em breve. Por enquanto, fale com o administrador da sua conta.');
+  const jaDigitado = (el('email').value || '').trim();
+  mostrar('caixaRecuperar');
+  if (jaDigitado) el('recEmail').value = jaDigitado;
+});
+
+/* ── recuperar: pedir o codigo ──────────────────────────────────────────── */
+async function pedirCodigo(){
+  limpar('erroRec'); limpar('avisoRec');
+  const endereco = (el('recEmail').value || '').trim();
+  if (!endereco || endereco.indexOf('@') < 0) return erro('erroRec','Informe o seu e-mail.');
+
+  ocupado(el('btnPedirCodigo'), true, 'Enviando');
+  try {
+    await chamar('/auth/esqueci', { method:'POST', body: JSON.stringify({ email: endereco }) });
+
+    /* ★★★★★ A FRASE NAO AFIRMA QUE A CONTA EXISTE, e isso e deliberado: a
+       porta responde igual para e-mail cadastrado e nao cadastrado, senao
+       qualquer pessoa descobriria quem e cliente, um endereco por vez. Dizer
+       "se este e-mail tiver conta" e a forma honesta de nao prometer daqui o
+       que so a caixa de entrada dela pode confirmar. */
+    recado('avisoRec','Se este e-mail tiver uma conta, o codigo chega em instantes. Confira tambem a caixa de spam.');
+    el('recPasso1').style.display = 'none';
+    el('recPasso2').style.display = '';
+    el('recCodigo').focus();
+  } catch (e) {
+    /* ★★★ a mensagem vem do servidor ja pronta para ler: endereco recusado
+       pelo provedor diz do endereco, e falha nossa sai generica. */
+    erro('erroRec', e.message);
+  } finally {
+    ocupado(el('btnPedirCodigo'), false, 'Enviar o codigo');
+  }
+}
+el('btnPedirCodigo').addEventListener('click', pedirCodigo);
+el('linkOutroCodigo').addEventListener('click', function(e){ e.preventDefault(); pedirCodigo(); });
+
+/* ── recuperar: trocar a senha ──────────────────────────────────────────── */
+el('btnTrocarSenha').addEventListener('click', async function(){
+  limpar('erroRec'); limpar('avisoRec');
+  const endereco = (el('recEmail').value || '').trim();
+  const codigo = (el('recCodigo').value || '').replace(/\D/g,'');
+  const nova = el('recSenha').value || '';
+  if (codigo.length !== 6) return erro('erroRec','O codigo tem 6 digitos.');
+  if (nova.length < 6) return erro('erroRec','A senha precisa ter pelo menos 6 caracteres.');
+
+  ocupado(el('btnTrocarSenha'), true, 'Trocando');
+  try {
+    await chamar('/auth/redefinir', {
+      method:'POST', body: JSON.stringify({ email: endereco, codigo: codigo, senha: nova }),
+    });
+  } catch (e) {
+    erro('erroRec', e.message);
+    ocupado(el('btnTrocarSenha'), false, 'Trocar a senha e entrar');
+    return;
+  }
+
+  /* ★★★★★ DAQUI PARA BAIXO A SENHA JA FOI TROCADA, e por isso o `catch` acima
+     termina com `return`: se a entrada automatica falhar, o erro NAO pode
+     mandar a pessoa trocar de novo, porque o codigo ja foi gasto e ela
+     ficaria presa num ciclo pedindo codigo novo a cada tentativa. */
+  try {
+    /* TROCOU A SENHA, ENTAO JA ENTRA: mandar digitar de novo o que ela acabou
+       de definir e pedir duas vezes a mesma coisa. */
+    const r = await chamar('/auth/entrar', {
+      method:'POST', body: JSON.stringify({ email: endereco, senha: nova }),
+    });
+    Sessao.guardar(r.token, r.usuario);
+    window.location.href = '/app/';
+  } catch (e) {
+    mostrar('caixaEntrar');
+    el('email').value = endereco;
+    recado('erroEntrar','A sua senha foi trocada. Entre com a senha nova.');
+    ocupado(el('btnTrocarSenha'), false, 'Trocar a senha e entrar');
+  }
+});
+
+/* ★★★ a mascara do codigo: so digito, e ela nao briga com quem cola o codigo
+   do e-mail com espaco no meio. */
+el('recCodigo').addEventListener('input', function(){
+  this.value = this.value.replace(/\D/g,'').slice(0,6);
 });
 </script>
 </body>
