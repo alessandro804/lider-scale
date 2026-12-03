@@ -46,7 +46,11 @@ const MENU = [
   //   o que da para mexer. Saiu do relogio na leva 16.
   { id:'contas',        papeis:['super_adm'] },
   { id:'planos',        papeis:['super_adm'], pronto: true },
-  { id:'tickets',       papeis:['super_adm'], pronto: false },
+  // ★★★★ SAIU DO RELOGIO NA LEVA 32: as tabelas `tickets` e `ticket_mensagens`
+  //   existiam desde a quarta migracao, com indice para a fila, para a lista
+  //   e para a conversa, e nunca receberam uma linha. O item ficou trinta e
+  //   uma levas com relogio ao lado.
+  { id:'tickets',       papeis:['super_adm'], pronto: true },
   // ★★★ a tela das mensagens que o sistema manda sozinho, por WhatsApp e por
   //   e-mail, com a resposta do canal. Saiu do relogio na leva 19.
   { id:'disparos',      papeis:['super_adm'] },
@@ -107,9 +111,20 @@ function gotaDaPessoa() {
         '<path d="M9 21v-6h6v6"></path></svg>' +
       t('pessoa.dados') + '</a>';
 
+  // ★★★★ A AJUDA SAIU DO RELOGIO NA LEVA 32, e ela era promessa dupla: o item
+  //   apagado aqui e a tela de Tickets no menu do super ADM. Uma precisa da
+  //   outra para existir, porque pedido que ninguem atende e pior que nao ter
+  //   onde pedir.
+  const ajuda =
+    '<a class="gota-item" href="/app/ajuda/">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="12" cy="12" r="10"></circle>' +
+        '<path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"></path>' +
+        '<path d="M12 17h.01"></path></svg>' +
+      t('pessoa.ajuda') + '</a>';
+
   const emBreve = [
     ['planos', '<path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7z"></path>'],
-    ['ajuda',  '<circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path>'],
   ].map(function (x) {
     return '<div class="gota-item apagado">' +
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
@@ -124,6 +139,7 @@ function gotaDaPessoa() {
     '<div class="gota-papel">' + papel + '</div>' +
     '<div class="gota-risca"></div>' +
     meus +
+    ajuda +
     emBreve +
     '<div class="gota-risca"></div>' +
     '<button class="gota-item sair" data-sair="1">' +

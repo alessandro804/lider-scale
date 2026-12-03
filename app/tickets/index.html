@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="tk.titulo">Tickets · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.tk-cartao{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:14px 16px; margin-bottom:9px; cursor:pointer; transition: var(--transicao);
+}
+.tk-cartao:hover{ border-color: var(--borda-forte); }
+/* ★★★ A BORDA ESQUERDA MARCA A ESPERA, e nao a prioridade: prioridade alta
+   com resposta dada nao e urgencia, e pedido de ontem sem resposta e. */
+.tk-cartao.minha-vez{ border-left:3px solid var(--violeta); }
+.tk-cartao.velho{ border-left:3px solid var(--vermelho, #e5484d); }
+.tk-topo{ display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+.tk-assunto{ font-size:14.5px; font-weight:650; }
+.tk-num{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px; color: var(--texto-3); }
+.tk-previa{
+  margin-top:7px; font-size:12.5px; color: var(--texto-2); line-height:1.5;
+  overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+}
+.tk-pe{ margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; font-size:11.5px; color: var(--texto-3); }
+.tk-pe b{ color: var(--texto-2); font-weight:650; }
+
+.tk-ficha{
+  display:flex; gap:16px; flex-wrap:wrap; padding:12px 14px; margin-bottom:16px;
+  background: var(--fundo-2, rgba(127,127,127,.06));
+  border:1px solid var(--borda); border-radius:10px; font-size:12px; color: var(--texto-2);
+}
+.tk-ficha b{ display:block; font-size:11px; color: var(--texto-3); font-weight:600; margin-bottom:2px; }
+
+.tk-fio{ display:flex; flex-direction:column; gap:11px; margin-bottom:17px; }
+.tk-bolha{ max-width:84%; padding:11px 13px; border-radius:13px; font-size:13px; line-height:1.55; white-space:pre-wrap; }
+.tk-bolha.meu{ align-self:flex-end; background: var(--violeta-leve); color: var(--violeta-escuro); border-bottom-right-radius:4px; }
+.tk-bolha.deles{ align-self:flex-start; background: var(--fundo-2, rgba(127,127,127,.09)); border:1px solid var(--borda); border-bottom-left-radius:4px; }
+.tk-quem{ font-size:10.5px; font-weight:700; letter-spacing:.3px; text-transform:uppercase; opacity:.72; margin-bottom:4px; }
+.tk-hora{ font-size:10.5px; opacity:.6; margin-top:5px; }
+.tk-vazio{ text-align:center; padding:40px 18px; }
+.tk-vazio .tk-ico{ color: var(--texto-3); opacity:.5; }
+.tk-vazio h3{ font-size:15px; font-weight:700; margin:13px 0 6px; }
+.tk-vazio p{ font-size:13px; color: var(--texto-3); line-height:1.6; max-width:420px; margin:0 auto; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:96px;margin-bottom:9px"></div>
+    <div class="esqueleto" style="height:96px"></div>
+  </main>
+</div>
+
+<div class="gaveta" id="gaveta">
+  <div class="gaveta-folha">
+    <h2 id="gvTitulo"></h2>
+    <div class="sub" id="gvSub"></div>
+    <div id="gvAviso"></div>
+    <div id="gvCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-principal" id="btnResponder"></button>
+      <button class="btn btn-secundario" id="btnFechar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+Sessao.exigir();
+Menu.montar('tickets');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  ticket: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>',
+};
+function caixa(tom, texto) {
+  return '<div class="aviso aviso-' + tom + '">' +
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
+    (tom === 'erro' ? ICO.alerta : ICO.certo) + '</svg><span>' + esc(texto) + '</span></div>';
+}
+
+const MAPA_LINGUA = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+function lingua() { return MAPA_LINGUA[Idioma.escolhido()] || 'pt-BR'; }
+// ★★★★ O FUSO VEM ESCRITO: a coluna e timestamptz e guarda UTC. Sem isto, a
+//   idade do pedido muda conforme o fuso da maquina de quem abre a tela.
+function quando(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const op = { timeZone: 'America/Sao_Paulo' };
+  return d.toLocaleDateString(lingua(), Object.assign({ day: '2-digit', month: '2-digit' }, op)) + ' ' +
+    d.toLocaleTimeString(lingua(), Object.assign({ hour: '2-digit', minute: '2-digit' }, op));
+}
+
+// ★★★★ AS PALAVRAS AQUI SAO DO NOSSO LADO DO BALCAO: `aguardando` para quem
+//   atende e "o cliente respondeu e voltou para a fila", e para o cliente e
+//   a mesma espera de sempre. Por isso a tela de Ajuda tem o proprio
+//   vocabulario, em vez de as duas compartilharem um so.
+const ETIQUETA = {
+  aberto: ['et-enviada', 'tk.es_novo'],
+  aguardando: ['et-enviada', 'tk.es_voltou'],
+  respondido: ['et-aceita', 'tk.es_com_cliente'],
+  resolvido: ['et-aceita', 'tk.es_resolvido'],
+  fechado: ['et-expirada', 'tk.es_fechado'],
+};
+function etiquetaDe(estado) {
+  const e = ETIQUETA[estado] || ['et-rascunho', 'tk.es_novo'];
+  return '<span class="etiqueta ' + e[0] + '">' + esc(t(e[1])) + '</span>';
+}
+const NOSSA_VEZ = ['aberto', 'aguardando'];
+const HORAS_DEMAIS = 8;
+
+let fila = [];
+let contagem = {};
+let aba = 'abertos';
+let abertoId = null;
+
+function desenhar() {
+  const ordem = ['abertos', 'nossa_vez', 'respondido', 'todos'];
+  let html = '<div class="abas">' + ordem.map(function (x) {
+    const n = x === 'nossa_vez' ? contagem.nossa_vez
+      : (x === 'respondido' ? contagem.com_o_cliente
+      : (x === 'todos' ? contagem.total : (contagem.nossa_vez || 0) + (contagem.com_o_cliente || 0)));
+    return '<button class="aba' + (aba === x ? ' ativa' : '') + '" data-aba="' + x + '">' +
+      esc(t('tk.aba.' + x)) + ' (' + (n || 0) + ')</button>';
+  }).join('') + '</div>';
+
+  if (!fila.length) {
+    html += '<div class="tk-vazio">' +
+      '<svg class="tk-ico" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ICO.ticket + '</svg>' +
+      '<h3>' + esc(t('tk.vazio_titulo')) + '</h3>' +
+      '<p>' + esc(t('tk.vazio_texto')) + '</p></div>';
+  } else {
+    html += fila.map(function (p) {
+      const minhaVez = NOSSA_VEZ.indexOf(p.estado) >= 0;
+      const velho = minhaVez && Number(p.idade_h) >= HORAS_DEMAIS;
+      const previa = p.ultima_mensagem
+        ? (p.ultima_do_suporte ? esc(t('tk.previa_nossa')) + ' ' : '') + esc(p.ultima_mensagem) : '';
+      return '<div class="tk-cartao' + (velho ? ' velho' : (minhaVez ? ' minha-vez' : '')) + '" data-abrir="' + p.id + '">' +
+        '<div class="tk-topo">' +
+          '<span class="tk-assunto">' + esc(p.assunto) + '</span>' +
+          etiquetaDe(p.estado) +
+          (p.prioridade === 'alta' ? '<span class="etiqueta et-recusada">' + esc(t('tk.p_alta')) + '</span>' : '') +
+          '<span class="tk-num">#' + p.id + '</span>' +
+        '</div>' +
+        (previa ? '<div class="tk-previa">' + previa + '</div>' : '') +
+        '<div class="tk-pe">' +
+          '<span><b>' + esc(p.empresa || '') + '</b></span>' +
+          '<span>' + esc(p.quem_abriu || '') + '</span>' +
+          '<span>' + esc(t('tk.idade').replace('{{n}}', String(p.idade_h || 0))) + '</span>' +
+          '<span>' + esc(t('tk.mensagens').replace('{{n}}', String(p.mensagens || 0))) + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  el('area').innerHTML = html;
+}
+
+async function carregar() {
+  try {
+    const d = await chamar('/plataforma/tickets?estado=' + encodeURIComponent(aba));
+    fila = (d && d.tickets) || [];
+    contagem = (d && d.contagem) || {};
+    desenhar();
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA · atender
+// ═══════════════════════════════════════════════════════════════════════════
+function fechar() {
+  abertoId = null;
+  el('gaveta').classList.remove('aberta');
+  el('gvAviso').innerHTML = '';
+}
+
+async function abrir(id) {
+  abertoId = id;
+  el('gvTitulo').textContent = t('tk.carregando');
+  el('gvSub').textContent = '';
+  el('gvAviso').innerHTML = '';
+  el('gvCorpo').innerHTML = '<div class="esqueleto" style="height:140px"></div>';
+  el('btnResponder').textContent = t('tk.responder');
+  el('gaveta').classList.add('aberta');
+  try {
+    const d = await chamar('/plataforma/tickets/' + id);
+    const tk = d.ticket;
+    const msgs = d.mensagens || [];
+    el('gvTitulo').textContent = tk.assunto;
+    el('gvSub').textContent = '#' + tk.id + '  ' + t('tk.aberto_em') + ' ' + quando(tk.criado_em);
+
+    const ficha = '<div class="tk-ficha">' +
+      '<div><b>' + esc(t('tk.f_empresa')) + '</b>' + esc(tk.empresa || '') + '</div>' +
+      '<div><b>' + esc(t('tk.f_quem')) + '</b>' + esc(tk.quem_abriu || '') + '</div>' +
+      '<div><b>' + esc(t('tk.f_situacao')) + '</b>' + esc(t('cn.estado.' + (tk.situacao || 'cortesia'))) + '</div>' +
+      '<div><b>' + esc(t('tk.f_plano')) + '</b>' + esc(tk.plano || '') + '</div>' +
+      '<div><b>' + esc(t('tk.f_email')) + '</b>' + esc(tk.email_de_quem_abriu || '') + '</div>' +
+    '</div>';
+
+    const fio = msgs.map(function (m) {
+      return '<div class="tk-bolha ' + (m.do_suporte ? 'meu' : 'deles') + '">' +
+        '<div class="tk-quem">' + esc(m.do_suporte ? t('tk.nos') : (m.autor || tk.quem_abriu || '')) + '</div>' +
+        esc(m.texto) +
+        '<div class="tk-hora">' + quando(m.criado_em) + '</div>' +
+      '</div>';
+    }).join('');
+
+    const encerrado = tk.estado === 'fechado';
+    el('gvCorpo').innerHTML = ficha +
+      '<div class="tk-fio">' + fio + '</div>' +
+      (encerrado ? caixa('neutro', t('tk.encerrado_texto'))
+        : '<div class="campo"><label for="cpResposta">' + esc(t('tk.campo_resposta')) + '</label>' +
+            '<textarea id="cpResposta" rows="6" maxlength="4000" placeholder="' + esc(t('tk.ph_resposta')) + '"></textarea></div>') +
+      '<div class="par">' +
+        '<div class="campo"><label for="cpPrioridade">' + esc(t('tk.f_prioridade')) + '</label>' +
+          '<select id="cpPrioridade">' +
+            ['baixa', 'normal', 'alta'].map(function (x) {
+              return '<option value="' + x + '"' + (tk.prioridade === x ? ' selected' : '') + '>' +
+                esc(t('tk.p_' + x)) + '</option>';
+            }).join('') +
+          '</select></div>' +
+        '<div class="campo"><label for="cpEstado">' + esc(t('tk.f_estado')) + '</label>' +
+          '<select id="cpEstado">' +
+            ['aberto', 'aguardando', 'respondido', 'resolvido', 'fechado'].map(function (x) {
+              return '<option value="' + x + '"' + (tk.estado === x ? ' selected' : '') + '>' +
+                esc(t(ETIQUETA[x][1])) + '</option>';
+            }).join('') +
+          '</select></div>' +
+      '</div>' +
+      '<button class="btn btn-secundario btn-bloco" id="btnSalvarEstado">' + esc(t('tk.salvar_estado')) + '</button>';
+    el('btnResponder').style.display = encerrado ? 'none' : '';
+    const bs = el('btnSalvarEstado');
+    if (bs) bs.addEventListener('click', salvarEstado);
+  } catch (e) {
+    el('gvCorpo').innerHTML = caixa('erro', e.message);
+  }
+}
+
+async function responder() {
+  const b = el('btnResponder');
+  b.disabled = true;
+  el('gvAviso').innerHTML = '';
+  try {
+    const cp = el('cpResposta');
+    await chamar('/plataforma/tickets/' + abertoId + '/mensagens', {
+      method: 'POST', corpo: { texto: cp ? cp.value : '' },
+    });
+    const id = abertoId;
+    await abrir(id);
+    await carregar();
+  } catch (e) {
+    el('gvAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    b.disabled = false;
+  }
+}
+
+async function salvarEstado() {
+  const b = el('btnSalvarEstado');
+  if (b) b.disabled = true;
+  el('gvAviso').innerHTML = '';
+  try {
+    await chamar('/plataforma/tickets/' + abertoId, {
+      method: 'PATCH',
+      corpo: {
+        estado: (el('cpEstado') || {}).value,
+        prioridade: (el('cpPrioridade') || {}).value,
+      },
+    });
+    const id = abertoId;
+    await abrir(id);
+    await carregar();
+  } catch (e) {
+    el('gvAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    if (b) b.disabled = false;
+  }
+}
+
+el('tituloTela').textContent = t('tk.titulo');
+el('btnFechar').textContent = t('tk.fechar');
+el('btnFechar').addEventListener('click', fechar);
+el('btnResponder').addEventListener('click', responder);
+el('area').addEventListener('click', function (ev) {
+  const a = ev.target.closest('[data-aba]');
+  if (a) { aba = a.getAttribute('data-aba'); carregar(); return; }
+  const c = ev.target.closest('[data-abrir]');
+  if (c) abrir(Number(c.getAttribute('data-abrir')));
+});
+el('gaveta').addEventListener('click', function (ev) {
+  if (ev.target === el('gaveta')) fechar();
+});
+carregar();
+</script>
+</body>
+</html>

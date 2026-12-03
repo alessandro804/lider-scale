@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="aj.titulo">Ajuda · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.tk-cartao{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:14px 16px; margin-bottom:9px; cursor:pointer; transition: var(--transicao);
+}
+.tk-cartao:hover{ border-color: var(--borda-forte); }
+.tk-topo{ display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+.tk-assunto{ font-size:14.5px; font-weight:650; }
+.tk-num{
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
+  color: var(--texto-3);
+}
+.tk-previa{
+  margin-top:7px; font-size:12.5px; color: var(--texto-2); line-height:1.5;
+  overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+}
+.tk-pe{ margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; font-size:11.5px; color: var(--texto-3); }
+
+/* ★★★ A CONVERSA LE DE CIMA PARA BAIXO, com a resposta do suporte encostada
+   do outro lado: numa tela de ajuda, o que a pessoa procura e "o que me
+   responderam", e a cor sozinha nao diz quem falou. */
+.tk-fio{ display:flex; flex-direction:column; gap:11px; margin-bottom:17px; }
+.tk-bolha{ max-width:84%; padding:11px 13px; border-radius:13px; font-size:13px; line-height:1.55; white-space:pre-wrap; }
+.tk-bolha.meu{ align-self:flex-end; background: var(--violeta-leve); color: var(--violeta-escuro); border-bottom-right-radius:4px; }
+.tk-bolha.deles{ align-self:flex-start; background: var(--fundo-2, rgba(127,127,127,.09)); border:1px solid var(--borda); border-bottom-left-radius:4px; }
+.tk-quem{ font-size:10.5px; font-weight:700; letter-spacing:.3px; text-transform:uppercase; opacity:.72; margin-bottom:4px; }
+.tk-hora{ font-size:10.5px; opacity:.6; margin-top:5px; }
+.tk-vazio{ text-align:center; padding:40px 18px; }
+.tk-vazio .tk-ico{ color: var(--texto-3); opacity:.5; }
+.tk-vazio h3{ font-size:15px; font-weight:700; margin:13px 0 6px; }
+.tk-vazio p{ font-size:13px; color: var(--texto-3); line-height:1.6; max-width:420px; margin:0 auto; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir">
+      <button class="btn btn-principal" id="btnPedir"></button>
+    </div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:96px;margin-bottom:9px"></div>
+    <div class="esqueleto" style="height:96px"></div>
+  </main>
+</div>
+
+<div class="gaveta" id="gaveta">
+  <div class="gaveta-folha">
+    <h2 id="gvTitulo"></h2>
+    <div class="sub" id="gvSub"></div>
+    <div id="gvAviso"></div>
+    <div id="gvCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-principal" id="btnEnviar"></button>
+      <button class="btn btn-secundario" id="btnFechar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+Sessao.exigir();
+Menu.montar('ajuda');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  ajuda: '<circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path>',
+};
+function caixa(tom, texto) {
+  return '<div class="aviso aviso-' + tom + '">' +
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
+    (tom === 'erro' ? ICO.alerta : ICO.certo) + '</svg><span>' + esc(texto) + '</span></div>';
+}
+
+// ★★★★ O ESTADO DO BANCO NAO E A PALAVRA DA TELA. `aberto` e `aguardando` sao
+//   dois estados diferentes para quem atende (um nunca foi respondido, o
+//   outro voltou para a fila), e a mesma espera para quem pediu ajuda. A tela
+//   do cliente fala do ponto de vista dele; a de Tickets, do nosso.
+const ETIQUETA = {
+  aberto: ['et-enviada', 'aj.es_esperando'],
+  aguardando: ['et-enviada', 'aj.es_esperando'],
+  respondido: ['et-aceita', 'aj.es_respondido'],
+  resolvido: ['et-aceita', 'aj.es_resolvido'],
+  fechado: ['et-expirada', 'aj.es_fechado'],
+};
+function etiquetaDe(estado) {
+  const e = ETIQUETA[estado] || ['et-rascunho', 'aj.es_esperando'];
+  return '<span class="etiqueta ' + e[0] + '">' + esc(t(e[1])) + '</span>';
+}
+
+// ★★★★ O FUSO VEM ESCRITO, e nao herdado do navegador: a coluna e
+//   timestamptz e guarda UTC, e quem abrir o painel de outro fuso leria a
+//   hora da propria maquina. O defeito de fuso do Lider 10 nasceu assim.
+const MAPA_LINGUA = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+function lingua() { return MAPA_LINGUA[Idioma.escolhido()] || 'pt-BR'; }
+function quando(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const op = { timeZone: 'America/Sao_Paulo' };
+  return d.toLocaleDateString(lingua(), Object.assign({ day: '2-digit', month: '2-digit' }, op)) + ' ' +
+    d.toLocaleTimeString(lingua(), Object.assign({ hour: '2-digit', minute: '2-digit' }, op));
+}
+
+let pedidos = [];
+let abertoId = null;
+
+function desenhar() {
+  if (!pedidos.length) {
+    el('area').innerHTML =
+      '<div class="tk-vazio">' +
+        '<svg class="tk-ico" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ICO.ajuda + '</svg>' +
+        '<h3>' + esc(t('aj.vazio_titulo')) + '</h3>' +
+        '<p>' + esc(t('aj.vazio_texto')) + '</p>' +
+      '</div>';
+    return;
+  }
+  el('area').innerHTML = pedidos.map(function (p) {
+    const previa = p.ultima_mensagem
+      ? (p.ultima_do_suporte ? esc(t('aj.previa_suporte')) + ' ' : '') + esc(p.ultima_mensagem)
+      : '';
+    return '<div class="tk-cartao" data-abrir="' + p.id + '">' +
+      '<div class="tk-topo">' +
+        '<span class="tk-assunto">' + esc(p.assunto) + '</span>' +
+        etiquetaDe(p.estado) +
+        '<span class="tk-num">#' + p.id + '</span>' +
+      '</div>' +
+      (previa ? '<div class="tk-previa">' + previa + '</div>' : '') +
+      '<div class="tk-pe">' +
+        '<span>' + esc(t('aj.aberto_em')) + ' ' + quando(p.criado_em) + '</span>' +
+        '<span>' + esc(t('aj.mensagens').replace('{{n}}', String(p.mensagens || 0))) + '</span>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+async function carregar() {
+  try {
+    const d = await chamar('/tickets');
+    pedidos = (d && d.tickets) || [];
+    desenhar();
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA · pedir ajuda, ou continuar a conversa
+// ═══════════════════════════════════════════════════════════════════════════
+function fechar() {
+  abertoId = null;
+  el('gaveta').classList.remove('aberta');
+  el('gvAviso').innerHTML = '';
+}
+
+function pedirNovo() {
+  abertoId = null;
+  el('gvTitulo').textContent = t('aj.novo_titulo');
+  el('gvSub').textContent = t('aj.novo_sub');
+  el('gvAviso').innerHTML = '';
+  el('gvCorpo').innerHTML =
+    '<div class="campo"><label for="cpAssunto">' + esc(t('aj.campo_assunto')) + '</label>' +
+      '<input id="cpAssunto" type="text" maxlength="160" placeholder="' + esc(t('aj.ph_assunto')) + '"></div>' +
+    '<div class="campo"><label for="cpTexto">' + esc(t('aj.campo_texto')) + '</label>' +
+      '<textarea id="cpTexto" rows="7" maxlength="4000" placeholder="' + esc(t('aj.ph_texto')) + '"></textarea></div>';
+  el('btnEnviar').textContent = t('aj.enviar_pedido');
+  el('gaveta').classList.add('aberta');
+  const c = el('cpAssunto');
+  if (c) c.focus();
+}
+
+async function abrirConversa(id) {
+  abertoId = id;
+  el('gvTitulo').textContent = t('aj.carregando');
+  el('gvSub').textContent = '';
+  el('gvAviso').innerHTML = '';
+  el('gvCorpo').innerHTML = '<div class="esqueleto" style="height:120px"></div>';
+  el('btnEnviar').textContent = t('aj.responder');
+  el('gaveta').classList.add('aberta');
+  try {
+    const d = await chamar('/tickets/' + id);
+    const tk = d.ticket;
+    const msgs = d.mensagens || [];
+    el('gvTitulo').textContent = tk.assunto;
+    el('gvSub').textContent = t('aj.aberto_em') + ' ' + quando(tk.criado_em);
+    const fio = msgs.map(function (m) {
+      return '<div class="tk-bolha ' + (m.do_suporte ? 'deles' : 'meu') + '">' +
+        '<div class="tk-quem">' + esc(m.do_suporte ? t('aj.suporte') : (m.autor || t('aj.voce'))) + '</div>' +
+        esc(m.texto) +
+        '<div class="tk-hora">' + quando(m.criado_em) + '</div>' +
+      '</div>';
+    }).join('');
+    const encerrado = tk.estado === 'fechado';
+    el('gvCorpo').innerHTML =
+      '<div class="tk-fio">' + fio + '</div>' +
+      (encerrado
+        ? caixa('neutro', t('aj.encerrado_texto'))
+        : '<div class="campo"><label for="cpResposta">' + esc(t('aj.campo_resposta')) + '</label>' +
+            '<textarea id="cpResposta" rows="5" maxlength="4000" placeholder="' + esc(t('aj.ph_resposta')) + '"></textarea></div>');
+    el('btnEnviar').style.display = encerrado ? 'none' : '';
+  } catch (e) {
+    el('gvCorpo').innerHTML = caixa('erro', e.message);
+  }
+}
+
+async function enviar() {
+  const b = el('btnEnviar');
+  b.disabled = true;
+  el('gvAviso').innerHTML = '';
+  try {
+    if (abertoId) {
+      const cp = el('cpResposta');
+      await chamar('/tickets/' + abertoId + '/mensagens', {
+        method: 'POST', corpo: { texto: cp ? cp.value : '' },
+      });
+      await abrirConversa(abertoId);
+    } else {
+      const d = await chamar('/tickets', {
+        method: 'POST',
+        corpo: { assunto: (el('cpAssunto') || {}).value || '', texto: (el('cpTexto') || {}).value || '' },
+      });
+      fechar();
+      el('area').insertAdjacentHTML('afterbegin', caixa('certo', t('aj.aberto_certo').replace('{{n}}', String(d.ticket.id))));
+    }
+    await carregar();
+  } catch (e) {
+    el('gvAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    b.disabled = false;
+  }
+}
+
+el('tituloTela').textContent = t('aj.titulo');
+el('btnPedir').textContent = t('aj.pedir');
+el('btnFechar').textContent = t('aj.fechar');
+el('btnPedir').addEventListener('click', pedirNovo);
+el('btnFechar').addEventListener('click', fechar);
+el('btnEnviar').addEventListener('click', enviar);
+el('area').addEventListener('click', function (ev) {
+  const c = ev.target.closest('[data-abrir]');
+  if (c) abrirConversa(Number(c.getAttribute('data-abrir')));
+});
+el('gaveta').addEventListener('click', function (ev) {
+  if (ev.target === el('gaveta')) fechar();
+});
+carregar();
+</script>
+</body>
+</html>

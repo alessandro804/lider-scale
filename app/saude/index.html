@@ -166,6 +166,16 @@ function frasesDo(s) {
         : t2('sd.banco_lento').replace('{{ms}}', n(s.ms)),
       num: n(s.ms) + ' ms' };
   }
+  // ★★★★ O UNICO SINAL COM PESSOA DO OUTRO LADO: os outros falam de fila, de
+  //   canal e de banco. Este fala de alguem que pediu ajuda e esta esperando.
+  if (s.chave === 'ticket') {
+    return { nome: t2('sd.tk'),
+      frase: s.estado === 'ok'
+        ? (Number(s.esperando) === 0 ? t2('sd.tk_vazio')
+           : t2('sd.tk_ok').replace('{{n}}', n(s.esperando)))
+        : t2('sd.tk_esperando').replace('{{n}}', n(s.esperando)).replace('{{horas}}', n(s.mais_antigo_h)),
+      num: n(s.esperando) };
+  }
   if (s.chave === 'provisionamento') {
     return { nome: t2('sd.prov'),
       frase: s.estado === 'ok' ? t2('sd.prov_ok')
@@ -196,7 +206,7 @@ function desenhar(d) {
     html += caixa('atencao', t('sd.resumo_atencao').replace('{{n}}', String(atencao.length)));
   }
   if (!parados.length && !atencao.length) {
-    html += caixa('ok', t('sd.resumo_bom'));
+    html += caixa('certo', t('sd.resumo_bom'));
   }
 
   // os numeros da fila, que e o que ninguem via
