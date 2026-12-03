@@ -121,6 +121,18 @@ async function chamar(caminho, opcoes) {
     if (window.Cadastro && window.Cadastro.exigir) window.Cadastro.exigir(dados.completar);
   }
 
+  // ★★★★★ A CONTA VENCIDA (leva 25) ENTRA PELO MESMO LUGAR, e nenhuma tela
+  //   precisa saber dela: o servidor manda `conta_vencida` junto da recusa e
+  //   o modal abre aqui. Tela nova nasce protegida sem escrever uma linha,
+  //   que foi o que a leva 20 estabeleceu.
+  //
+  // ★★★★ E ELE GANHA DO MODAL DO CADASTRO porque o portao pergunta nesta
+  //   ordem: vencida primeiro. Abrir o pedido do telefone para quem expirou
+  //   mandaria a pessoa preencher um campo e continuar trancada.
+  if (r.status === 403 && dados && dados.conta_vencida) {
+    if (window.Vencida && window.Vencida.avisar) window.Vencida.avisar(dados);
+  }
+
   // ═════════════════════════════════════════════════════════════════════════
   // ★★★★★ O CPF/CNPJ PEDIDO NO MEIO DA TAREFA, E A ACAO REPETIDA SOZINHA.
   //   Decisao dele (leva 21): so o telefone tranca a entrada, e o documento e
@@ -454,6 +466,82 @@ const Documento = {
 window.Documento = Documento;
 
 // ═══════════════════════════════════════════════════════════════════════════
+// A CONTA VENCIDA · o que aparece quando a cortesia acabou de verdade
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ ESTE MODAL NAO FECHA, pelo mesmo motivo do modal do telefone: quem
+//   esta vencido NAO PODE usar o sistema, e deixar fechar seria deixar a
+//   pessoa vagar por telas que recusam tudo. Ele tem saida, que e entrar com
+//   outra conta: nao fechar e diferente de nao ter saida.
+//
+// ★★★★★ E ELE ABRE PELO GANHO, nao pelo bloqueio, que e a regra de 20/11.
+//   A primeira frase e a mesma promessa que o WhatsApp da leva 22 fez quando
+//   a cortesia acabou ("seus dados continuam guardados e voltam assim que a
+//   assinatura for ativada"): duas promessas diferentes sobre o mesmo dado, e
+//   uma delas esta mentindo.
+//
+// ★★★★ O CAMINHO DE VOLTA VEM DO SERVIDOR, no campo `falar_com`. Hoje nao
+//   existe forma de a conta pagar sozinha, entao o caminho e falar com a
+//   Lider Commerce, e o endereco mora numa variavel do backend: mudar o canal
+//   de contato nao pede deploy do front, e o numero fica num lugar so.
+//   Sem o campo, o botao nao aparece e o texto continua explicando.
+const Vencida = {
+  aberto: false,
+
+  avisar(dados) {
+    if (this.aberto) return;
+    this.aberto = true;
+
+    const T = (c, p) => (window.Idioma ? window.Idioma.t(c) : (p || c));
+    const d = (dados && dados.conta_vencida) || {};
+
+    const fundo = document.createElement('div');
+    fundo.id = 'vcFundo';
+    fundo.setAttribute('role', 'dialog');
+    fundo.setAttribute('aria-modal', 'true');
+    fundo.style.cssText =
+      'position:fixed;inset:0;z-index:9999;background:rgba(10,12,18,.72);' +
+      'display:flex;align-items:center;justify-content:center;padding:18px;' +
+      'backdrop-filter:blur(3px)';
+
+    fundo.innerHTML =
+      '<div style="background:var(--superficie,#171a22);border:1px solid var(--borda,#2a2f3a);' +
+      'border-radius:16px;padding:26px;max-width:430px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.45)">' +
+        '<h2 style="margin:0 0 8px;font-size:19px;font-weight:700">' + T('vc.titulo') + '</h2>' +
+        '<p style="margin:0 0 10px;font-size:13.5px;line-height:1.6">' + T('vc.guardado') + '</p>' +
+        '<p style="margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--tinta-3,#8b95a7)">' +
+          T('vc.sub') + '</p>' +
+        (d.falar_com
+          ? '<a id="vcFalar" href="' + String(d.falar_com).replace(/"/g, '&quot;') + '"' +
+            ' target="_blank" rel="noopener"' +
+            ' style="display:block;box-sizing:border-box;text-align:center;width:100%;' +
+            'padding:11px;font-size:14.5px;font-weight:650;border-radius:9px;' +
+            'background:var(--violeta,#7c5cff);color:#fff;text-decoration:none">' +
+            T('vc.falar') + '</a>'
+          : '') +
+        '<div style="text-align:center;margin-top:14px">' +
+          '<a href="#" id="vcSair" style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' +
+            T('vc.sair') + '</a></div>' +
+      '</div>';
+
+    document.body.appendChild(fundo);
+    document.body.style.overflow = 'hidden';
+
+    document.getElementById('vcSair').addEventListener('click', function (ev) {
+      ev.preventDefault();
+      Sessao.limpar();
+      window.location.href = '/app/login/';
+    });
+
+    // ★★★ nao fecha no Escape, e pelo mesmo motivo explicado no modal do
+    //   telefone: sem esta linha, um `keydown` que a tela de tras registrou
+    //   continuaria rodando atras do modal.
+    fundo.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); }
+    });
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
 // O AVISO PARA QUEM PASSA
 // ═══════════════════════════════════════════════════════════════════════════
 // ★★★★★ ELE EXISTE POR UM ACHADO QUE QUASE PASSOU: a conta 1, a da Lider
@@ -506,6 +594,7 @@ async function avisarSeFaltaCadastro() {
 
 window.avisarSeFaltaCadastro = avisarSeFaltaCadastro;
 window.Cadastro = Cadastro;
+window.Vencida = Vencida;
 window.API = API;
 window.GOOGLE_CLIENT_ID = GOOGLE_CLIENT_ID;
 window.Sessao = Sessao;
