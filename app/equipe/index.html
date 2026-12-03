@@ -35,6 +35,7 @@
 .selo-eq.espera{ color: var(--ambar); border-color: var(--ambar); }
 .selo-eq.vencido{ color: var(--ambar); border-color: var(--ambar); }
 .selo-eq.desativado{ color: var(--texto-3); border-color: var(--borda-forte); }
+.selo-eq.visao{ color: var(--violeta-200); border-color: var(--violeta-800); }
 
 .gaveta-folha{ max-width:640px; }
 .par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
@@ -166,6 +167,11 @@ function desenharMembro(m){
   const estado = estadoDe(m);
   const selos = [];
   selos.push('<span class="selo-eq papel">' + t('papel.' + m.papel) + '</span>');
+  /* quem foi designado aparece na lista: sem o selo, o gestor teria de abrir
+     uma pessoa por vez para saber quem ele deixou acompanhar a conta */
+  if (m.ve_a_conta_toda && !m.ve_por_papel) {
+    selos.push('<span class="selo-eq visao">' + t('eq.visao_selo') + '</span>');
+  }
   if (m.tem_google) selos.push('<span class="selo-eq">Google</span>');
   selos.push('<span class="selo-eq ' + estado + '">' + t('eq.estado.' + estado) + '</span>');
 
@@ -233,7 +239,8 @@ function abrir(id){
     }
     el('membroCorpo').innerHTML = cab +
       campoDeNome(aberto.nome) +
-      campoDePapel(aberto.papel);
+      campoDePapel(aberto.papel) +
+      campoDaVisao(aberto);
     ligarPapelDica();
   }
 
@@ -244,6 +251,22 @@ function abrir(id){
   el('btnLink').style.display = (novo || souEu || !aberto.ativo) ? 'none' : '';
   el('btnLink').textContent = t('eq.novo_link');
   el('gavetaMembro').classList.add('aberta');
+}
+
+/* ★★★★★ A CHAVE QUE O GESTOR LIGA, e ela nao aparece para todo mundo: quem
+   ve a conta toda PELO PAPEL (super ADM, dono, gestor) nao tem o que
+   designar, e mostrar a chave desmarcavel para o dono seria oferecer um
+   botao que nao faz nada, ou pior, que parece trancar o dono fora da
+   propria conta. Para esses, a tela diz que ja acompanham, e por que. */
+function campoDaVisao(m){
+  if (m.ve_por_papel) {
+    return '<div class="campo"><label>' + t('eq.visao') + '</label>' +
+      '<div class="ajuda">' + t('eq.visao_por_papel').replace('{{papel}}', t('papel.' + m.papel)) + '</div></div>';
+  }
+  return '<div class="campo"><label class="marcar" style="margin:0">' +
+    '<input type="checkbox" id="campoVisao"' + (m.ve_a_conta_toda ? ' checked' : '') + '>' +
+    '<span>' + t('eq.visao_marcar') + '</span></label>' +
+    '<div class="ajuda">' + t('eq.visao_dica') + '</div></div>';
 }
 
 /* ★★★ os campos que as DUAS gavetas usam moram num lugar so, com o id
@@ -336,10 +359,12 @@ async function salvar(){
       const lista = await chamar('/equipe');
       equipe = lista.equipe || [];
     } else {
-      await chamar('/equipe/' + aberto.id, { method: 'PATCH', body: JSON.stringify({
-        nome: el('campoNome').value,
-        papel: el('campoPapel').value,
-      }) });
+      /* a chave so vai quando existe na tela: para quem ve por papel ela
+         nem e desenhada, e mandar o campo faria o servidor recusar */
+      const corpo = { nome: el('campoNome').value, papel: el('campoPapel').value };
+      const visao = el('campoVisao');
+      if (visao) corpo.ve_a_conta_toda = visao.checked;
+      await chamar('/equipe/' + aberto.id, { method: 'PATCH', body: JSON.stringify(corpo) });
       el('gavetaMembro').classList.remove('aberta');
       aviso = t('eq.salvo');
       await carregar();
