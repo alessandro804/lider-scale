@@ -47,7 +47,9 @@ const MENU = [
   { id:'contas',        papeis:['super_adm'] },
   { id:'planos',        papeis:['super_adm'], pronto: false },
   { id:'tickets',       papeis:['super_adm'], pronto: false },
-  { id:'disparos',      papeis:['super_adm'], pronto: false },
+  // ★★★ a tela das mensagens que o sistema manda sozinho, por WhatsApp e por
+  //   e-mail, com a resposta do canal. Saiu do relogio na leva 19.
+  { id:'disparos',      papeis:['super_adm'] },
   { id:'saude',         papeis:['super_adm'], pronto: false },
   // ★★★★ A PRIMEIRA TELA DE PLATAFORMA QUE FICA PRONTA, e e esta por um
   //   motivo pratico: sem o certificado do banco la dentro, o Pix nao

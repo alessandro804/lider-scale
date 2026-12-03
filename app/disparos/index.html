@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="msg.titulo">Mensagens · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.ce{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:13px 15px; margin-bottom:8px; cursor:pointer; transition: var(--transicao);
+  display:flex; gap:13px; align-items:center; flex-wrap:wrap;
+}
+.ce:hover{ border-color: var(--borda-forte); }
+.ce.fria{ opacity:.55; }
+.ce .quem{ flex:1 1 240px; min-width:0; }
+.ce .nome{ font-size:14px; font-weight:650; }
+.ce .sub{ font-size:12px; color: var(--texto-3); margin-top:2px; word-break:break-word; }
+.ce .meio{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.ce .dir{ flex:0 0 auto; text-align:right; font-size:11.5px; color: var(--texto-3); }
+
+.selo-ca{
+  display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:700;
+  padding:3px 8px; border-radius:100px; border:1px solid transparent; white-space:nowrap;
+}
+.selo-ca.wa{ background: var(--verde-leve, rgba(34,197,94,.12)); color: var(--verde-escuro, #15803d); }
+.selo-ca.em{ background: var(--violeta-leve); color: var(--violeta-escuro); }
+.selo-ca.am{ background: var(--ambar-leve, rgba(245,158,11,.14)); color: var(--ambar-escuro, #b45309); }
+.selo-ca.off{ background: var(--fundo-2, rgba(127,127,127,.12)); color: var(--texto-3); }
+
+/* ★★★ a resposta do canal em fonte monoespacada: e codigo de provedor, nao
+   frase, e ler `not_enough_credits` grudado e pior do que ler espacado. */
+.cru{
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
+  color: var(--texto-2); background: var(--fundo-2, rgba(127,127,127,.08));
+  padding:2px 6px; border-radius:5px; word-break:break-all;
+}
+.linha-tempo{ font-variant-numeric: tabular-nums; }
+.campo-texto{ min-height:118px; font-family:inherit; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:78px;margin-bottom:20px"></div>
+    <div class="esqueleto" style="height:62px;margin-bottom:8px"></div>
+    <div class="esqueleto" style="height:62px"></div>
+  </main>
+</div>
+
+<div class="gaveta" id="gavetaCenario">
+  <div class="gaveta-folha">
+    <h2 id="cenTitulo"></h2>
+    <div class="sub" id="cenSub"></div>
+    <div id="cenAviso"></div>
+    <div id="cenCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-principal" id="btnSalvar"></button>
+      <button class="btn btn-secundario" id="btnFechar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+Sessao.exigir();
+Menu.montar('disparos');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  info: '<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path>',
+};
+function caixa(tom, texto) {
+  return '<div class="aviso aviso-' + tom + '">' +
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
+    (tom === 'erro' ? ICO.alerta : ICO.info) + '</svg><span>' + esc(texto) + '</span></div>';
+}
+
+// ★★★★ O CANAL E DESENHADO COM COR PROPRIA, e nao escrito so em texto: numa
+//   lista de dezesseis cenarios, bater o olho e ver quais mandam e-mail e o
+//   que a pessoa vem fazer aqui.
+function seloCanal(canal, ativo) {
+  if (!ativo) return '<span class="selo-ca off">' + esc(t('msg.desligado')) + '</span>';
+  const mapa = {
+    whatsapp: ['wa', 'msg.canal_whatsapp'],
+    email:    ['em', 'msg.canal_email'],
+    ambos:    ['am', 'msg.canal_ambos'],
+  };
+  const m = mapa[canal] || mapa.whatsapp;
+  return '<span class="selo-ca ' + m[0] + '">' + esc(t(m[1])) + '</span>';
+}
+
+// ★★★ a hora em Brasilia, curta: a lista e para achar "foi agora ou foi
+//   ontem", nao para auditoria ao segundo.
+function quando(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const hoje = new Date();
+  const mesmoDia = d.toDateString() === hoje.toDateString();
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return mesmoDia ? hora : (d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + hora);
+}
+
+let dados = { disparos: [], envios: [], emails: [], abas: null, configurado: null };
+let aba = 'cenarios';
+let aviso = null;
+let buscaEmail = '';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CARREGAR
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★ AS TRES ABAS PEDEM TRES ROTAS, e elas sao buscadas JUNTAS, em paralelo:
+//   trocar de aba nao chama o servidor de novo, e quem abre a tela ja tem o
+//   numero das tres na frente. Sao listas pequenas e com teto no banco.
+async function carregar() {
+  try {
+    const [cen, fila, mails] = await Promise.all([
+      chamar('/plataforma/disparos'),
+      chamar('/plataforma/envios?limite=200'),
+      chamar('/plataforma/emails' + (buscaEmail ? ('?busca=' + encodeURIComponent(buscaEmail)) : '')),
+    ]);
+    dados.disparos = cen.disparos || [];
+    dados.envios = fila.envios || [];
+    dados.resumo = fila.resumo || [];
+    dados.emails = mails.emails || [];
+    dados.abas = mails.abas || null;
+    dados.configurado = mails.configurado;
+    desenhar();
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message || t('msg.nao_carregou'));
+  }
+}
+
+function desenhar() {
+  let html = '<div class="faixa-painel"><h2>' + esc(t('msg.titulo')) + '</h2><p>' +
+             esc(t('msg.sub')) + '</p></div>';
+  if (aviso) { html += caixa('neutro', aviso); aviso = null; }
+
+  const contaFila = dados.envios.length;
+  const contaMail = dados.emails.length;
+  html += '<div class="abas">' +
+    '<button class="aba' + (aba === 'cenarios' ? ' atual' : '') + '" data-aba="cenarios">' +
+      esc(t('msg.aba_cenarios')) + ' (' + dados.disparos.length + ')</button>' +
+    '<button class="aba' + (aba === 'fila' ? ' atual' : '') + '" data-aba="fila">' +
+      esc(t('msg.aba_fila')) + ' (' + contaFila + ')</button>' +
+    '<button class="aba' + (aba === 'emails' ? ' atual' : '') + '" data-aba="emails">' +
+      esc(t('msg.aba_emails')) + ' (' + contaMail + ')</button>' +
+    '</div>';
+
+  if (aba === 'cenarios') html += desenharCenarios();
+  if (aba === 'fila')     html += desenharFila();
+  if (aba === 'emails')   html += desenharEmails();
+
+  el('area').innerHTML = html;
+
+  el('area').querySelectorAll('[data-aba]').forEach(function (b) {
+    b.addEventListener('click', function () { aba = b.dataset.aba; desenhar(); });
+  });
+  el('area').querySelectorAll('[data-cenario]').forEach(function (c) {
+    c.addEventListener('click', function () { abrirCenario(c.dataset.cenario); });
+  });
+  const empurrar = el('btnEmpurrar');
+  if (empurrar) empurrar.addEventListener('click', empurrarFila);
+  const campoBusca = el('campoBusca');
+  if (campoBusca) {
+    let relogio = null;
+    campoBusca.addEventListener('input', function () {
+      clearTimeout(relogio);
+      relogio = setTimeout(function () { buscaEmail = campoBusca.value.trim(); carregar(); }, 350);
+    });
+  }
+}
+
+// ── aba 1 · os cenarios ────────────────────────────────────────────────────
+function desenharCenarios() {
+  if (!dados.disparos.length) {
+    return '<div class="cartao" style="text-align:center;padding:34px 20px"><div class="cartao-titulo">' + esc(t('msg.vazio')) + '</div></div>';
+  }
+  let html = '';
+  for (const d of dados.disparos) {
+    // ★★★★ CENARIO QUE MANDA E-MAIL E ESTA SEM ASSUNTO GANHA AVISO AMBAR na
+    //   propria linha: o e-mail sai, mas chega sem assunto na caixa de
+    //   entrada, o que parece defeito para quem recebe. Nao tranca nada, pela
+    //   regra dos tres niveis: isto e importante e nao e obrigatorio.
+    const mandaEmail = d.canal === 'email' || d.canal === 'ambos';
+    const semAssunto = mandaEmail && !String(d.assunto || '').trim();
+    html += '<div data-cenario="' + esc(d.slug) + '" class="ce' + (d.ativo ? '' : ' fria') + '">' +
+      '<div class="quem">' +
+        '<div class="nome">' + esc(d.nome || d.slug) + '</div>' +
+        '<div class="sub">' + esc(String(d.texto || '').slice(0, 118)) +
+          (String(d.texto || '').length > 118 ? '...' : '') + '</div>' +
+      '</div>' +
+      '<div class="meio">' + seloCanal(d.canal, d.ativo) +
+        (semAssunto ? '<span class="selo-ca am">' + esc(t('msg.assunto')) + '</span>' : '') +
+      '</div>' +
+      '<div class="dir linha-tempo">' +
+        '<b>' + d.hora_inicio + 'h-' + d.hora_fim + 'h</b>' +
+        esc(t('msg.vale')) + ' ' + d.vale_horas + esc(t('msg.horas')) +
+      '</div>' +
+    '</div>';
+  }
+  return html;
+}
+
+// ── aba 2 · a fila e o que ja saiu ─────────────────────────────────────────
+function desenharFila() {
+  let html = '<div style="margin-bottom:12px">' +
+    '<button class="btn btn-secundario" id="btnEmpurrar">' + esc(t('msg.empurrar')) + '</button></div>';
+  if (!dados.envios.length) {
+    return html + '<div class="cartao" style="text-align:center;padding:34px 20px"><div class="cartao-titulo">' + esc(t('msg.vazio')) + '</div>' +
+      '<div class="cartao-sub">' + esc(t('msg.vazio_fila')) + '</div></div>';
+  }
+  for (const e of dados.envios) {
+    html += '<div class="ce" style="cursor:default">' +
+      '<div class="quem">' +
+        '<div class="nome">' + esc(e.disparo) + '</div>' +
+        '<div class="sub">' + esc(t('msg.destino')) + ': ' + esc(e.destino || '—') +
+          (e.motivo ? (' · <span class="cru">' + esc(e.motivo) + '</span>') : '') + '</div>' +
+      '</div>' +
+      '<div class="meio">' + seloCanal(e.canal, true) +
+        '<span class="selo-ca ' + (e.estado === 'enviado' ? 'wa' : e.estado === 'pendente' ? 'am' : 'off') + '">' +
+          esc(t('msg.es.' + e.estado) || e.estado) + '</span>' +
+      '</div>' +
+      '<div class="dir linha-tempo">' + esc(quando(e.criado_em)) +
+        (e.tentativas ? ('<br>' + esc(t('msg.tentativas')) + ': ' + e.tentativas) : '') +
+      '</div>' +
+    '</div>';
+  }
+  return html;
+}
+
+// ── aba 3 · os e-mails, com a resposta crua do provedor ────────────────────
+function desenharEmails() {
+  let html = '';
+  // ★★★★★ LISTA VAZIA COM O E-MAIL DESLIGADO NAO E "ninguem mandou nada": e
+  //   "o sistema nao tem como mandar". Sao duas telas muito diferentes de
+  //   ler, e so uma delas pede acao dele.
+  if (dados.configurado === false) html += caixa('erro', t('msg.email_desligado'));
+
+  html += '<div class="campo" style="margin-bottom:12px">' +
+    '<input type="text" id="campoBusca" data-idioma-ph="msg.busca" placeholder="" value="' +
+    esc(buscaEmail) + '"></div>';
+
+  if (dados.abas) {
+    const cortadas = Object.keys(dados.abas)
+      .filter((k) => dados.abas[k].existem > dados.abas[k].couberam);
+    if (cortadas.length) {
+      const total = cortadas.reduce((s, k) => s + dados.abas[k].existem, 0);
+      const mostra = cortadas.reduce((s, k) => s + dados.abas[k].couberam, 0);
+      html += caixa('neutro', t('msg.cortou').replace('{{n}}', mostra).replace('{{total}}', total));
+    }
+  }
+
+  if (!dados.emails.length) {
+    return html + '<div class="cartao" style="text-align:center;padding:34px 20px"><div class="cartao-titulo">' + esc(t('msg.vazio')) + '</div>' +
+      '<div class="cartao-sub">' + esc(t('msg.vazio_emails')) + '</div></div>';
+  }
+
+  for (const m of dados.emails) {
+    const tom = m.situacao === 'enviado' ? 'wa' : 'off';
+    html += '<div class="ce" style="cursor:default">' +
+      '<div class="quem">' +
+        '<div class="nome">' + esc(m.para) + '</div>' +
+        '<div class="sub">' + esc(m.finalidade) +
+          (m.conta ? (' · ' + esc(m.conta)) : '') +
+          // ★★★★ O MOTIVO VAI CRU, sem traducao: a traducao existe para o
+          //   CLIENTE, que precisa saber o que fazer. Aqui quem le e quem
+          //   conserta, e `not_enough_credits` diz mais do que uma frase
+          //   generica nossa.
+          (m.provedor_code
+            ? (' · <span class="cru">' + esc(m.provedor_code) +
+               (m.provedor_mensagem ? (': ' + esc(m.provedor_mensagem)) : '') + '</span>')
+            : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="meio"><span class="selo-ca ' + tom + '">' +
+        esc(t('msg.es.' + m.situacao) || m.situacao) + '</span>' +
+        (m.http_status ? ('<span class="cru">' + m.http_status + '</span>') : '') +
+      '</div>' +
+      '<div class="dir linha-tempo">' + esc(quando(m.criado_em)) + '</div>' +
+    '</div>';
+  }
+  return html;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMPURRAR A FILA
+// ═══════════════════════════════════════════════════════════════════════════
+async function empurrarFila() {
+  const b = el('btnEmpurrar');
+  const antes = b.textContent;
+  b.disabled = true;
+  b.textContent = t('msg.empurrando');
+  try {
+    const r = await chamar('/plataforma/envios/despachar', { method: 'POST', body: '{}' });
+    const c = r.conta || {};
+    aviso = t('msg.empurrou').replace('{{n}}', c.olhados || 0).replace('{{e}}', c.enviados || 0);
+    await carregar();
+    return;
+  } catch (e) {
+    el('area').insertAdjacentHTML('afterbegin', caixa('erro', e.message));
+  }
+  b.disabled = false;
+  b.textContent = antes;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA DO CENARIO
+// ═══════════════════════════════════════════════════════════════════════════
+function abrirCenario(slug) {
+  const d = dados.disparos.find((x) => String(x.slug) === String(slug));
+  if (!d) return;
+
+  el('cenTitulo').textContent = d.nome || d.slug;
+  el('cenSub').textContent = t('msg.evento') + ': ' + (d.evento || '—');
+  el('cenAviso').innerHTML = '';
+
+  const mandaEmail = d.canal === 'email' || d.canal === 'ambos';
+  el('cenCorpo').innerHTML =
+    '<div class="campo"><label for="campoCanal">' + esc(t('msg.canal')) + '</label>' +
+      '<select id="campoCanal">' +
+        ['whatsapp', 'email', 'ambos'].map(function (c) {
+          return '<option value="' + c + '"' + (d.canal === c ? ' selected' : '') + '>' +
+                 esc(t('msg.canal_' + c)) + '</option>';
+        }).join('') +
+      '</select></div>' +
+    '<div class="campo"><label for="campoTexto">' + esc(t('msg.texto')) + '</label>' +
+      '<textarea id="campoTexto" class="campo-texto">' + esc(d.texto || '') + '</textarea>' +
+      '<div class="ajuda">' + esc(t('msg.texto_dica')) + '</div></div>' +
+    '<div class="campo"><label for="campoAssunto">' + esc(t('msg.assunto')) + '</label>' +
+      '<input type="text" id="campoAssunto" value="' + esc(d.assunto || '') + '">' +
+      '<div class="ajuda">' + esc(t('msg.assunto_dica')) + '</div></div>' +
+    '<div class="campo"><label class="marcar" style="margin:0">' +
+      '<input type="checkbox" id="campoAtivo"' + (d.ativo ? ' checked' : '') + '>' +
+      '<span>' + esc(t('msg.ligado')) + '</span></label></div>' +
+    '<div id="cenAssuntoAviso"></div>';
+
+  // ★★★★ O AVISO DO ASSUNTO APARECE AO VIVO, quando a pessoa escolhe e-mail e
+  //   o campo esta vazio: dizer isso depois de salvar seria mandar ela voltar.
+  const conferirAssunto = function () {
+    const canal = el('campoCanal').value;
+    const precisa = (canal === 'email' || canal === 'ambos');
+    const vazio = !String(el('campoAssunto').value || '').trim();
+    el('cenAssuntoAviso').innerHTML = (precisa && vazio) ? caixa('neutro', t('msg.assunto_falta')) : '';
+  };
+  el('campoCanal').addEventListener('change', conferirAssunto);
+  el('campoAssunto').addEventListener('input', conferirAssunto);
+  conferirAssunto();
+
+  el('gavetaCenario').classList.add('aberta');
+
+  el('btnSalvar').onclick = async function () {
+    const b = el('btnSalvar');
+    const antes = b.textContent;
+    b.disabled = true;
+    b.textContent = t('msg.salvando');
+    el('cenAviso').innerHTML = '';
+    try {
+      await chamar('/plataforma/disparos/' + encodeURIComponent(d.slug), {
+        method: 'PATCH',
+        body: JSON.stringify({
+          canal: el('campoCanal').value,
+          texto: el('campoTexto').value,
+          assunto: el('campoAssunto').value,
+          ativo: el('campoAtivo').checked,
+        }),
+      });
+      el('gavetaCenario').classList.remove('aberta');
+      await carregar();
+      return;
+    } catch (e) {
+      el('cenAviso').innerHTML = caixa('erro', e.message);
+    }
+    b.disabled = false;
+    b.textContent = antes;
+  };
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('msg.titulo');
+el('btnSalvar').textContent = t('msg.salvar');
+el('btnFechar').textContent = t('msg.fechar');
+el('btnFechar').addEventListener('click', function () {
+  el('gavetaCenario').classList.remove('aberta');
+});
+el('gavetaCenario').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaCenario')) el('gavetaCenario').classList.remove('aberta');
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') el('gavetaCenario').classList.remove('aberta');
+});
+
+carregar();
+</script>
+</body>
+</html>
