@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="pln.titulo">Planos · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.pl-cartao{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:15px 17px; margin-bottom:9px; cursor:pointer; transition: var(--transicao);
+}
+.pl-cartao:hover{ border-color: var(--borda-forte); }
+.pl-cartao.fria{ opacity:.6; }
+.pl-topo{ display:flex; gap:11px; align-items:baseline; flex-wrap:wrap; }
+.pl-nome{ font-size:15px; font-weight:700; }
+.pl-slug{
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
+  color: var(--texto-3); background: var(--fundo-2, rgba(127,127,127,.08));
+  padding:2px 6px; border-radius:5px;
+}
+.pl-selo{
+  display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:700;
+  padding:3px 8px; border-radius:100px; white-space:nowrap;
+}
+.pl-selo.pad{ background: var(--violeta-leve); color: var(--violeta-escuro); }
+.pl-selo.off{ background: var(--fundo-2, rgba(127,127,127,.12)); color: var(--texto-3); }
+.pl-selo.contas{ background: var(--fundo-2, rgba(127,127,127,.1)); color: var(--texto-2); }
+
+/* ★★★ O preco grande e o resto pequeno: numa lista de planos, o que a pessoa
+   procura com o olho e quanto custa. */
+.pl-preco{ margin-top:9px; display:flex; align-items:baseline; gap:7px; flex-wrap:wrap; }
+.pl-preco b{ font-size:21px; font-weight:750; font-variant-numeric: tabular-nums; }
+.pl-preco span{ font-size:12px; color: var(--texto-3); }
+.pl-numeros{
+  margin-top:9px; display:flex; gap:18px; flex-wrap:wrap;
+  font-size:12px; color: var(--texto-2);
+}
+.pl-numeros b{ font-variant-numeric: tabular-nums; font-weight:650; color: var(--texto); }
+
+.pl-chave{
+  display:flex; gap:11px; align-items:flex-start; padding:11px 13px; margin-top:9px;
+  background: var(--fundo-2, rgba(127,127,127,.06));
+  border:1px solid var(--borda); border-radius:10px; cursor:pointer;
+}
+.pl-chave input{ margin-top:2px; flex:0 0 auto; width:17px; height:17px; accent-color: var(--violeta); }
+.pl-chave .tit{ font-size:13px; font-weight:650; }
+.pl-chave .exp{ font-size:11.5px; color: var(--texto-3); margin-top:2px; line-height:1.45; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir">
+      <button class="btn btn-principal" id="btnNovo"></button>
+    </div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:104px;margin-bottom:9px"></div>
+    <div class="esqueleto" style="height:104px"></div>
+  </main>
+</div>
+
+<div class="gaveta" id="gaveta">
+  <div class="gaveta-folha">
+    <h2 id="gvTitulo"></h2>
+    <div class="sub" id="gvSub"></div>
+    <div id="gvAviso"></div>
+    <div id="gvCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-principal" id="btnSalvar"></button>
+      <button class="btn btn-secundario" id="btnFechar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+Sessao.exigir();
+Menu.montar('planos');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  info: '<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path>',
+};
+function caixa(tom, texto) {
+  return '<div class="aviso aviso-' + tom + '">' +
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
+    (tom === 'erro' ? ICO.alerta : ICO.info) + '</svg><span>' + esc(texto) + '</span></div>';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DINHEIRO
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ A TELA FALA REAIS, A API FALA CENTAVOS, e a conversao acontece em
+//   DOIS lugares e nao em dez: `emReaisCampo` para mostrar e `paraCentavos`
+//   para mandar. Digitar "1500" num campo que a API le como centavos custaria
+//   quinze reais de mensalidade, e o erro seria descoberto na primeira
+//   cobranca do mes seguinte.
+//
+// ★★★★ `paraCentavos` ACEITA AS DUAS ESCRITAS, porque ele digita como fala:
+//   "11900,00" e "11900.00" chegam iguais. Milhar com ponto E virgula decimal
+//   ("11.900,00") tambem, que e a forma que o teclado brasileiro produz.
+function paraCentavos(texto) {
+  let s = String(texto == null ? '' : texto).trim();
+  if (!s) return 0;
+  s = s.replace(/[^\d.,-]/g, '');
+  const temVirgula = s.indexOf(',') >= 0;
+  const temPonto = s.indexOf('.') >= 0;
+  if (temVirgula && temPonto) s = s.replace(/\./g, '').replace(',', '.');
+  else if (temVirgula) s = s.replace(',', '.');
+  const n = Number(s);
+  if (!isFinite(n)) return NaN;
+  return Math.round(n * 100);
+}
+function emReaisCampo(centavos) {
+  const n = Number(centavos || 0) / 100;
+  return n.toFixed(2).replace('.', ',');
+}
+
+let planos = [];
+let aviso = null;
+let abertoSlug = null;   // null = criando
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A LISTA
+// ═══════════════════════════════════════════════════════════════════════════
+function desenhar() {
+  let html = '';
+  if (aviso) html += caixa(aviso.tom, aviso.texto);
+
+  html += '<p style="font-size:13px;color:var(--texto-3);line-height:1.6;margin:0 0 15px">'
+       + esc(t('pln.explica')) + '</p>';
+
+  if (!planos.length) {
+    html += '<div class="vazio">' + esc(t('pln.nenhum')) + '</div>';
+    el('area').innerHTML = html;
+    return;
+  }
+
+  for (const p of planos) {
+    const porCiclo = String(p.ciclo) === 'anual' ? t('pln.por_ano') : t('pln.por_mes');
+    const selos = [];
+    if (p.padrao) selos.push('<span class="pl-selo pad">' + esc(t('pln.selo_padrao')) + '</span>');
+    if (!p.ativo) selos.push('<span class="pl-selo off">' + esc(t('pln.selo_desligado')) + '</span>');
+    selos.push('<span class="pl-selo contas">'
+      + esc(t(p.contas === 1 ? 'pln.uma_conta' : 'pln.n_contas').replace('{{n}}', String(p.contas)))
+      + '</span>');
+
+    html += '<div class="pl-cartao' + (p.ativo ? '' : ' fria') + '" data-slug="' + esc(p.slug) + '">'
+      + '<div class="pl-topo">'
+        + '<span class="pl-nome">' + esc(p.nome) + '</span>'
+        + '<span class="pl-slug">' + esc(p.slug) + '</span>'
+        + selos.join('')
+      + '</div>'
+      + '<div class="pl-preco"><b>' + esc(emReais(p.preco_centavos)) + '</b>'
+        + '<span>' + esc(porCiclo) + '</span></div>'
+      + '<div class="pl-numeros">'
+        + '<span>' + esc(t('pln.r_setup')) + ' <b>' + esc(emReais(p.setup_centavos)) + '</b></span>'
+        + '<span>' + esc(t('pln.r_inclusos')) + ' <b>' + p.usuarios_inclusos + '</b></span>'
+        + '<span>' + esc(t('pln.r_extra')) + ' <b>' + esc(emReais(p.usuario_extra_centavos)) + '</b></span>'
+        + '<span>' + esc(t('pln.r_cortesia')) + ' <b>' + p.dias_cortesia + '</b></span>'
+      + '</div>'
+      + '</div>';
+  }
+
+  el('area').innerHTML = html;
+  const cartoes = el('area').querySelectorAll('.pl-cartao');
+  for (const c of cartoes) {
+    c.addEventListener('click', function () { abrir(this.getAttribute('data-slug')); });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ OS `id` SAO ESCRITOS POR EXTENSO, e isso nao e estilo: a suite
+//   `qa_a_tela_acha_o_que_procura` confere que todo `el('x')` tem um
+//   `id="x"` no arquivo, e essa guarda e o que pega um nome de campo escrito
+//   errado antes de a tela ir ao ar com um botao que nao faz nada. (E nao se
+//   escreve o exemplo errado nem em comentario: a conferencia le o arquivo
+//   inteiro, comentario incluido, e foi exatamente assim que ela me pegou.) A primeira versao desta tela
+//   montava o id por variavel num ajudante, e a guarda ficou cega: ela
+//   acusou, e estava certa. O ajudante continua, recebendo o HTML do campo
+//   ja com o id dentro.
+function campo(dentro, rotulo, idPara, dica) {
+  return '<div class="campo"><label for="' + idPara + '">' + esc(rotulo) + '</label>'
+    + dentro
+    + (dica ? '<div class="ajuda">' + esc(dica) + '</div>' : '')
+    + '</div>';
+}
+
+function abrir(slug) {
+  abertoSlug = slug;
+  const p = slug ? planos.find((x) => x.slug === slug) : null;
+  const criando = !p;
+
+  el('gvTitulo').textContent = criando ? t('pln.novo_titulo') : p.nome;
+  el('gvSub').textContent = criando ? t('pln.novo_sub') : (p.slug + ' · ' + t('pln.sub_editar'));
+  el('gvAviso').innerHTML = '';
+
+  let html = '';
+
+  // ★★★★★ O AVISO DAS CONTAS DENTRO DO PLANO VEM ANTES DOS CAMPOS, e ele e
+  //   informativo (ambar), nunca erro: nada falhou. Mexer no preco de um
+  //   plano com 428 contas e uma decisao de negocio, e quem decide tem de ler
+  //   o numero e saber o que o novo valor alcanca.
+  if (!criando && p.contas > 0) {
+    html += caixa('atencao', t('pln.aviso_contas')
+      .replace('{{n}}', String(p.contas))
+      .replace('{{plural}}', p.contas === 1 ? t('pln.conta_uma') : t('pln.conta_varias')));
+  }
+
+  if (criando) {
+    html += campo('<input id="cpSlug" type="text" value="" autocomplete="off">',
+                  t('pln.f_slug'), 'cpSlug', t('pln.f_slug_dica'));
+  }
+  html += campo('<input id="cpNome" type="text" value="' + esc(criando ? '' : p.nome)
+                + '" autocomplete="off">', t('pln.f_nome'), 'cpNome');
+
+  html += '<div class="campo"><label for="cpCiclo">' + esc(t('pln.f_ciclo')) + '</label>'
+    + '<select id="cpCiclo">'
+    + '<option value="mensal"' + (!criando && p.ciclo === 'mensal' ? ' selected' : '') + '>'
+      + esc(t('pln.ciclo_mensal')) + '</option>'
+    + '<option value="anual"' + (!criando && p.ciclo === 'anual' ? ' selected' : '') + '>'
+      + esc(t('pln.ciclo_anual')) + '</option>'
+    + '</select>'
+    + '<div class="ajuda">' + esc(t('pln.f_ciclo_dica')) + '</div></div>';
+
+  const vPreco = criando ? '' : emReaisCampo(p.preco_centavos);
+  const vSetup = criando ? '' : emReaisCampo(p.setup_centavos);
+  const vIncl = criando ? '' : String(p.usuarios_inclusos);
+  const vExtra = criando ? '' : emReaisCampo(p.usuario_extra_centavos);
+  const vCort = criando ? '' : String(p.dias_cortesia);
+  const vOrdem = criando ? '' : String(p.ordem);
+  html += '<div class="par">'
+    + '<div>' + campo('<input id="cpPreco" type="text" value="' + esc(vPreco) + '" autocomplete="off">',
+                      t('pln.f_preco'), 'cpPreco', t('pln.f_preco_dica')) + '</div>'
+    + '<div>' + campo('<input id="cpSetup" type="text" value="' + esc(vSetup) + '" autocomplete="off">',
+                      t('pln.f_setup'), 'cpSetup', t('pln.f_setup_dica')) + '</div>'
+    + '<div>' + campo('<input id="cpInclusos" type="number" min="0" max="10000" value="' + esc(vIncl) + '">',
+                      t('pln.f_inclusos'), 'cpInclusos', t('pln.f_inclusos_dica')) + '</div>'
+    + '<div>' + campo('<input id="cpExtra" type="text" value="' + esc(vExtra) + '" autocomplete="off">',
+                      t('pln.f_extra'), 'cpExtra', t('pln.f_extra_dica')) + '</div>'
+    + '<div>' + campo('<input id="cpCortesia" type="number" min="0" max="365" value="' + esc(vCort) + '">',
+                      t('pln.f_cortesia'), 'cpCortesia', t('pln.f_cortesia_dica')) + '</div>'
+    + '<div>' + campo('<input id="cpOrdem" type="number" min="0" max="9999" value="' + esc(vOrdem) + '">',
+                      t('pln.f_ordem'), 'cpOrdem', t('pln.f_ordem_dica')) + '</div>'
+    + '</div>';
+
+  // ★★★ As duas chaves so aparecem em plano que existe: plano novo nasce
+  //   desligado e nao padrao, de proposito, e oferecer as caixinhas na
+  //   criacao faria parecer que da para ligar antes de conferir os numeros.
+  if (!criando) {
+    html += '<label class="pl-chave" for="cpAtivo">'
+      + '<input type="checkbox" id="cpAtivo"' + (p.ativo ? ' checked' : '') + '>'
+      + '<span><span class="tit">' + esc(t('pln.f_ativo')) + '</span>'
+      + '<span class="exp">' + esc(t('pln.f_ativo_exp')) + '</span></span></label>';
+    html += '<label class="pl-chave" for="cpPadrao">'
+      + '<input type="checkbox" id="cpPadrao"' + (p.padrao ? ' checked' : '')
+      + (p.padrao ? ' disabled' : '') + '>'
+      + '<span><span class="tit">' + esc(t('pln.f_padrao')) + '</span>'
+      + '<span class="exp">' + esc(p.padrao ? t('pln.f_padrao_ja') : t('pln.f_padrao_exp'))
+      + '</span></span></label>';
+  }
+
+  el('gvCorpo').innerHTML = html;
+  el('btnSalvar').textContent = criando ? t('pln.criar') : t('pln.salvar');
+  el('gaveta').classList.add('aberta');
+  const foco = el(criando ? 'cpSlug' : 'cpNome');
+  if (foco) foco.focus();
+}
+
+function fechar() {
+  el('gaveta').classList.remove('aberta');
+  abertoSlug = null;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SALVAR
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★ A CONFERENCIA DO DINHEIRO ACONTECE ANTES DE MANDAR, e a mensagem diz
+//   qual campo esta errado: "Confira os valores informados" do servidor e a
+//   ultima rede, nao a primeira. Campo de dinheiro vazio nao e zero: e campo
+//   que a pessoa esqueceu, e cobrar zero por engano e pior que recusar.
+function numeroDoCampo(id, rotulo, obrigatorio) {
+  const bruto = (el(id) ? el(id).value : '').trim();
+  if (!bruto) {
+    if (obrigatorio) throw new Error(t('pln.falta_campo').replace('{{campo}}', rotulo));
+    return 0;
+  }
+  const c = paraCentavos(bruto);
+  if (!isFinite(c) || c < 0) throw new Error(t('pln.valor_ruim').replace('{{campo}}', rotulo));
+  return c;
+}
+function inteiroDoCampo(id, rotulo, teto) {
+  const bruto = (el(id) ? el(id).value : '').trim();
+  if (!bruto) throw new Error(t('pln.falta_campo').replace('{{campo}}', rotulo));
+  const v = Math.round(Number(bruto));
+  if (!isFinite(v) || v < 0 || (teto != null && v > teto)) {
+    throw new Error(t('pln.valor_ruim').replace('{{campo}}', rotulo));
+  }
+  return v;
+}
+
+el('btnSalvar').onclick = async function () {
+  const b = this;
+  const antes = b.textContent;
+  el('gvAviso').innerHTML = '';
+  let corpo;
+  try {
+    corpo = {
+      nome: (el('cpNome').value || '').trim(),
+      ciclo: el('cpCiclo').value,
+      preco_centavos: numeroDoCampo('cpPreco', t('pln.f_preco'), true),
+      setup_centavos: numeroDoCampo('cpSetup', t('pln.f_setup'), false),
+      usuario_extra_centavos: numeroDoCampo('cpExtra', t('pln.f_extra'), false),
+      usuarios_inclusos: inteiroDoCampo('cpInclusos', t('pln.f_inclusos'), 10000),
+      dias_cortesia: inteiroDoCampo('cpCortesia', t('pln.f_cortesia'), 365),
+      ordem: inteiroDoCampo('cpOrdem', t('pln.f_ordem'), 9999),
+    };
+    if (!corpo.nome) throw new Error(t('pln.falta_campo').replace('{{campo}}', t('pln.f_nome')));
+    if (abertoSlug) {
+      corpo.ativo = !!(el('cpAtivo') && el('cpAtivo').checked);
+      if (el('cpPadrao') && !el('cpPadrao').disabled && el('cpPadrao').checked) corpo.padrao = true;
+    } else {
+      corpo.slug = (el('cpSlug').value || '').trim();
+      delete corpo.ordem;
+    }
+  } catch (e) {
+    el('gvAviso').innerHTML = caixa('erro', e.message);
+    return;
+  }
+
+  b.disabled = true;
+  b.textContent = t('pln.salvando');
+  try {
+    if (abertoSlug) {
+      await chamar('/plataforma/planos/' + encodeURIComponent(abertoSlug),
+        { method: 'PATCH', corpo });
+      aviso = { tom: 'ok', texto: t('pln.salvo') };
+    } else {
+      await chamar('/plataforma/planos', { method: 'POST', corpo });
+      aviso = { tom: 'ok', texto: t('pln.criado') };
+    }
+    fechar();
+    await carregar();
+  } catch (e) {
+    el('gvAviso').innerHTML = caixa('erro', e.message);
+  }
+  b.disabled = false;
+  b.textContent = antes;
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+async function carregar() {
+  try {
+    const d = await chamar('/plataforma/planos');
+    planos = (d && d.planos) || [];
+    desenhar();
+    aviso = null;
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message);
+  }
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('pln.titulo');
+el('btnNovo').textContent = t('pln.novo');
+el('btnFechar').textContent = t('pln.fechar');
+el('btnNovo').addEventListener('click', function () { abrir(null); });
+el('btnFechar').addEventListener('click', fechar);
+el('gaveta').addEventListener('click', function (ev) {
+  if (ev.target === el('gaveta')) fechar();
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') fechar();
+});
+
+carregar();
+</script>
+</body>
+</html>

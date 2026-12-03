@@ -45,7 +45,7 @@ const MENU = [
   // ★★★ a tela do dono da plataforma: quem usa o Scale, em que situacao, e
   //   o que da para mexer. Saiu do relogio na leva 16.
   { id:'contas',        papeis:['super_adm'] },
-  { id:'planos',        papeis:['super_adm'], pronto: false },
+  { id:'planos',        papeis:['super_adm'], pronto: true },
   { id:'tickets',       papeis:['super_adm'], pronto: false },
   // ★★★ a tela das mensagens que o sistema manda sozinho, por WhatsApp e por
   //   e-mail, com a resposta do canal. Saiu do relogio na leva 19.

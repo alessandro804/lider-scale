@@ -42,8 +42,6 @@
 .busca-caixa input{ max-width:460px; }
 
 .gaveta-folha{ max-width:660px; }
-.par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
 
 .ficha{ display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:7px 0; border-bottom:1px solid var(--borda); }
 .ficha span:first-child{ color: var(--texto-3); }
@@ -260,10 +258,10 @@ async function abrir(id){
   let d;
   try { d = await chamar('/plataforma/contas/' + id); }
   catch (e) { el('contaCorpo').innerHTML = caixa('erro', e.message); return; }
-  desenharGaveta(d.conta || {}, d.equipe || [], d.lugares || null);
+  desenharGaveta(d.conta || {}, d.equipe || [], d.lugares || null, d.planos || []);
 }
 
-function desenharGaveta(c, equipe, lugares){
+function desenharGaveta(c, equipe, lugares, planos){
   const selo = seloDe(c);
   let html = '';
 
@@ -328,6 +326,27 @@ function desenharGaveta(c, equipe, lugares){
        regra dele e que o que depende de uma acao nossa tenha passo claro.
        Campo VAZIO manda `null`, que quer dizer "volta a seguir o plano": e
        diferente de nao mexer no campo, que nao manda nada. */
+    /* ★★★★★ O SELETOR DE PLANO E COMO A CONTA VAI PARA O ANUAL. Antes da
+       leva 28, `contas.plano` era escrito uma vez no cadastro e nunca mais:
+       o plano anual existiria na tabela e nenhuma conta poderia alcanca-lo.
+       ★★★★ A troca vale para a PROXIMA cobranca. Cobranca ja aberta guarda a
+       foto do plano que a produziu, e o texto da ajuda diz isso, porque quem
+       move a conta precisa saber o que acontece com o link que o cliente
+       talvez tenha na mao. */
+    '<div class="par">' +
+      '<div class="campo"><label for="campoPlano">' + t('cn.plano') + '</label>' +
+        '<select id="campoPlano">' +
+          (planos || []).map(function (p) {
+            return '<option value="' + esc(p.slug) + '"' +
+              (p.slug === c.plano ? ' selected' : '') + '>' + esc(p.nome) +
+              (p.ativo ? '' : ' · ' + t('cn.plano_desligado')) + '</option>';
+          }).join('') +
+        '</select>' +
+        '<div class="ajuda">' + t('cn.plano_dica') + '</div></div>' +
+      '<div class="campo"><label>&nbsp;</label>' +
+        '<button class="btn btn-secundario" id="btnPlano" style="width:100%">' +
+          t('cn.aplicar_plano') + '</button></div>' +
+    '</div>' +
     '<div class="par">' +
       '<div class="campo"><label for="campoLugares">' + t('cn.dar_lugares') + '</label>' +
         '<input id="campoLugares" type="number" min="1" max="10000" value="' +
@@ -381,6 +400,12 @@ function desenharGaveta(c, equipe, lugares){
   el('btnSuspender').addEventListener('click', function () {
     mexer({ ativa: c.ativa === false }, 'btnSuspender');
   });
+  el('btnPlano').addEventListener('click', function () {
+    const escolhido = String(el('campoPlano').value || '').trim();
+    if (!escolhido || escolhido === c.plano) return;
+    mexer({ plano: escolhido }, 'btnPlano');
+  });
+
   el('btnLugares').addEventListener('click', function () {
     /* ★★★ Vazio manda NULO, que quer dizer "volta a seguir o plano". Mandar
        zero seria outra coisa, e o servidor recusaria: teto de zero pessoa
