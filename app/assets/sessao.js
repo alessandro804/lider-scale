@@ -487,12 +487,24 @@ window.Documento = Documento;
 const Vencida = {
   aberto: false,
 
-  avisar(dados) {
+  // ★★★★★ O MESMO MODAL SERVE AOS DOIS MOMENTOS, e a diferenca e UM campo.
+  //   Na leva 26 ele existia so para a conta JA travada, e por isso nao
+  //   fechava. A leva 27 avisa ANTES de travar, e quem ainda nao esta travado
+  //   nao pode ser preso numa tela: ali o modal fecha, nao tranca a rolagem e
+  //   sai pelo Escape.
+  //
+  //   Nao fiz um segundo modal ao lado. O que a pessoa precisa ver e decidir
+  //   e identico nos dois casos (quanto e, por que e esse valor, e um botao
+  //   que abre a cobranca), e duas copias disso seria uma delas ficando para
+  //   tras no primeiro conserto.
+  avisar(dados, opcoes) {
     if (this.aberto) return;
     this.aberto = true;
 
     const T = (c, p) => (window.Idioma ? window.Idioma.t(c) : (p || c));
     const d = (dados && dados.conta_vencida) || {};
+    const fechavel = !!(opcoes && opcoes.fechavel);
+    this.fechavel = fechavel;
 
     const fundo = document.createElement('div');
     fundo.id = 'vcFundo';
@@ -506,10 +518,12 @@ const Vencida = {
     fundo.innerHTML =
       '<div style="background:var(--superficie,#171a22);border:1px solid var(--borda,#2a2f3a);' +
       'border-radius:16px;padding:26px;max-width:430px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.45)">' +
-        '<h2 style="margin:0 0 8px;font-size:19px;font-weight:700">' + T('vc.titulo') + '</h2>' +
-        '<p style="margin:0 0 10px;font-size:13.5px;line-height:1.6">' + T('vc.guardado') + '</p>' +
+        '<h2 style="margin:0 0 8px;font-size:19px;font-weight:700">' +
+          T(fechavel ? 'vc.titulo_antes' : 'vc.titulo') + '</h2>' +
+        '<p style="margin:0 0 10px;font-size:13.5px;line-height:1.6">' +
+          T(fechavel ? 'vc.guardado_antes' : 'vc.guardado') + '</p>' +
         '<p style="margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--tinta-3,#8b95a7)">' +
-          T('vc.sub') + '</p>' +
+          T(fechavel ? 'vc.sub_antes' : 'vc.sub') + '</p>' +
         // ★★★★★ O CAMINHO DE PAGAR NASCE AQUI (leva 26), e o botao so aparece
         //   depois de o valor chegar: botao de pagar que mostra "R$ 0,00" ou
         //   nada enquanto carrega e botao em que ninguem clica.
@@ -524,11 +538,13 @@ const Vencida = {
           : '') +
         '<div style="text-align:center;margin-top:14px">' +
           '<a href="#" id="vcSair" style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' +
-            T('vc.sair') + '</a></div>' +
+            T(fechavel ? 'vc.depois' : 'vc.sair') + '</a></div>' +
       '</div>';
 
     document.body.appendChild(fundo);
-    document.body.style.overflow = 'hidden';
+    // ★★★ Travar a rolagem de quem NAO esta travado seria mentir com o corpo
+    //   da pagina: a conta dele funciona, e a tela de tras e dele.
+    if (!fechavel) document.body.style.overflow = 'hidden';
 
     // ★★★ O valor vem depois, numa chamada so, e a rota esta liberada no
     //   portao de proposito: sem isso esta leva seria uma porta trancada por
@@ -536,18 +552,31 @@ const Vencida = {
     //   gente" continuam servindo.
     this.carregarValor();
 
+    const eu = this;
     document.getElementById('vcSair').addEventListener('click', function (ev) {
       ev.preventDefault();
+      if (fechavel) { eu.fechar(); return; }
       Sessao.limpar();
       window.location.href = '/app/login/';
     });
 
-    // ★★★ nao fecha no Escape, e pelo mesmo motivo explicado no modal do
-    //   telefone: sem esta linha, um `keydown` que a tela de tras registrou
-    //   continuaria rodando atras do modal.
+    // ★★★ O Escape nunca ATRAVESSA, e e por isto que ele e tratado mesmo
+    //   quando nao fecha nada: sem esta linha, um `keydown` que a tela de
+    //   tras registrou continuaria rodando atras do modal. Travado, ele para
+    //   aqui e morre; fechavel, ele fecha.
     fundo.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); }
+      if (ev.key !== 'Escape') return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (fechavel) eu.fechar();
     });
+  },
+
+  fechar() {
+    const fundo = document.getElementById('vcFundo');
+    if (fundo && fundo.parentNode) fundo.parentNode.removeChild(fundo);
+    document.body.style.overflow = '';
+    this.aberto = false;
   },
 
   // ───────────────────────────────────────────────────────────────────────
@@ -615,7 +644,7 @@ const Vencida = {
         // ★★★ O pedido do CPF/CNPJ pode ter aparecido no meio (leva 21) e ele
         //   devolve a rolagem ao fechar: como este modal nao fecha, a
         //   rolagem volta a ser travada aqui.
-        document.body.style.overflow = 'hidden';
+        if (!Vencida.fechavel) document.body.style.overflow = 'hidden';
         if (r && r.cobranca && r.cobranca.link_pagamento) {
           window.open(r.cobranca.link_pagamento, '_blank', 'noopener');
           b.textContent = T('vc.abrir_pagamento');
@@ -624,7 +653,7 @@ const Vencida = {
         }
         throw new Error(T('vc.sem_valor'));
       } catch (e) {
-        document.body.style.overflow = 'hidden';
+        if (!Vencida.fechavel) document.body.style.overflow = 'hidden';
         document.getElementById('vcErro').innerHTML =
           '<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);' +
           'color:#fca5a5;border-radius:9px;padding:9px 11px;font-size:12.5px;margin-top:11px">' +
@@ -652,42 +681,114 @@ const Vencida = {
 //
 // ★★★ Nenhuma tela chama isto: o `Menu.montar` chama, e toda tela do painel
 //   monta o menu.
-async function avisarSeFaltaCadastro() {
+// ★★★★★ UMA CHAMADA, DOIS AVISOS (leva 27). Quando o aviso de validade
+//   nasceu, a tentacao era uma funcao nova ao lado desta, com um
+//   `/auth/eu` proprio: duas consultas iguais em toda tela do painel, para
+//   responder perguntas que a mesma resposta ja trazia. Aqui a resposta e
+//   lida uma vez e cada aviso decide se aparece.
+async function avisarOQuePrecisa() {
   try {
     const eu = await chamar('/auth/eu');
-    const falta = (eu && eu.completar) || [];
-    if (!falta.length) return;
-    if (document.getElementById('ocFaixa')) return;
-
-    const T = (c) => (window.Idioma ? window.Idioma.t(c) : c);
-    const faixa = document.createElement('div');
-    faixa.id = 'ocFaixa';
-    faixa.style.cssText =
-      'background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);' +
-      'color:#fbbf24;border-radius:10px;padding:11px 14px;font-size:13px;' +
-      'line-height:1.5;margin:0 24px 2px;display:flex;gap:10px;align-items:center;' +
-      'flex-wrap:wrap';
-    faixa.innerHTML =
-      '<span style="flex:1 1 280px">' + T('oc.faixa') + '</span>' +
-      '<a href="/app/completar/" style="font-weight:650;color:inherit;white-space:nowrap">' +
-      T('oc.faixa_acao') + '</a>';
-
-    // ★★★★★ A FAIXA VAI ANTES DA AREA, E NAO DENTRO DELA. Pus dentro primeiro
-    //   e ela desapareceu: toda tela do painel desenha com
-    //   `el('area').innerHTML = html` quando os dados chegam, e isso apaga
-    //   tudo que alguem tenha posto ali antes. Como irma da area, nenhum
-    //   redesenho a alcanca.
-    const area = document.querySelector('main.area') || document.getElementById('area');
-    if (area && area.parentNode) area.parentNode.insertBefore(faixa, area);
-    else if (area) area.insertAdjacentElement('afterbegin', faixa);
+    faixaDoCadastro(eu);
+    faixaDaValidade(eu);
   } catch (e) {
     // ★★★ aviso que nao apareceu nao pode derrubar a tela: ele e consequencia
     //   de uma consulta a mais, nao condicao de nada.
-    console.warn('[cadastro] nao deu para conferir o cadastro: ' + (e && e.message));
+    console.warn('[avisos] nao deu para conferir a conta: ' + (e && e.message));
   }
 }
 
-window.avisarSeFaltaCadastro = avisarSeFaltaCadastro;
+// ★★★★ O DESENHO DA FAIXA E UM SO, e os dois avisos passam por aqui. Cor,
+//   borda, espacamento e o lugar na pagina sao decisao de uma faixa de aviso,
+//   nao de um aviso especifico, e manter duas copias disso seria garantir que
+//   um dia as duas fiquem diferentes sem ninguem ter decidido isso.
+//
+// ★★★★★ A FAIXA VAI ANTES DA AREA, E NAO DENTRO DELA. Pus dentro primeiro e
+//   ela desapareceu: toda tela do painel desenha com
+//   `el('area').innerHTML = html` quando os dados chegam, e isso apaga tudo
+//   que alguem tenha posto ali antes. Como irma da area, nenhum redesenho a
+//   alcanca.
+function faixaAmbar(id, texto, rotulo, href, aoClicar) {
+  if (document.getElementById(id)) return null;
+
+  const faixa = document.createElement('div');
+  faixa.id = id;
+  faixa.style.cssText =
+    'background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);' +
+    'color:#fbbf24;border-radius:10px;padding:11px 14px;font-size:13px;' +
+    'line-height:1.5;margin:0 24px 2px;display:flex;gap:10px;align-items:center;' +
+    'flex-wrap:wrap';
+  faixa.innerHTML =
+    '<span style="flex:1 1 280px">' + texto + '</span>' +
+    '<a href="' + (href || '#') + '" style="font-weight:650;color:inherit;' +
+    'white-space:nowrap">' + rotulo + '</a>';
+
+  if (aoClicar) {
+    faixa.querySelector('a').addEventListener('click', function (ev) {
+      ev.preventDefault();
+      aoClicar();
+    });
+  }
+
+  const area = document.querySelector('main.area') || document.getElementById('area');
+  if (area && area.parentNode) area.parentNode.insertBefore(faixa, area);
+  else if (area) area.insertAdjacentElement('afterbegin', faixa);
+  return faixa;
+}
+
+function faixaDoCadastro(eu) {
+  const falta = (eu && eu.completar) || [];
+  if (!falta.length) return;
+  const T = (c) => (window.Idioma ? window.Idioma.t(c) : c);
+  faixaAmbar('ocFaixa', T('oc.faixa'), T('oc.faixa_acao'), '/app/completar/', null);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A VALIDADE ESTA ACABANDO
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ O AVISO POR WHATSAPP SOZINHO NAO FECHA A LEVA 27. Ele diz "e so
+//   renovar pelo sistema", e so vale enquanto isso for verdade: antes desta
+//   faixa, quem quisesse pagar ANTES de travar nao tinha onde clicar, porque
+//   o modal de pagar so aparecia depois do bloqueio. Mandar aviso para uma
+//   porta que ainda nao abriu e pior que nao avisar.
+//
+// ★★★★ CINCO DIAS NA TELA, TRES NO WHATSAPP, de proposito. A tela nao
+//   interrompe ninguem e nao custa envio: pega quem entrou um pouco mais
+//   cedo. A mensagem chega sem ser chamada, e por isso sai mais perto.
+//
+// ★★★ SO DONO E SUPER ADM VEEM, porque a rota que mostra o valor e deles: a
+//   faixa para um vendedor seria um aviso que ele nao pode resolver, e um
+//   botao que devolveria recusa de permissao.
+const AVISA_FALTANDO_DIAS = 5;
+
+function faixaDaValidade(eu) {
+  const v = eu && eu.validade;
+  if (!v || !v.situacao || v.dias == null) return;
+  if (v.situacao !== 'assinante' && v.situacao !== 'cortesia') return;
+  if (Number(v.dias) > AVISA_FALTANDO_DIAS) return;
+
+  const papel = (eu.usuario && eu.usuario.papel) || '';
+  if (papel !== 'dono' && papel !== 'super_adm') return;
+
+  const T = (c) => (window.Idioma ? window.Idioma.t(c) : c);
+  const cortesia = v.situacao === 'cortesia';
+  const dias = Math.max(0, Number(v.dias));
+
+  // ★★★ "termina hoje" tem frase propria: "termina em 0 dias" e a maneira
+  //   mais rapida de uma tela parecer quebrada.
+  const chave = cortesia
+    ? (dias === 0 ? 'vd.cortesia_hoje' : 'vd.cortesia')
+    : (dias === 0 ? 'vd.assina_hoje' : 'vd.assina');
+
+  faixaAmbar('vdFaixa',
+    T(chave).replace('{{n}}', String(dias)),
+    T(cortesia ? 'vd.acao_cortesia' : 'vd.acao'),
+    '#',
+    function () { Vencida.avisar({}, { fechavel: true }); });
+}
+
+window.avisarOQuePrecisa = avisarOQuePrecisa;
+window.faixaAmbar = faixaAmbar;
 window.Cadastro = Cadastro;
 window.Vencida = Vencida;
 window.API = API;
