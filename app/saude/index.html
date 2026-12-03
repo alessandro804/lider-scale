@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="sd.titulo">Saude · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.sd-linha{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:12px 15px; margin-bottom:7px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+}
+.sd-linha.ruim{ border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.07); }
+.sd-linha.meio{ border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.06); }
+.sd-pino{ flex:0 0 auto; width:9px; height:9px; border-radius:50%; background: var(--texto-3); }
+.sd-pino.bom{ background:#22c55e; }
+.sd-pino.meio{ background:#f59e0b; }
+.sd-pino.ruim{ background:#ef4444; }
+.sd-texto{ flex:1 1 300px; min-width:0; }
+.sd-nome{ font-size:13.5px; font-weight:650; }
+.sd-frase{ font-size:12.5px; color: var(--texto-2); margin-top:2px; line-height:1.5; }
+.sd-num{
+  flex:0 0 auto; font-size:12px; color: var(--texto-3);
+  font-variant-numeric: tabular-nums; text-align:right;
+}
+
+.sd-caixas{ display:grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap:9px; margin-bottom:18px; }
+.sd-caixa{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:13px 15px;
+}
+.sd-caixa b{ display:block; font-size:22px; font-weight:750; font-variant-numeric: tabular-nums; }
+.sd-caixa span{ display:block; font-size:11.5px; color: var(--texto-3); margin-top:3px; }
+.sd-caixa.ruim b{ color:#ef4444; }
+.sd-caixa.meio b{ color:#f59e0b; }
+
+.sd-grupo{ font-size:12px; font-weight:700; color: var(--texto-3); text-transform:uppercase;
+  letter-spacing:.04em; margin:20px 0 8px; }
+.sd-rodape{ font-size:12px; color: var(--texto-3); margin-top:18px; line-height:1.6; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir">
+      <button class="btn btn-secundario" id="btnMedir"></button>
+    </div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:74px;margin-bottom:18px"></div>
+    <div class="esqueleto" style="height:52px;margin-bottom:7px"></div>
+    <div class="esqueleto" style="height:52px"></div>
+  </main>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+Sessao.exigir();
+Menu.montar('saude');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  info: '<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path>',
+};
+function caixa(tom, texto) {
+  return '<div class="aviso aviso-' + tom + '">' +
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
+    (tom === 'erro' ? ICO.alerta : ICO.info) + '</svg><span>' + esc(texto) + '</span></div>';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A FRASE DE CADA SINAL
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ O SERVIDOR DIZ O ESTADO E OS NUMEROS; A TELA ESCOLHE AS PALAVRAS.
+//   Mesmo desenho do `completar` da leva 20, do `pedir_documento` da 21 e do
+//   recado do teto da 24: a regra mora no servidor, para um alerta por
+//   WhatsApp poder usa-la amanha, e a traducao mora aqui, para a frase sair
+//   na lingua de quem le.
+//
+// ★★★★ CADA SINAL TEM FRASE PROPRIA PARA O ESTADO RUIM, e nao uma frase
+//   genérica com o nome do sinal dentro: "atencao em entrega:whatsapp" nao
+//   diz a ninguem o que fazer. A frase diz o que esta acontecendo e o que
+//   deixa de funcionar.
+function frasesDo(s) {
+  const t2 = (c, p) => (window.Idioma ? window.Idioma.t(c) : (p || c));
+  const n = (x) => String(x == null ? '?' : x);
+
+  if (s.chave === 'despachante') {
+    if (s.estado === 'parado') {
+      return { nome: t2('sd.desp'), frase: t2('sd.desp_parado')
+        .replace('{{min}}', n(s.idade_min)).replace('{{cada}}', n(s.cada_min)) };
+    }
+    if (s.nunca) return { nome: t2('sd.desp'), frase: t2('sd.desp_nunca') };
+    return { nome: t2('sd.desp'), frase: t2('sd.desp_ok')
+      .replace('{{min}}', n(s.idade_min)).replace('{{cada}}', n(s.cada_min)) };
+  }
+  if (s.chave === 'fila') {
+    return { nome: t2('sd.fila'),
+      frase: s.estado === 'ok' ? t2('sd.fila_ok')
+        : t2('sd.fila_cheia').replace('{{n}}', n(s.vencidas)),
+      num: n(s.vencidas) };
+  }
+  if (s.chave.indexOf('entrega:') === 0) {
+    const canal = s.canal === 'email' ? t2('sd.canal_email') : t2('sd.canal_whatsapp');
+    return {
+      nome: t2('sd.entrega').replace('{{canal}}', canal),
+      frase: s.estado === 'ok'
+        ? t2('sd.entrega_ok').replace('{{enviado}}', n(s.enviado)).replace('{{falhou}}', n(s.falhou))
+        : t2('sd.entrega_ruim').replace('{{taxa}}', n(s.taxa_falha))
+            .replace('{{falhou}}', n(s.falhou)).replace('{{tentativas}}', n(s.tentativas)),
+      num: n(s.taxa_falha) + '%',
+    };
+  }
+  if (s.chave.indexOf('chave:') === 0) {
+    const mapa = {
+      whatsapp: ['sd.k_whatsapp', 'sd.k_whatsapp_falta'],
+      email: ['sd.k_email', 'sd.k_email_falta'],
+      cobranca: ['sd.k_cobranca', 'sd.k_cobranca_falta'],
+      ia: ['sd.k_ia', 'sd.k_ia_falta'],
+    };
+    const m = mapa[s.servico] || mapa.ia;
+    return { nome: t2(m[0]), frase: s.estado === 'ok' ? t2('sd.k_ok') : t2(m[1]) };
+  }
+  if (s.chave === 'conexoes') {
+    return { nome: t2('sd.conexoes'),
+      frase: s.estado === 'ok'
+        ? (s.total === 0 ? t2('sd.conexoes_nenhuma')
+           : t2('sd.conexoes_ok').replace('{{n}}', n(s.conectadas)).replace('{{total}}', n(s.total)))
+        : t2('sd.conexoes_fora').replace('{{total}}', n(s.total)),
+      num: n(s.conectadas) + '/' + n(s.total) };
+  }
+  if (s.chave === 'webhook') {
+    return { nome: t2('sd.webhook'),
+      frase: s.estado === 'ok'
+        ? t2('sd.webhook_ok').replace('{{n}}', n(s.em_24h))
+        : t2('sd.webhook_calado').replace('{{horas}}', n(s.horas_sem_evento))
+            .replace('{{aguardando}}', n(s.cobrancas_aguardando)),
+      num: n(s.em_24h) };
+  }
+  if (s.chave === 'webhook_token') {
+    return { nome: t2('sd.wtoken'),
+      frase: s.estado === 'ok' ? t2('sd.wtoken_ok')
+        : t2('sd.wtoken_ruim').replace('{{n}}', n(s.nao_autenticados)) };
+  }
+  if (s.chave === 'banco') {
+    return { nome: t2('sd.banco'),
+      frase: s.estado === 'ok' ? t2('sd.banco_ok').replace('{{ms}}', n(s.ms))
+        : t2('sd.banco_lento').replace('{{ms}}', n(s.ms)),
+      num: n(s.ms) + ' ms' };
+  }
+  if (s.chave === 'provisionamento') {
+    return { nome: t2('sd.prov'),
+      frase: s.estado === 'ok' ? t2('sd.prov_ok')
+        : t2('sd.prov_presas').replace('{{n}}', n(s.presas)),
+      num: n(s.presas) };
+  }
+  return { nome: s.chave, frase: '' };
+}
+
+const PINO = { ok: 'bom', atencao: 'meio', parado: 'ruim' };
+const CLASSE = { ok: '', atencao: ' meio', parado: ' ruim' };
+
+function desenhar(d) {
+  const sinais = d.sinais || [];
+  const m = d.medida || {};
+  const parados = sinais.filter((s) => s.estado === 'parado');
+  const atencao = sinais.filter((s) => s.estado === 'atencao');
+
+  let html = '';
+
+  // ★★★★★ O ERRO PRIMEIRO, EM VERMELHO, E NA CAIXA DELE. A regra dele de
+  //   21/11: a pessoa bate o olho e sabe que aquilo e erro, e nao instrucao.
+  //   E aviso informativo nunca vem grudado no mesmo texto.
+  if (parados.length) {
+    html += caixa('erro', frasesDo(parados[0]).frase);
+  }
+  if (atencao.length) {
+    html += caixa('atencao', t('sd.resumo_atencao').replace('{{n}}', String(atencao.length)));
+  }
+  if (!parados.length && !atencao.length) {
+    html += caixa('ok', t('sd.resumo_bom'));
+  }
+
+  // os numeros da fila, que e o que ninguem via
+  const porCanal = {};
+  for (const l of m.fila || []) {
+    porCanal[l.canal] = porCanal[l.canal] || { enviado: 0, falhou: 0, expirado: 0, pendente: 0 };
+    porCanal[l.canal][l.estado] = Number(l.n);
+  }
+  const soma = (campo) => Object.keys(porCanal).reduce((s, k) => s + (porCanal[k][campo] || 0), 0);
+
+  html += '<div class="sd-grupo">' + esc(t('sd.g_fila')) + '</div>';
+  html += '<div class="sd-caixas">'
+    + '<div class="sd-caixa"><b>' + soma('enviado') + '</b><span>' + esc(t('sd.c_enviado')) + '</span></div>'
+    + '<div class="sd-caixa' + (soma('falhou') > 0 ? ' meio' : '') + '"><b>' + soma('falhou')
+      + '</b><span>' + esc(t('sd.c_falhou')) + '</span></div>'
+    + '<div class="sd-caixa' + (soma('expirado') > 0 ? ' meio' : '') + '"><b>' + soma('expirado')
+      + '</b><span>' + esc(t('sd.c_expirado')) + '</span></div>'
+    + '<div class="sd-caixa"><b>' + soma('pendente') + '</b><span>' + esc(t('sd.c_pendente')) + '</span></div>'
+    + '</div>';
+
+  html += '<div class="sd-grupo">' + esc(t('sd.g_sinais')) + '</div>';
+  for (const s of sinais) {
+    const f = frasesDo(s);
+    html += '<div class="sd-linha' + CLASSE[s.estado] + '">'
+      + '<span class="sd-pino ' + PINO[s.estado] + '"></span>'
+      + '<span class="sd-texto"><span class="sd-nome">' + esc(f.nome) + '</span>'
+      + '<span class="sd-frase">' + esc(f.frase) + '</span></span>'
+      + (f.num ? '<span class="sd-num">' + esc(f.num) + '</span>' : '')
+      + '</div>';
+  }
+
+  const c = m.censo || {};
+  html += '<div class="sd-grupo">' + esc(t('sd.g_censo')) + '</div>';
+  html += '<div class="sd-caixas">'
+    + '<div class="sd-caixa"><b>' + (c.contas || 0) + '</b><span>' + esc(t('sd.c_contas')) + '</span></div>'
+    + '<div class="sd-caixa"><b>' + (c.assinantes || 0) + '</b><span>' + esc(t('sd.c_assinantes')) + '</span></div>'
+    + '<div class="sd-caixa"><b>' + (c.em_cortesia || 0) + '</b><span>' + esc(t('sd.c_cortesia')) + '</span></div>'
+    + '<div class="sd-caixa"><b>' + (c.vencidas || 0) + '</b><span>' + esc(t('sd.c_vencidas')) + '</span></div>'
+    + '<div class="sd-caixa"><b>' + (c.oportunidades || 0) + '</b><span>' + esc(t('sd.c_oportunidades')) + '</span></div>'
+    + '<div class="sd-caixa"><b>' + (c.propostas || 0) + '</b><span>' + esc(t('sd.c_propostas')) + '</span></div>'
+    + '</div>';
+
+  html += '<div class="sd-rodape">' + esc(t('sd.rodape')
+    .replace('{{batidas}}', String((d.historico || []).length))
+    .replace('{{cada}}', String(d.cada_min))) + '</div>';
+
+  el('area').innerHTML = html;
+}
+
+let medindo = false;
+async function carregar() {
+  if (medindo) return;
+  medindo = true;
+  try {
+    desenhar(await chamar('/plataforma/saude'));
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message);
+  }
+  medindo = false;
+}
+
+// ★★★★ A TELA SE REFAZ SOZINHA, E PARA QUANDO NINGUEM OLHA. Tela de saude que
+//   so mede quando alguem aperta um botao mostra o passado; tela que mede sem
+//   parar com a aba escondida gasta banco a toa. O `visibilitychange` resolve
+//   os dois: mede a cada minuto enquanto a aba esta a vista.
+const CADA_MS = 60000;
+let relogio = null;
+function ligarRelogio() {
+  if (relogio) return;
+  relogio = setInterval(function () {
+    if (document.visibilityState === 'visible') carregar();
+  }, CADA_MS);
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') carregar();
+});
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('sd.titulo');
+el('btnMedir').textContent = t('sd.medir');
+el('btnMedir').addEventListener('click', carregar);
+
+carregar();
+ligarRelogio();
+</script>
+</body>
+</html>

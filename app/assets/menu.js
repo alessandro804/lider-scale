@@ -50,7 +50,7 @@ const MENU = [
   // ★★★ a tela das mensagens que o sistema manda sozinho, por WhatsApp e por
   //   e-mail, com a resposta do canal. Saiu do relogio na leva 19.
   { id:'disparos',      papeis:['super_adm'] },
-  { id:'saude',         papeis:['super_adm'], pronto: false },
+  { id:'saude',         papeis:['super_adm'], pronto: true },
   // ★★★★ A PRIMEIRA TELA DE PLATAFORMA QUE FICA PRONTA, e e esta por um
   //   motivo pratico: sem o certificado do banco la dentro, o Pix nao
   //   recebe, e ate agora o unico jeito de pôr o certificado no lugar era
