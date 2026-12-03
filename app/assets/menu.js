@@ -118,6 +118,17 @@ function gotaDaPessoa() {
 
 const Menu = {
   montar(atual) {
+    // ★★★★★ TODA TELA DO PAINEL PASSA POR AQUI, e por isso o idioma e aplicado
+    //   neste ponto, uma vez, no lugar de uma chamada repetida em quinze
+    //   arquivos. As telas do painel montam o HTML por JavaScript e chamam
+    //   `t()` enquanto escrevem, mas o pedaco ESTATICO delas (um `select` que
+    //   so tem as opcoes montadas, um `aria-label` no HTML) ficava de fora.
+    //
+    //   Foi assim que o `aria-label="Mes"` do painel passou dezessete levas
+    //   preso em portugues, com a chave `pnl.mes` ja traduzida no dicionario,
+    //   esperando alguem usar. Um leitor de tela em ingles anunciava "Mes".
+    if (window.Idioma && window.Idioma.aplicar) window.Idioma.aplicar();
+
     const papel = (Sessao.usuario().papel) || 'closer';
     // ★★★★ A VOLTA ATE /app/ E CONTADA, nao chutada. A versao anterior
     //   assumia um nivel so, e em /app/oportunidades/nova/ a logo e todos os

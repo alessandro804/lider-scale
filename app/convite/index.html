@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Convite · Lider Scale</title>
+<title data-idioma-titulo="cv.aba">Convite · Lider Scale</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="../assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,6 +46,11 @@
       <div class="esqueleto" style="height:44px;margin-bottom:10px"></div>
       <div class="esqueleto" style="height:44px"></div>
     </main>
+    <!-- ★★★★★ O SELETOR ERA O QUE FALTAVA AQUI. Esta tela ja estava nas tres
+         linguas desde a leva 12, mas a lingua vinha so do navegador e nao
+         havia como trocar: o unico controle do sistema morava na barra de
+         topo do painel, e quem abre um convite nao tem painel. -->
+    <div id="seletorIdioma" class="idiomas" style="justify-content:center;margin-top:18px"></div>
   </div>
 </div>
 
@@ -67,6 +72,9 @@ function caixa(tom, texto){
     'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
     ICO_ALERTA + '</svg><span>' + esc(texto) + '</span></div>';
 }
+
+window.Idioma.aplicar();
+window.Idioma.montarBotoes('seletorIdioma');
 
 const token = new URLSearchParams(window.location.search).get('t') || '';
 let convite = null;

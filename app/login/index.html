@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Entrar · Lider Scale</title>
+<title data-idioma-titulo="lg.titulo_aba">Entrar · Lider Scale</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="../assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -151,8 +151,19 @@
       </div>
 
       <!-- ════════ ENTRAR ════════ -->
+      <!-- ★★★★★ O SELETOR DE IDIOMA FICA AQUI, NO CARTAO. O painel tem o globo
+           na barra de topo, mas quem esta nesta tela nao tem barra nenhuma:
+           ate a leva 18 a lingua vinha so do navegador, e quem estivesse num
+           computador em portugues nao tinha como trocar. Dentro do cartao e
+           nao na vitrine, porque a vitrine desaparece no celular, que e
+           justamente onde trocar importa mais.
+
+           Ele fica FORA das tres caixas, acima delas, porque escolher a
+           lingua vem antes de ler qualquer uma. -->
+      <div id="seletorIdioma" class="idiomas" style="margin-bottom:18px"></div>
+
       <div id="caixaEntrar">
-        <div class="login-subtitle">Entre na sua conta</div>
+        <div class="login-subtitle" data-idioma="lg.entre">Entre na sua conta</div>
 
         <div class="lc-google-area" data-google-caixa="loginFormBox">
           <!-- ★★★★ O BOTAO E DESENHADO PELO PROPRIO GOOGLE aqui dentro.
@@ -161,21 +172,21 @@
                configuracao do navegador): o clique nao faz nada e nao ha
                erro no console para investigar. Mesmo caminho do Lider 10. -->
           <div class="lc-google-alvo" id="googleEntrar"></div>
-          <div class="lc-google-ou"><i></i><span>ou</span><i></i></div>
+          <div class="lc-google-ou"><i></i><span data-idioma="lg.ou">ou</span><i></i></div>
         </div>
 
         <div id="erroEntrar"></div>
 
         <div class="campo">
-          <label for="email">E-mail</label>
-          <input type="email" id="email" autocomplete="username" placeholder="seu@email.com">
+          <label for="email" data-idioma="lg.email">E-mail</label>
+          <input type="email" id="email" autocomplete="username" data-idioma-ph="lg.email_dica" placeholder="seu@email.com">
         </div>
 
         <div class="campo">
-          <label for="senha">Senha</label>
+          <label for="senha" data-idioma="lg.senha">Senha</label>
           <div class="senha-caixa">
-            <input type="password" id="senha" autocomplete="current-password" placeholder="Sua senha">
-            <button type="button" class="olho" data-alvo="senha" aria-label="Mostrar ou ocultar a senha">
+            <input type="password" id="senha" autocomplete="current-password" data-idioma-ph="lg.senha_dica" placeholder="Sua senha">
+            <button type="button" class="olho" data-alvo="senha" data-idioma-aria="lg.ver_senha" aria-label="Mostrar ou ocultar a senha">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle>
               </svg>
@@ -183,11 +194,11 @@
           </div>
         </div>
 
-        <button class="btn btn-principal btn-bloco btn-login" id="btnEntrar">Entrar</button>
+        <button class="btn btn-principal btn-bloco btn-login" id="btnEntrar" data-idioma="lg.entrar">Entrar</button>
 
-        <div class="forgot"><a href="#" id="linkEsqueci">Esqueci minha senha</a></div>
+        <div class="forgot"><a href="#" id="linkEsqueci" data-idioma="lg.esqueci">Esqueci minha senha</a></div>
         <div class="linha-rodape">
-          Ainda nao tem conta? <a href="#" id="linkCriar">Criar conta gratis</a>
+          <span data-idioma="lg.sem_conta">Ainda nao tem conta?</span> <a href="#" id="linkCriar" data-idioma="lg.criar_link">Criar conta gratis</a>
         </div>
       </div>
 
@@ -203,7 +214,7 @@
            campo continua la, preenchido e travado, enquanto ela le o codigo
            na caixa de entrada e volta para digitar aqui. -->
       <div id="caixaRecuperar" style="display:none">
-        <div class="login-subtitle" style="margin-bottom:10px">Recuperar o acesso</div>
+        <div class="login-subtitle" style="margin-bottom:10px" data-idioma="lg.rec_titulo">Recuperar o acesso</div>
 
         <!-- ★★★ a caixa do erro vem ANTES da do aviso, e cada uma na sua:
              erro em vermelho, aviso em neutro, nunca no mesmo texto. -->
@@ -211,30 +222,29 @@
         <div id="avisoRec"></div>
 
         <div class="campo">
-          <label for="recEmail">E-mail da conta</label>
-          <input type="email" id="recEmail" autocomplete="username" placeholder="seu@email.com">
+          <label for="recEmail" data-idioma="lg.rec_email">E-mail da conta</label>
+          <input type="email" id="recEmail" autocomplete="username" data-idioma-ph="lg.email_dica" placeholder="seu@email.com">
         </div>
 
         <!-- ════ passo 1: pedir ════ -->
         <div id="recPasso1">
-          <p class="rec-explica">Enviamos um codigo de 6 digitos para este e-mail.
-             Ele vale por 15 minutos.</p>
-          <button class="btn btn-principal btn-bloco btn-login" id="btnPedirCodigo">Enviar o codigo</button>
+          <p class="rec-explica" data-idioma="lg.rec_explica">Enviamos um codigo de 6 digitos para este e-mail. Ele vale por 15 minutos.</p>
+          <button class="btn btn-principal btn-bloco btn-login" id="btnPedirCodigo" data-idioma="lg.rec_pedir">Enviar o codigo</button>
         </div>
 
         <!-- ════ passo 2: digitar o codigo e a senha nova ════ -->
         <div id="recPasso2" style="display:none">
           <div class="campo">
-            <label for="recCodigo">Codigo de 6 digitos</label>
+            <label for="recCodigo" data-idioma="lg.rec_codigo">Codigo de 6 digitos</label>
             <input type="text" id="recCodigo" inputmode="numeric" autocomplete="one-time-code"
                    maxlength="7" placeholder="000000" class="campo-codigo">
           </div>
 
           <div class="campo">
-            <label for="recSenha">Nova senha</label>
+            <label for="recSenha" data-idioma="lg.rec_nova_senha">Nova senha</label>
             <div class="senha-caixa">
-              <input type="password" id="recSenha" autocomplete="new-password" placeholder="Pelo menos 6 caracteres">
-              <button type="button" class="olho" data-alvo="recSenha" aria-label="Mostrar ou ocultar a senha">
+              <input type="password" id="recSenha" autocomplete="new-password" data-idioma-ph="lg.cad_senha_dica" placeholder="Pelo menos 6 caracteres">
+              <button type="button" class="olho" data-alvo="recSenha" data-idioma-aria="lg.ver_senha" aria-label="Mostrar ou ocultar a senha">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle>
                 </svg>
@@ -242,22 +252,21 @@
             </div>
           </div>
 
-          <button class="btn btn-principal btn-bloco btn-login" id="btnTrocarSenha">Trocar a senha e entrar</button>
-          <div class="forgot"><a href="#" id="linkOutroCodigo">Nao recebi o codigo, enviar de novo</a></div>
+          <button class="btn btn-principal btn-bloco btn-login" id="btnTrocarSenha" data-idioma="lg.rec_trocar">Trocar a senha e entrar</button>
+          <div class="forgot"><a href="#" id="linkOutroCodigo" data-idioma="lg.rec_outro">Nao recebi o codigo, enviar de novo</a></div>
         </div>
 
         <div class="linha-rodape">
-          Lembrou a senha? <a href="#" id="linkVoltarDoRec">Fazer login</a>
+          <span data-idioma="lg.rec_lembrou">Lembrou a senha?</span> <a href="#" id="linkVoltarDoRec" data-idioma="lg.voltar_login">Fazer login</a>
         </div>
       </div>
 
       <!-- ════════ CRIAR CONTA ════════ -->
       <div id="caixaCriar" style="display:none">
-        <div class="login-subtitle" style="margin-bottom:10px">Crie sua conta</div>
+        <div class="login-subtitle" style="margin-bottom:10px" data-idioma="lg.crie">Crie sua conta</div>
 
         <div class="caixa-cortesia">
-          <strong>7 dias de cortesia no plano completo</strong>, sem cartao de credito.
-          Voce usa o sistema inteiro durante o teste e decide depois.
+          <strong data-idioma="lg.cortesia_forte">7 dias de cortesia no plano completo</strong><span data-idioma="lg.cortesia_resto">, sem cartao de credito. Voce usa o sistema inteiro durante o teste e decide depois.</span>
         </div>
 
         <div class="lc-google-area" data-google-caixa="cadastroFormBox">
@@ -267,41 +276,41 @@
                configuracao do navegador): o clique nao faz nada e nao ha
                erro no console para investigar. Mesmo caminho do Lider 10. -->
           <div class="lc-google-alvo" id="googleCriar"></div>
-          <div class="lc-google-ou"><i></i><span>ou</span><i></i></div>
+          <div class="lc-google-ou"><i></i><span data-idioma="lg.ou">ou</span><i></i></div>
         </div>
 
         <div id="erroCriar"></div>
 
         <div class="campo">
-          <label for="cadNome">Nome</label>
-          <input type="text" id="cadNome" autocomplete="name" placeholder="Seu nome">
+          <label for="cadNome" data-idioma="lg.cad_nome">Nome</label>
+          <input type="text" id="cadNome" autocomplete="name" data-idioma-ph="lg.cad_nome_dica" placeholder="Seu nome">
         </div>
 
         <div class="campo">
-          <label for="cadEmpresa">Empresa</label>
-          <input type="text" id="cadEmpresa" autocomplete="organization" placeholder="Nome da sua empresa">
+          <label for="cadEmpresa" data-idioma="lg.cad_empresa">Empresa</label>
+          <input type="text" id="cadEmpresa" autocomplete="organization" data-idioma-ph="lg.cad_empresa_dica" placeholder="Nome da sua empresa">
         </div>
 
         <div class="campo">
-          <label for="cadEmail">E-mail</label>
-          <input type="email" id="cadEmail" autocomplete="email" placeholder="seu@email.com">
+          <label for="cadEmail" data-idioma="lg.email">E-mail</label>
+          <input type="email" id="cadEmail" autocomplete="email" data-idioma-ph="lg.cad_email_dica" placeholder="seu@email.com">
         </div>
 
         <div class="campo">
-          <label for="cadTelefone">Celular (WhatsApp)</label>
-          <input type="tel" id="cadTelefone" autocomplete="tel" placeholder="(37) 99999-9999" inputmode="numeric">
+          <label for="cadTelefone" data-idioma="lg.cad_telefone">Celular (WhatsApp)</label>
+          <input type="tel" id="cadTelefone" autocomplete="tel" data-idioma-ph="lg.cad_telefone_dica" placeholder="(37) 99999-9999" inputmode="numeric">
         </div>
 
         <div class="campo">
-          <label for="cadDocumento">CPF ou CNPJ</label>
-          <input type="text" id="cadDocumento" placeholder="Somente numeros" inputmode="numeric">
+          <label for="cadDocumento" data-idioma="lg.cad_documento">CPF ou CNPJ</label>
+          <input type="text" id="cadDocumento" data-idioma-ph="lg.cad_documento_dica" placeholder="Somente numeros" inputmode="numeric">
         </div>
 
         <div class="campo">
-          <label for="cadSenha">Senha</label>
+          <label for="cadSenha" data-idioma="lg.senha">Senha</label>
           <div class="senha-caixa">
-            <input type="password" id="cadSenha" autocomplete="new-password" placeholder="Minimo 6 caracteres">
-            <button type="button" class="olho" data-alvo="cadSenha" aria-label="Mostrar ou ocultar a senha">
+            <input type="password" id="cadSenha" autocomplete="new-password" data-idioma-ph="lg.cad_senha_dica" placeholder="Minimo 6 caracteres">
+            <button type="button" class="olho" data-alvo="cadSenha" data-idioma-aria="lg.ver_senha" aria-label="Mostrar ou ocultar a senha">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle>
               </svg>
@@ -312,15 +321,17 @@
         <div class="termos">
           <input type="checkbox" id="cadTermos">
           <label for="cadTermos">
-            Li e concordo com os <a href="https://liderscale.com/termos" target="_blank" rel="noopener">Termos de Uso</a>
-            e a <a href="https://liderscale.com/privacidade" target="_blank" rel="noopener">Politica de Privacidade</a>.
+            <span data-idioma="lg.cad_aceito">Li e concordo com os</span>
+            <a href="https://liderscale.com/termos" target="_blank" rel="noopener" data-idioma="lg.cad_termos">Termos de Uso</a>
+            <span data-idioma="lg.cad_e">e a</span>
+            <a href="https://liderscale.com/privacidade" target="_blank" rel="noopener" data-idioma="lg.cad_privacidade">Politica de Privacidade</a>.
           </label>
         </div>
 
-        <button class="btn btn-principal btn-bloco btn-login" id="btnCriar">Criar minha conta</button>
+        <button class="btn btn-principal btn-bloco btn-login" id="btnCriar" data-idioma="lg.criar_btn">Criar minha conta</button>
 
         <div class="linha-rodape">
-          Ja tem conta? <a href="#" id="linkVoltar">Fazer login</a>
+          <span data-idioma="lg.tem_conta">Ja tem conta?</span> <a href="#" id="linkVoltar" data-idioma="lg.voltar_login">Fazer login</a>
         </div>
       </div>
 
@@ -331,8 +342,8 @@
     <div class="login-rings"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="login-art-logo"><img src="../assets/logo-128.png" alt=""></div>
     <div class="art-frase">
-      <h2>Do aperto de mao ao <em>dinheiro na conta</em>.</h2>
-      <p>Proposta, aceite, sinal e comissao no mesmo lugar, com o tempo de cada etapa registrado.</p>
+      <h2><span data-idioma="lg.vitrine_1">Do aperto de mao ao</span> <em data-idioma="lg.vitrine_2">dinheiro na conta</em>.</h2>
+      <p data-idioma="lg.vitrine_sub">Proposta, aceite, sinal e comissao no mesmo lugar, com o tempo de cada etapa registrado.</p>
     </div>
   </div>
 
@@ -340,6 +351,7 @@
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="../assets/sessao.js"></script>
+<script src="../assets/idioma.js"></script>
 <script>
 'use strict';
 
@@ -420,16 +432,16 @@ async function entrar(){
   limpar('erroEntrar');
   const email = el('email').value.trim();
   const senha = el('senha').value;
-  if (!email || !senha) return erro('erroEntrar','Preencha o e-mail e a senha.');
+  if (!email || !senha) return erro('erroEntrar', t('lg.preencha'));
 
-  ocupado(el('btnEntrar'), true, 'Entrando');
+  ocupado(el('btnEntrar'), true, t('lg.entrando'));
   try {
     const r = await chamar('/auth/entrar', { method:'POST', body: JSON.stringify({ email, senha }) });
     Sessao.guardar(r.token, r.usuario);
     window.location.href = '/app/';
   } catch (e) {
     erro('erroEntrar', e.message);
-    ocupado(el('btnEntrar'), false, 'Entrar');
+    ocupado(el('btnEntrar'), false, t('lg.entrar'));
     el('senha').value = ''; el('senha').focus();
   }
 }
@@ -449,21 +461,21 @@ async function criar(){
     aceite_termos: el('cadTermos').checked,
     origem: 'app',
   };
-  if (!corpo.nome)          return erro('erroCriar','Informe o seu nome.');
-  if (!corpo.email)         return erro('erroCriar','Informe o seu e-mail.');
-  if (!corpo.telefone)      return erro('erroCriar','Informe o celular com DDD.');
-  if (!corpo.documento)     return erro('erroCriar','Informe o CPF ou o CNPJ.');
-  if (corpo.senha.length < 6) return erro('erroCriar','A senha precisa de pelo menos 6 caracteres.');
-  if (!corpo.aceite_termos) return erro('erroCriar','Para criar a conta e preciso aceitar os termos de uso.');
+  if (!corpo.nome)          return erro('erroCriar', t('lg.falta_nome'));
+  if (!corpo.email)         return erro('erroCriar', t('lg.falta_email'));
+  if (!corpo.telefone)      return erro('erroCriar', t('lg.falta_telefone'));
+  if (!corpo.documento)     return erro('erroCriar', t('lg.falta_documento'));
+  if (corpo.senha.length < 6) return erro('erroCriar', t('lg.senha_curta'));
+  if (!corpo.aceite_termos) return erro('erroCriar', t('lg.falta_termos'));
 
-  ocupado(el('btnCriar'), true, 'Criando sua conta');
+  ocupado(el('btnCriar'), true, t('lg.criando'));
   try {
     const r = await chamar('/cadastro', { method:'POST', body: JSON.stringify(corpo) });
     Sessao.guardar(r.token, r.usuario);
     window.location.href = '/app/?bemvindo=1';
   } catch (e) {
     erro('erroCriar', e.message);
-    ocupado(el('btnCriar'), false, 'Criar minha conta');
+    ocupado(el('btnCriar'), false, t('lg.criar_btn'));
   }
 }
 el('btnCriar').addEventListener('click', criar);
@@ -555,13 +567,13 @@ let ondeAvisar = 'erroEntrar';
 async function entrarComGoogle(resposta){
   const onde = ondeAvisar;
   if (!resposta || !resposta.credential) {
-    recado(onde, 'A entrada pelo Google foi cancelada.');
+    recado(onde, t('lg.google_cancelado'));
     return;
   }
   // ★★★ `ocupado` troca o innerHTML inteiro, e este botao tem o logo do
   //   Google em SVG dentro. Sem guardar o original, um erro deixaria o botao
   //   so com texto, sem o logo, pelo resto da visita.
-  recado(onde, 'Entrando com o Google...');
+  recado(onde, t('lg.google_entrando'));
   try {
     const r = await chamar('/auth/google', {
       method: 'POST',
@@ -590,9 +602,9 @@ el('linkEsqueci').addEventListener('click', function(e){
 async function pedirCodigo(){
   limpar('erroRec'); limpar('avisoRec');
   const endereco = (el('recEmail').value || '').trim();
-  if (!endereco || endereco.indexOf('@') < 0) return erro('erroRec','Informe o seu e-mail.');
+  if (!endereco || endereco.indexOf('@') < 0) return erro('erroRec', t('lg.falta_email'));
 
-  ocupado(el('btnPedirCodigo'), true, 'Enviando');
+  ocupado(el('btnPedirCodigo'), true, t('lg.rec_enviando'));
   try {
     await chamar('/auth/esqueci', { method:'POST', body: JSON.stringify({ email: endereco }) });
 
@@ -601,7 +613,7 @@ async function pedirCodigo(){
        qualquer pessoa descobriria quem e cliente, um endereco por vez. Dizer
        "se este e-mail tiver conta" e a forma honesta de nao prometer daqui o
        que so a caixa de entrada dela pode confirmar. */
-    recado('avisoRec','Se este e-mail tiver uma conta, o codigo chega em instantes. Confira tambem a caixa de spam.');
+    recado('avisoRec', t('lg.rec_mandado'));
     el('recPasso1').style.display = 'none';
     el('recPasso2').style.display = '';
     el('recCodigo').focus();
@@ -610,7 +622,7 @@ async function pedirCodigo(){
        pelo provedor diz do endereco, e falha nossa sai generica. */
     erro('erroRec', e.message);
   } finally {
-    ocupado(el('btnPedirCodigo'), false, 'Enviar o codigo');
+    ocupado(el('btnPedirCodigo'), false, t('lg.rec_pedir'));
   }
 }
 el('btnPedirCodigo').addEventListener('click', pedirCodigo);
@@ -622,17 +634,17 @@ el('btnTrocarSenha').addEventListener('click', async function(){
   const endereco = (el('recEmail').value || '').trim();
   const codigo = (el('recCodigo').value || '').replace(/\D/g,'');
   const nova = el('recSenha').value || '';
-  if (codigo.length !== 6) return erro('erroRec','O codigo tem 6 digitos.');
-  if (nova.length < 6) return erro('erroRec','A senha precisa ter pelo menos 6 caracteres.');
+  if (codigo.length !== 6) return erro('erroRec', t('lg.rec_codigo_curto'));
+  if (nova.length < 6) return erro('erroRec', t('lg.senha_curta'));
 
-  ocupado(el('btnTrocarSenha'), true, 'Trocando');
+  ocupado(el('btnTrocarSenha'), true, t('lg.rec_trocando'));
   try {
     await chamar('/auth/redefinir', {
       method:'POST', body: JSON.stringify({ email: endereco, codigo: codigo, senha: nova }),
     });
   } catch (e) {
     erro('erroRec', e.message);
-    ocupado(el('btnTrocarSenha'), false, 'Trocar a senha e entrar');
+    ocupado(el('btnTrocarSenha'), false, t('lg.rec_trocar'));
     return;
   }
 
@@ -651,10 +663,31 @@ el('btnTrocarSenha').addEventListener('click', async function(){
   } catch (e) {
     mostrar('caixaEntrar');
     el('email').value = endereco;
-    recado('erroEntrar','A sua senha foi trocada. Entre com a senha nova.');
-    ocupado(el('btnTrocarSenha'), false, 'Trocar a senha e entrar');
+    recado('erroEntrar', t('lg.rec_trocada'));
+    ocupado(el('btnTrocarSenha'), false, t('lg.rec_trocar'));
   }
 });
+
+/* ═════ O IDIOMA, APLICADO SOBRE A TELA QUE JA ESTA DESENHADA ═════════════
+   ★★★★★ A ORDEM IMPORTA. O HTML desta tela e estatico de proposito: ela e a
+   porta do sistema, e um rotulo que so aparece depois do JavaScript e um
+   rotulo que pode nao aparecer. Entao a tela nasce em portugues, pronta e
+   utilizavel, e o idioma entra por cima, aqui, junto com os tres botoes.
+
+*/
+/* ★★★★★ NAO DECLARE `const t` AQUI. O idioma.js e script classico, nao
+   modulo: a funcao `t` dele vive no escopo GLOBAL, e `const t` neste arquivo
+   e uma REDECLARACAO. O erro nao e silencioso, e pior: `SyntaxError:
+   Identifier 't' has already been declared` mata o bloco de script INTEIRO,
+   e a tela fica desenhada e morta, com todos os botoes sem reacao.
+
+   Escrevi essa linha nesta leva e ela quebrou a porta do sistema. Quem pegou
+   foi a conferencia que abre o login nas tres linguas em jsdom: parsear o
+   bloco com `new Function()` NAO pega, porque ali ele e um escopo novo onde
+   `t` ainda nao existe. E a armadilha que o projeto ja tinha escrita, e que
+   mordeu de novo. `t` ja esta disponivel: use direto. */
+window.Idioma.aplicar();
+window.Idioma.montarBotoes('seletorIdioma');
 
 /* ★★★ a mascara do codigo: so digito, e ela nao briga com quem cola o codigo
    do e-mail com espaco no meio. */

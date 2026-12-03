@@ -210,3 +210,23 @@ a:hover{ color: var(--violeta-200); }
     transition-duration:.01ms !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   OS TRES IDIOMAS · para as telas de quem ainda NAO entrou
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★ ESTAS CLASSES NASCERAM NA PAGINA DA PROPOSTA e viveram so la ate a
+     leva 18. Vieram para a folha comum quando a terceira tela precisou do
+     mesmo controle: login, completar cadastro e convite. Tres copias do
+     mesmo botao e uma copia que vai divergir.
+
+   ★★★ O LUGAR DELAS E A FOLHA COMUM, e nao a `painel.css`: quem esta nestas
+     telas nao tem sessao, e a folha do painel traz o menu, as barras e o
+     resto de um sistema em que a pessoa ainda nao entrou. */
+.idiomas{ display:flex; gap:7px; }
+.lang{
+  padding:5px 11px; font-size:12px; font-weight:600; font-family:inherit;
+  background:transparent; color: var(--tinta-3); cursor:pointer;
+  border:1px solid var(--borda); border-radius:100px; transition:.15s;
+}
+.lang:hover{ color: var(--tinta); border-color: var(--tinta-3); }
+.lang.atual{ background: var(--violeta-leve); color: var(--violeta-escuro); border-color: var(--violeta); }

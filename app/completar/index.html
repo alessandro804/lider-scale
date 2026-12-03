@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Complete seu cadastro · Lider Scale</title>
+<title data-idioma-titulo="cp.titulo_aba">Complete seu cadastro · Lider Scale</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="../assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,47 +41,61 @@ h1{ font-size:21px; font-weight:730; letter-spacing:-.025em; margin-bottom:7px; 
     <span>Lider <i>Scale</i></span>
   </div>
 
-  <h1>Falta pouco, <span id="primeiroNome">tudo certo</span></h1>
-  <p class="sub">
-    Precisamos de mais tres informacoes para emitir suas propostas e contratos
-    no nome certo. Leva menos de um minuto.
-  </p>
+  <h1><span data-idioma="cp.falta_pouco">Falta pouco,</span> <span id="primeiroNome">tudo certo</span></h1>
+  <p class="sub" data-idioma="cp.sub">Precisamos de mais tres informacoes para emitir suas propostas e contratos no nome certo. Leva menos de um minuto.</p>
 
   <div id="aviso"></div>
 
   <form id="forma" novalidate>
     <div class="campo">
-      <label for="empresa">Nome da sua empresa</label>
+      <label for="empresa" data-idioma="cp.empresa">Nome da sua empresa</label>
       <input type="text" id="empresa" autocomplete="organization"
-             placeholder="Como aparece na nota fiscal" required>
+             data-idioma-ph="cp.empresa_dica" placeholder="Como aparece na nota fiscal" required>
     </div>
 
     <div class="dupla">
       <div class="campo">
-        <label for="documento">CPF ou CNPJ</label>
+        <label for="documento" data-idioma="cp.documento">CPF ou CNPJ</label>
         <input type="text" id="documento" inputmode="numeric"
-               placeholder="00.000.000/0000-00" required>
+               data-idioma-ph="cp.documento_dica" placeholder="00.000.000/0000-00" required>
       </div>
       <div class="campo">
-        <label for="telefone">Celular com DDD</label>
+        <label for="telefone" data-idioma="cp.telefone">Celular com DDD</label>
         <input type="tel" id="telefone" inputmode="numeric"
-               autocomplete="tel" placeholder="(31) 99999-9999" required>
+               autocomplete="tel" data-idioma-ph="cp.telefone_dica" placeholder="(31) 99999-9999" required>
       </div>
     </div>
 
-    <button type="submit" class="btn btn-principal btn-bloco" id="btnSalvar">
-      Comecar a usar
-    </button>
+    <button type="submit" class="btn btn-principal btn-bloco" id="btnSalvar" data-idioma="cp.salvar">Comecar a usar</button>
   </form>
 
   <div class="rodape">
-    Nao e voce? <a href="#" id="sair">Entrar com outra conta</a>
+    <span data-idioma="cp.nao_e_voce">Nao e voce?</span> <a href="#" id="sair" data-idioma="cp.outra_conta">Entrar com outra conta</a>
+    <div id="seletorIdioma" class="idiomas" style="justify-content:center;margin-top:16px"></div>
   </div>
 </div>
 
 <script src="../assets/sessao.js"></script>
+<script src="../assets/idioma.js"></script>
 <script>
 'use strict';
+
+/* ★★★ o idioma entra por cima do HTML estatico, como no login: a tela nasce
+   em portugues e utilizavel, e a lingua da pessoa chega junto com os tres
+   botoes. */
+/* ★★★★★ NAO DECLARE `const t` AQUI. O idioma.js e script classico, nao
+   modulo: a funcao `t` dele vive no escopo GLOBAL, e `const t` neste arquivo
+   e uma REDECLARACAO. O erro nao e silencioso, e pior: `SyntaxError:
+   Identifier 't' has already been declared` mata o bloco de script INTEIRO,
+   e a tela fica desenhada e morta, com todos os botoes sem reacao.
+
+   Escrevi essa linha nesta leva e ela quebrou a porta do sistema. Quem pegou
+   foi a conferencia que abre o login nas tres linguas em jsdom: parsear o
+   bloco com `new Function()` NAO pega, porque ali ele e um escopo novo onde
+   `t` ainda nao existe. E a armadilha que o projeto ja tinha escrita, e que
+   mordeu de novo. `t` ja esta disponivel: use direto. */
+window.Idioma.aplicar();
+window.Idioma.montarBotoes('seletorIdioma');
 if (!Sessao.exigir()) throw new Error('sem sessao');
 
 const el = (id) => document.getElementById(id);
@@ -135,14 +149,14 @@ el('forma').addEventListener('submit', async function (e) {
 
   /* ★★★ a conferencia daqui e so para a pessoa nao esperar a ida ate o
      servidor. Quem decide de verdade e o servidor, que confere o digito. */
-  if (empresa.length < 2)  return erro('Informe o nome da sua empresa.');
+  if (empresa.length < 2)  return erro(t('cp.falta_empresa'));
   if (documento.length !== 11 && documento.length !== 14)
-    return erro('O CPF tem 11 numeros e o CNPJ tem 14. Confira o que foi digitado.');
-  if (telefone.length < 10) return erro('Informe o celular com DDD, no formato (31) 99999-9999.');
+    return erro(t('cp.documento_errado'));
+  if (telefone.length < 10) return erro(t('cp.falta_telefone'));
 
   const botao = el('btnSalvar');
   botao.disabled = true;
-  botao.innerHTML = '<span class="girando"></span> Salvando';
+  botao.innerHTML = '<span class="girando"></span> ' + t('cp.salvando');
 
   try {
     await chamar('/cadastro/completar', {
@@ -152,7 +166,7 @@ el('forma').addEventListener('submit', async function (e) {
     window.location.href = '../';
   } catch (ex) {
     botao.disabled = false;
-    botao.textContent = 'Comecar a usar';
+    botao.textContent = t('cp.salvar');
     erro(ex.message);
   }
 });

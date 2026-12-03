@@ -834,6 +834,84 @@ const TEXTOS = {
     'cn.salvando': 'Salvando...',
     'cn.salvo': 'A conta {{nome}} foi atualizada.',
     'cn.fechar': 'Fechar',
+    'lg.titulo_aba': 'Entrar · Lider Scale',
+    'lg.marca_fim': 'Scale',
+    'lg.entre': 'Entre na sua conta',
+    'lg.email': 'E-mail',
+    'lg.email_dica': 'seu@email.com',
+    'lg.senha': 'Senha',
+    'lg.senha_dica': 'Sua senha',
+    'lg.ver_senha': 'Mostrar ou ocultar a senha',
+    'lg.entrar': 'Entrar',
+    'lg.entrando': 'Entrando',
+    'lg.esqueci': 'Esqueci minha senha',
+    'lg.sem_conta': 'Ainda nao tem conta?',
+    'lg.criar_link': 'Criar conta gratis',
+    'lg.ou': 'ou',
+    'lg.google_cancelado': 'A entrada pelo Google foi cancelada.',
+    'lg.google_entrando': 'Entrando com o Google',
+    'lg.preencha': 'Preencha o e-mail e a senha.',
+    'lg.vitrine_1': 'Do aperto de mao ao',
+    'lg.vitrine_2': 'dinheiro na conta',
+    'lg.vitrine_sub': 'Proposta, aceite, sinal e comissao no mesmo lugar, com o tempo de cada etapa registrado.',
+    'lg.crie': 'Crie sua conta',
+    'lg.cortesia_forte': '7 dias de cortesia no plano completo',
+    'lg.cortesia_resto': ', sem cartao de credito. Voce usa o sistema inteiro durante o teste e decide depois.',
+    'lg.cad_nome': 'Seu nome',
+    'lg.cad_nome_dica': 'Como podemos te chamar',
+    'lg.cad_empresa': 'Empresa',
+    'lg.cad_empresa_dica': 'Nome da sua empresa',
+    'lg.cad_email_dica': 'voce@suaempresa.com',
+    'lg.cad_telefone': 'Celular (WhatsApp)',
+    'lg.cad_telefone_dica': '(00) 00000-0000',
+    'lg.cad_documento': 'CPF ou CNPJ',
+    'lg.cad_documento_dica': 'Somente numeros',
+    'lg.cad_senha_dica': 'Pelo menos 6 caracteres',
+    'lg.cad_aceito': 'Eu aceito os',
+    'lg.cad_termos': 'Termos de Uso',
+    'lg.cad_e': 'e a',
+    'lg.cad_privacidade': 'Politica de Privacidade',
+    'lg.criar_btn': 'Criar minha conta',
+    'lg.criando': 'Criando sua conta',
+    'lg.tem_conta': 'Ja tem conta?',
+    'lg.voltar_login': 'Fazer login',
+    'lg.falta_nome': 'Informe o seu nome.',
+    'lg.falta_email': 'Informe o seu e-mail.',
+    'lg.falta_telefone': 'Informe o celular com DDD.',
+    'lg.falta_documento': 'Informe o CPF ou o CNPJ.',
+    'lg.senha_curta': 'A senha precisa ter pelo menos 6 caracteres.',
+    'lg.falta_termos': 'Para criar a conta e preciso aceitar os termos de uso.',
+    'lg.rec_titulo': 'Recuperar o acesso',
+    'lg.rec_email': 'E-mail da conta',
+    'lg.rec_explica': 'Enviamos um codigo de 6 digitos para este e-mail. Ele vale por 15 minutos.',
+    'lg.rec_pedir': 'Enviar o codigo',
+    'lg.rec_enviando': 'Enviando',
+    'lg.rec_mandado': 'Se este e-mail tiver uma conta, o codigo chega em instantes. Confira tambem a caixa de spam.',
+    'lg.rec_codigo': 'Codigo de 6 digitos',
+    'lg.rec_nova_senha': 'Nova senha',
+    'lg.rec_trocar': 'Trocar a senha e entrar',
+    'lg.rec_trocando': 'Trocando',
+    'lg.rec_outro': 'Nao recebi o codigo, enviar de novo',
+    'lg.rec_lembrou': 'Lembrou a senha?',
+    'lg.rec_codigo_curto': 'O codigo tem 6 digitos.',
+    'lg.rec_trocada': 'A sua senha foi trocada. Entre com a senha nova.',
+    'lg.sem_servidor': 'Nao foi possivel falar com o servidor. Confira a sua conexao e tente de novo.',
+    'cp.titulo_aba': 'Complete seu cadastro · Lider Scale',
+    'cp.falta_pouco': 'Falta pouco,',
+    'cp.sub': 'Precisamos de mais tres informacoes para emitir suas propostas e contratos no nome certo. Leva menos de um minuto.',
+    'cp.empresa': 'Nome da sua empresa',
+    'cp.empresa_dica': 'Como aparece na nota fiscal',
+    'cp.documento': 'CPF ou CNPJ',
+    'cp.documento_dica': '00.000.000/0000-00',
+    'cp.telefone': 'Celular com DDD',
+    'cp.telefone_dica': '(31) 99999-9999',
+    'cp.salvar': 'Comecar a usar',
+    'cp.salvando': 'Salvando',
+    'cp.nao_e_voce': 'Nao e voce?',
+    'cp.outra_conta': 'Entrar com outra conta',
+    'cp.falta_empresa': 'Informe o nome da sua empresa.',
+    'cp.documento_errado': 'O CPF tem 11 numeros e o CNPJ tem 14. Confira o que foi digitado.',
+    'cp.falta_telefone': 'Informe o celular com DDD, no formato (31) 99999-9999.',
   },
 
   en: {
@@ -1649,6 +1727,84 @@ const TEXTOS = {
     'cn.salvando': 'Saving...',
     'cn.salvo': 'The account {{nome}} was updated.',
     'cn.fechar': 'Close',
+    'lg.titulo_aba': 'Sign in · Lider Scale',
+    'lg.marca_fim': 'Scale',
+    'lg.entre': 'Sign in to your account',
+    'lg.email': 'Email',
+    'lg.email_dica': 'you@email.com',
+    'lg.senha': 'Password',
+    'lg.senha_dica': 'Your password',
+    'lg.ver_senha': 'Show or hide the password',
+    'lg.entrar': 'Sign in',
+    'lg.entrando': 'Signing in',
+    'lg.esqueci': 'I forgot my password',
+    'lg.sem_conta': "Don't have an account yet?",
+    'lg.criar_link': 'Create a free account',
+    'lg.ou': 'or',
+    'lg.google_cancelado': 'Signing in with Google was cancelled.',
+    'lg.google_entrando': 'Signing in with Google',
+    'lg.preencha': 'Fill in your email and password.',
+    'lg.vitrine_1': 'From the handshake to',
+    'lg.vitrine_2': 'money in the bank',
+    'lg.vitrine_sub': 'Quote, acceptance, deposit and commission in one place, with the time of every step on record.',
+    'lg.crie': 'Create your account',
+    'lg.cortesia_forte': '7 days free on the full plan',
+    'lg.cortesia_resto': ', no credit card. You use the whole system during the trial and decide afterwards.',
+    'lg.cad_nome': 'Your name',
+    'lg.cad_nome_dica': 'What should we call you',
+    'lg.cad_empresa': 'Company',
+    'lg.cad_empresa_dica': 'Your company name',
+    'lg.cad_email_dica': 'you@yourcompany.com',
+    'lg.cad_telefone': 'Mobile (WhatsApp)',
+    'lg.cad_telefone_dica': '(00) 00000-0000',
+    'lg.cad_documento': 'Tax ID',
+    'lg.cad_documento_dica': 'Digits only',
+    'lg.cad_senha_dica': 'At least 6 characters',
+    'lg.cad_aceito': 'I accept the',
+    'lg.cad_termos': 'Terms of Use',
+    'lg.cad_e': 'and the',
+    'lg.cad_privacidade': 'Privacy Policy',
+    'lg.criar_btn': 'Create my account',
+    'lg.criando': 'Creating your account',
+    'lg.tem_conta': 'Already have an account?',
+    'lg.voltar_login': 'Sign in',
+    'lg.falta_nome': 'Enter your name.',
+    'lg.falta_email': 'Enter your email.',
+    'lg.falta_telefone': 'Enter your mobile number with area code.',
+    'lg.falta_documento': 'Enter your tax ID.',
+    'lg.senha_curta': 'The password needs at least 6 characters.',
+    'lg.falta_termos': 'To create the account you need to accept the terms of use.',
+    'lg.rec_titulo': 'Recover your access',
+    'lg.rec_email': 'Account email',
+    'lg.rec_explica': 'We send a 6-digit code to this email. It is valid for 15 minutes.',
+    'lg.rec_pedir': 'Send the code',
+    'lg.rec_enviando': 'Sending',
+    'lg.rec_mandado': 'If this email has an account, the code arrives in moments. Check your spam folder too.',
+    'lg.rec_codigo': '6-digit code',
+    'lg.rec_nova_senha': 'New password',
+    'lg.rec_trocar': 'Change the password and sign in',
+    'lg.rec_trocando': 'Changing',
+    'lg.rec_outro': "I didn't get the code, send it again",
+    'lg.rec_lembrou': 'Remembered your password?',
+    'lg.rec_codigo_curto': 'The code has 6 digits.',
+    'lg.rec_trocada': 'Your password was changed. Sign in with the new one.',
+    'lg.sem_servidor': 'Could not reach the server. Check your connection and try again.',
+    'cp.titulo_aba': 'Complete your account · Lider Scale',
+    'cp.falta_pouco': 'Almost there,',
+    'cp.sub': 'We need three more details so your quotes and contracts carry the right name. It takes under a minute.',
+    'cp.empresa': 'Your company name',
+    'cp.empresa_dica': 'As it appears on your invoices',
+    'cp.documento': 'Tax ID',
+    'cp.documento_dica': '00.000.000/0000-00',
+    'cp.telefone': 'Mobile with area code',
+    'cp.telefone_dica': '(31) 99999-9999',
+    'cp.salvar': 'Start using it',
+    'cp.salvando': 'Saving',
+    'cp.nao_e_voce': 'Not you?',
+    'cp.outra_conta': 'Sign in with another account',
+    'cp.falta_empresa': 'Enter your company name.',
+    'cp.documento_errado': 'A CPF has 11 digits and a CNPJ has 14. Check what was typed.',
+    'cp.falta_telefone': 'Enter your mobile number with area code, as in (31) 99999-9999.',
   },
 
   es: {
@@ -2463,6 +2619,84 @@ const TEXTOS = {
     'cn.salvando': 'Guardando...',
     'cn.salvo': 'La cuenta {{nome}} fue actualizada.',
     'cn.fechar': 'Cerrar',
+    'lg.titulo_aba': 'Entrar · Lider Scale',
+    'lg.marca_fim': 'Scale',
+    'lg.entre': 'Entra en tu cuenta',
+    'lg.email': 'Correo',
+    'lg.email_dica': 'tu@correo.com',
+    'lg.senha': 'Contrasena',
+    'lg.senha_dica': 'Tu contrasena',
+    'lg.ver_senha': 'Mostrar u ocultar la contrasena',
+    'lg.entrar': 'Entrar',
+    'lg.entrando': 'Entrando',
+    'lg.esqueci': 'Olvide mi contrasena',
+    'lg.sem_conta': 'Todavia no tienes cuenta?',
+    'lg.criar_link': 'Crear cuenta gratis',
+    'lg.ou': 'o',
+    'lg.google_cancelado': 'La entrada con Google fue cancelada.',
+    'lg.google_entrando': 'Entrando con Google',
+    'lg.preencha': 'Completa el correo y la contrasena.',
+    'lg.vitrine_1': 'Del apreton de manos al',
+    'lg.vitrine_2': 'dinero en la cuenta',
+    'lg.vitrine_sub': 'Propuesta, aceptacion, anticipo y comision en un mismo lugar, con el tiempo de cada etapa registrado.',
+    'lg.crie': 'Crea tu cuenta',
+    'lg.cortesia_forte': '7 dias de cortesia en el plan completo',
+    'lg.cortesia_resto': ', sin tarjeta de credito. Usas el sistema entero durante la prueba y decides despues.',
+    'lg.cad_nome': 'Tu nombre',
+    'lg.cad_nome_dica': 'Como podemos llamarte',
+    'lg.cad_empresa': 'Empresa',
+    'lg.cad_empresa_dica': 'Nombre de tu empresa',
+    'lg.cad_email_dica': 'tu@tuempresa.com',
+    'lg.cad_telefone': 'Celular (WhatsApp)',
+    'lg.cad_telefone_dica': '(00) 00000-0000',
+    'lg.cad_documento': 'Identificacion fiscal',
+    'lg.cad_documento_dica': 'Solo numeros',
+    'lg.cad_senha_dica': 'Al menos 6 caracteres',
+    'lg.cad_aceito': 'Acepto los',
+    'lg.cad_termos': 'Terminos de Uso',
+    'lg.cad_e': 'y la',
+    'lg.cad_privacidade': 'Politica de Privacidad',
+    'lg.criar_btn': 'Crear mi cuenta',
+    'lg.criando': 'Creando tu cuenta',
+    'lg.tem_conta': 'Ya tienes cuenta?',
+    'lg.voltar_login': 'Entrar',
+    'lg.falta_nome': 'Indica tu nombre.',
+    'lg.falta_email': 'Indica tu correo.',
+    'lg.falta_telefone': 'Indica el celular con codigo de area.',
+    'lg.falta_documento': 'Indica tu identificacion fiscal.',
+    'lg.senha_curta': 'La contrasena necesita al menos 6 caracteres.',
+    'lg.falta_termos': 'Para crear la cuenta hay que aceptar los terminos de uso.',
+    'lg.rec_titulo': 'Recuperar el acceso',
+    'lg.rec_email': 'Correo de la cuenta',
+    'lg.rec_explica': 'Enviamos un codigo de 6 digitos a este correo. Vale por 15 minutos.',
+    'lg.rec_pedir': 'Enviar el codigo',
+    'lg.rec_enviando': 'Enviando',
+    'lg.rec_mandado': 'Si este correo tiene una cuenta, el codigo llega en instantes. Revisa tambien la carpeta de spam.',
+    'lg.rec_codigo': 'Codigo de 6 digitos',
+    'lg.rec_nova_senha': 'Nueva contrasena',
+    'lg.rec_trocar': 'Cambiar la contrasena y entrar',
+    'lg.rec_trocando': 'Cambiando',
+    'lg.rec_outro': 'No recibi el codigo, enviar de nuevo',
+    'lg.rec_lembrou': 'Recordaste la contrasena?',
+    'lg.rec_codigo_curto': 'El codigo tiene 6 digitos.',
+    'lg.rec_trocada': 'Tu contrasena fue cambiada. Entra con la nueva.',
+    'lg.sem_servidor': 'No fue posible comunicarse con el servidor. Revisa tu conexion e intenta de nuevo.',
+    'cp.titulo_aba': 'Completa tu cuenta · Lider Scale',
+    'cp.falta_pouco': 'Falta poco,',
+    'cp.sub': 'Necesitamos tres datos mas para emitir tus propuestas y contratos con el nombre correcto. Toma menos de un minuto.',
+    'cp.empresa': 'Nombre de tu empresa',
+    'cp.empresa_dica': 'Como aparece en la factura',
+    'cp.documento': 'Identificacion fiscal',
+    'cp.documento_dica': '00.000.000/0000-00',
+    'cp.telefone': 'Celular con codigo de area',
+    'cp.telefone_dica': '(31) 99999-9999',
+    'cp.salvar': 'Empezar a usar',
+    'cp.salvando': 'Guardando',
+    'cp.nao_e_voce': 'No eres tu?',
+    'cp.outra_conta': 'Entrar con otra cuenta',
+    'cp.falta_empresa': 'Indica el nombre de tu empresa.',
+    'cp.documento_errado': 'El CPF tiene 11 numeros y el CNPJ tiene 14. Revisa lo que fue escrito.',
+    'cp.falta_telefone': 'Indica el celular con codigo de area, en el formato (31) 99999-9999.',
   },
 };
 
@@ -2493,5 +2727,96 @@ function trocar(id) {
   window.location.reload();
 }
 
-window.Idioma = { t, escolhido, trocar, IDIOMAS, TEXTOS };
+// ═══════════════════════════════════════════════════════════════════════════
+// OS TRES BOTOES · para as telas de quem ainda NAO entrou
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ O MENU TEM O GLOBO; QUEM NAO ENTROU NAO TEM MENU. Ate a leva 18 isso
+//   deixava um buraco silencioso: a tela de convite JA estava traduzida e
+//   mesmo assim a pessoa nao podia trocar de idioma, porque o unico controle
+//   do sistema morava na barra de topo do painel. Quem recebia o convite em
+//   portugues por causa do navegador ficava em portugues.
+//
+// ★★★★ O DESENHO MORA AQUI, e nao em cada tela, pelo mesmo motivo que as
+//   classes foram para a folha comum: tres telas precisam dele, e tres copias
+//   do mesmo HTML divergem na primeira mudanca. O `data-lang` e lido por um
+//   so ouvinte, posto por esta funcao.
+function montarBotoes(alvo) {
+  const onde = typeof alvo === 'string' ? document.getElementById(alvo) : alvo;
+  if (!onde) return;
+  const atual = escolhido();
+  onde.className = 'idiomas';
+  onde.innerHTML = IDIOMAS.map(function (i) {
+    // ★★★ a sigla, e nao o nome: tres nomes por extenso ocupam a largura do
+    //   cartao e empurram o formulario para baixo.
+    return '<button type="button" class="lang' + (i.id === atual ? ' atual' : '') +
+           '" data-lang="' + i.id + '" title="' + i.nome + '">' + i.bandeira + '</button>';
+  }).join('');
+  onde.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-lang]');
+    if (b) trocar(b.dataset.lang);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// APLICAR SOBRE HTML QUE JA ESTA NA PAGINA
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ AS TELAS DO PAINEL MONTAM TUDO POR JAVASCRIPT, e por isso nunca
+//   precisaram disto: elas chamam `t()` enquanto escrevem o HTML. A tela de
+//   login e a de completar cadastro sao ESTATICAS de proposito, e isso nao e
+//   descuido: elas sao a porta do sistema, e um rotulo que so aparece depois
+//   do JavaScript rodar e um rotulo que pode nao aparecer.
+//
+//   Entao o idioma vem DEPOIS, por cima do HTML que ja esta na tela. Sem
+//   JavaScript a pessoa ve a tela em portugues, com os campos no lugar e o
+//   formulario utilizavel; com JavaScript ela ve na lingua dela. Reescrever
+//   essas telas como montagem por JavaScript traria a traducao e levaria essa
+//   garantia embora.
+//
+// ★★★★ TRES ATRIBUTOS, porque sao tres lugares onde o texto aparece:
+//     data-idioma="chave"        troca o conteudo do elemento
+//     data-idioma-ph="chave"     troca o `placeholder`
+//     data-idioma-aria="chave"   troca o `aria-label` e o `title`
+//
+//   O conteudo e trocado com `textContent`, nunca com `innerHTML`: o texto da
+//   traducao e dado, nao marcacao, e um apostrofo ou um sinal de maior numa
+//   frase em espanhol nao pode virar tag.
+function aplicar(raiz) {
+  const base = raiz || document;
+  base.querySelectorAll('[data-idioma]').forEach(function (e) {
+    e.textContent = t(e.getAttribute('data-idioma'));
+  });
+  base.querySelectorAll('[data-idioma-ph]').forEach(function (e) {
+    e.setAttribute('placeholder', t(e.getAttribute('data-idioma-ph')));
+  });
+  base.querySelectorAll('[data-idioma-aria]').forEach(function (e) {
+    const frase = t(e.getAttribute('data-idioma-aria'));
+    e.setAttribute('aria-label', frase);
+    if (e.hasAttribute('title')) e.setAttribute('title', frase);
+  });
+  // ★★★★★ O TITULO DA ABA TAMBEM E TEXTO QUE A PESSOA LE, e e o unico que
+  //   aparece quando a janela esta minimizada ou com dez abas abertas. Ate a
+  //   leva 18 toda tela do painel tinha o titulo preso em portugues, varias
+  //   delas dizendo apenas "Lider Scale", o que nao ajuda quem procura uma
+  //   aba entre muitas.
+  //
+  // ★★★★ A MARCA E ACRESCENTADA AQUI, e por isso as telas apontam para a
+  //   chave do TITULO que elas ja tem traduzido (`ct.titulo`, `rd.titulo`) no
+  //   lugar de uma chave nova por tela. Quinze chaves novas com "· Lider
+  //   Scale" dentro seriam quinze lugares para a marca mudar pela metade no
+  //   dia em que ela mudar.
+  //
+  //   `Lider Scale` nao se traduz: e nome. Quando a chave ja carrega a marca,
+  //   nada e acrescentado, para o titulo nao sair repetido.
+  const titulo = base.querySelector && base.querySelector('[data-idioma-titulo]');
+  if (titulo) {
+    const frase = t(titulo.getAttribute('data-idioma-titulo'));
+    document.title = frase.indexOf('Lider Scale') >= 0 ? frase : (frase + ' · Lider Scale');
+  }
+  // ★★★ e o atributo `lang` do documento, que o leitor de tela e o corretor
+  //   ortografico do navegador usam para escolher a pronuncia e o dicionario.
+  const LANG = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+  document.documentElement.setAttribute('lang', LANG[escolhido()] || 'pt-BR');
+}
+
+window.Idioma = { t, escolhido, trocar, montarBotoes, aplicar, IDIOMAS, TEXTOS };
 window.t = t;
