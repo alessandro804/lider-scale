@@ -42,7 +42,9 @@ const MENU = [
   //   quem responde por ela, pelo mesmo motivo das Conexoes logo acima.
   { id:'equipe',        papeis:['super_adm','dono'] },
   { grupo: 'plataforma', papeis:['super_adm'] },
-  { id:'contas',        papeis:['super_adm'], pronto: false },
+  // ★★★ a tela do dono da plataforma: quem usa o Scale, em que situacao, e
+  //   o que da para mexer. Saiu do relogio na leva 16.
+  { id:'contas',        papeis:['super_adm'] },
   { id:'planos',        papeis:['super_adm'], pronto: false },
   { id:'tickets',       papeis:['super_adm'], pronto: false },
   { id:'disparos',      papeis:['super_adm'], pronto: false },

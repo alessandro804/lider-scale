@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contas · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.ct{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:14px 16px; margin-bottom:9px; cursor:pointer; transition: var(--transicao);
+  display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+}
+.ct:hover{ border-color: var(--borda-forte); }
+.ct.fria{ opacity:.6; }
+.ct .quem{ flex:1 1 230px; min-width:0; }
+.ct .nome{ font-size:14.5px; font-weight:650; line-height:1.35; }
+.ct .sub{ font-size:12.5px; color: var(--texto-3); margin-top:2px; }
+.ct .meio{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.ct .dir{ flex:0 0 auto; text-align:right; min-width:124px; font-size:11.5px; color: var(--texto-3); }
+.ct .dir b{ display:block; font-size:13px; color: var(--texto-2); font-weight:650; }
+
+.selo-ct{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+  letter-spacing:.03em; text-transform:uppercase; padding:3px 9px; border-radius:99px;
+  border:1px solid var(--borda-forte); color: var(--texto-3); white-space:nowrap;
+}
+.selo-ct.assinante{ color: var(--verde); border-color: var(--verde); }
+.selo-ct.cortesia{ color: var(--violeta-200); border-color: var(--violeta-800); }
+.selo-ct.acabando{ color: var(--ambar); border-color: var(--ambar); }
+.selo-ct.vencida{ color: var(--vermelho); border-color: var(--vermelho); }
+.selo-ct.suspensa{ color: var(--texto-3); border-color: var(--borda-forte); }
+.selo-ct.plano{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform:none; letter-spacing:0; }
+
+.busca-caixa{ margin-bottom:14px; }
+.busca-caixa input{ max-width:460px; }
+
+.gaveta-folha{ max-width:660px; }
+.par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+
+.ficha{ display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:7px 0; border-bottom:1px solid var(--borda); }
+.ficha span:first-child{ color: var(--texto-3); }
+.pessoa-l{ display:flex; justify-content:space-between; gap:10px; font-size:12.5px; padding:7px 0; align-items:center; }
+.pessoa-l .p-nome{ font-weight:600; }
+.pessoa-l .p-mail{ color: var(--texto-3); font-size:11.5px; }
+.acoes-conta{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+.acoes-conta .btn{ font-size:12.5px; padding:8px 12px; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:78px;margin-bottom:20px"></div>
+    <div class="esqueleto" style="height:66px;margin-bottom:9px"></div>
+    <div class="esqueleto" style="height:66px"></div>
+  </main>
+</div>
+
+<div class="gaveta" id="gavetaConta">
+  <div class="gaveta-folha">
+    <h2 id="contaTitulo"></h2>
+    <div class="sub" id="contaSub"></div>
+    <div id="contaAviso"></div>
+    <div id="contaCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFechar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+Menu.montar('contas');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'style="flex:0 0 auto">' + c + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'erro' || tom === 'atencao' ? ICO.alerta : ICO.certo, 17) +
+    '<span>' + esc(texto) + '</span></div>';
+}
+function emData(iso){
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleDateString(Idioma.escolhido(),
+    { day:'2-digit', month:'2-digit', year:'2-digit', timeZone:'America/Sao_Paulo' }); }
+  catch (e) { return ''; }
+}
+/* ★★★ documento so e formatado para LER. O servidor guarda os digitos, e a
+   tela nao desmonta nem remonta numero: formatar aqui e desenho, nunca
+   conversao de dado. */
+function docBonito(d){
+  const n = String(d || '').replace(/\D/g, '');
+  if (n.length === 14) return n.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  if (n.length === 11) return n.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  return d || '';
+}
+
+let contas = [];
+let abas = {};
+let aba = 'assinante';
+let busca = '';
+let erro = '';
+let aviso = '';
+let aberta = null;
+let relogioBusca = null;
+
+async function carregar(){
+  try {
+    const r = await chamar('/plataforma/contas' + (busca ? '?busca=' + encodeURIComponent(busca) : ''));
+    contas = r.contas || [];
+    abas = r.abas || {};
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message);
+    return;
+  }
+  /* abre na aba que tem gente: numa plataforma nova nao ha assinante ainda, e
+     abrir numa aba vazia faz a tela parecer quebrada */
+  if (!(abas[aba] || {}).existem) {
+    const comGente = ['assinante', 'cortesia', 'vencida', 'suspensa'].find(function (x) {
+      return (abas[x] || {}).existem;
+    });
+    if (comGente) aba = comGente;
+  }
+  desenhar();
+}
+
+function seloDe(c){
+  if (c.situacao === 'assinante') return ['assinante', t('cn.estado.assinante')];
+  if (c.situacao === 'suspensa') return ['suspensa', t('cn.estado.suspensa')];
+  if (c.situacao === 'vencida') return ['vencida', t('cn.estado.vencida')];
+  const dias = Number(c.dias_de_cortesia || 0);
+  if (dias <= 2) {
+    return ['acabando', dias <= 0 ? t('cn.cortesia_hoje') : t('cn.cortesia_dias').replace('{{n}}', dias)];
+  }
+  return ['cortesia', t('cn.cortesia_dias').replace('{{n}}', dias)];
+}
+
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('cn.titulo') + '</h2><p>' + t('cn.sub') + '</p></div>';
+  if (erro) html += caixa('erro', erro);
+  if (aviso) html += caixa('certo', aviso);
+
+  html += '<div class="campo busca-caixa"><input id="campoBusca" type="text" value="' + esc(busca) + '" ' +
+    'placeholder="' + t('cn.busca') + '"></div>';
+
+  const ordem = ['assinante', 'cortesia', 'vencida', 'suspensa'];
+  html += '<div class="abas">' + ordem.map(function (x) {
+    const a = abas[x] || { existem: 0 };
+    return '<button class="aba' + (aba === x ? ' ativa' : '') + '" data-aba="' + x + '">' +
+      t('cn.aba.' + x) + ' (' + a.existem + ')</button>';
+  }).join('') + '</div>';
+
+  const daAba = contas.filter(function (c) { return c.situacao === aba; });
+  const resumo = abas[aba] || { existem: 0, couberam: daAba.length };
+  if (resumo.existem > resumo.couberam) {
+    html += caixa('neutro', t('cn.cortada')
+      .replace('{{n}}', resumo.couberam).replace('{{total}}', resumo.existem));
+  }
+
+  if (!daAba.length) {
+    html += '<div class="cartao" style="text-align:center;padding:34px 20px">' +
+      '<div class="cartao-titulo">' + t(busca ? 'ct.vazio_busca' : 'ct.vazio.' + aba) + '</div>' +
+      '<div class="cartao-sub">' + t(busca ? 'ct.vazio_busca_sub' : 'ct.vazio_sub.' + aba) + '</div></div>';
+  } else {
+    html += daAba.map(desenharConta).join('');
+  }
+
+  el('area').innerHTML = html;
+  ligar();
+  erro = '';
+  aviso = '';
+}
+
+function desenharConta(c){
+  const selo = seloDe(c);
+  const selos = ['<span class="selo-ct ' + selo[0] + '">' + selo[1] + '</span>'];
+  if (c.plano) selos.push('<span class="selo-ct plano">' + esc(c.plano) + '</span>');
+
+  const usa = [];
+  usa.push(t('cn.n_pessoas').replace('{{n}}', Number(c.usuarios || 0)));
+  if (Number(c.propostas || 0)) usa.push(t('cn.n_propostas').replace('{{n}}', Number(c.propostas)));
+  else if (Number(c.oportunidades || 0)) usa.push(t('cn.n_negocios').replace('{{n}}', Number(c.oportunidades)));
+
+  /* ★★★ "nunca entrou" e o sinal mais util desta tela: conta que se cadastrou
+     e nao voltou e cliente que nunca comecou, nao cliente perdido. */
+  const acesso = c.ultimo_acesso
+    ? t('cn.visto_em').replace('{{dia}}', emData(c.ultimo_acesso))
+    : t('cn.nunca_entrou');
+
+  return '<div data-conta="' + c.id + '" class="ct' + (c.situacao === 'suspensa' ? ' fria' : '') + '">' +
+    '<div class="quem">' +
+      '<div class="nome">' + esc(c.nome) + '</div>' +
+      '<div class="sub">' + usa.join(' · ') + '</div>' +
+    '</div>' +
+    '<div class="meio">' + selos.join('') + '</div>' +
+    '<div class="dir"><b>' + esc(acesso) + '</b>' +
+      t('cn.desde').replace('{{dia}}', emData(c.criada_em)) + '</div>' +
+  '</div>';
+}
+
+function ligar(){
+  document.querySelectorAll('[data-aba]').forEach(function (b) {
+    b.addEventListener('click', function () { aba = b.getAttribute('data-aba'); desenhar(); });
+  });
+  document.querySelectorAll('[data-conta]').forEach(function (b) {
+    b.addEventListener('click', function () { abrir(Number(b.getAttribute('data-conta'))); });
+  });
+  const campo = el('campoBusca');
+  campo.addEventListener('input', function () {
+    clearTimeout(relogioBusca);
+    relogioBusca = setTimeout(async function () {
+      busca = campo.value.trim();
+      await carregar();
+      const dePovo = el('campoBusca');
+      if (dePovo) { dePovo.focus(); dePovo.setSelectionRange(dePovo.value.length, dePovo.value.length); }
+    }, 350);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA · a ficha da conta, a equipe dela e o que da para mexer
+// ═══════════════════════════════════════════════════════════════════════════
+async function abrir(id){
+  aberta = contas.find(function (c) { return c.id === id; }) || { id: id };
+  el('contaAviso').innerHTML = '';
+  el('contaTitulo').textContent = aberta.nome || ('#' + id);
+  el('contaSub').textContent = t('cn.ficha');
+  el('contaCorpo').innerHTML = '<div class="esqueleto" style="height:150px"></div>';
+  el('gavetaConta').classList.add('aberta');
+
+  let d;
+  try { d = await chamar('/plataforma/contas/' + id); }
+  catch (e) { el('contaCorpo').innerHTML = caixa('erro', e.message); return; }
+  desenharGaveta(d.conta || {}, d.equipe || []);
+}
+
+function desenharGaveta(c, equipe){
+  const selo = seloDe(c);
+  let html = '';
+
+  if (c.situacao === 'vencida') html += caixa('atencao', t('cn.vencida_dica'));
+  else if (c.situacao === 'suspensa') html += caixa('neutro', t('cn.suspensa_dica'));
+
+  const linhas = [
+    [t('cn.estado'), selo[1]],
+    [t('cn.plano'), c.plano || '-'],
+    [t('cn.documento'), docBonito(c.documento) || '-'],
+    [t('cn.telefone'), c.telefone || '-'],
+    [t('cn.criada'), emData(c.criada_em)],
+  ];
+  if (c.cortesia_ate) linhas.push([t('cn.cortesia_ate'), emData(c.cortesia_ate)]);
+  if (c.assinatura_ate) linhas.push([t('cn.assinatura_ate'), emData(c.assinatura_ate)]);
+  /* ★★★ o aceite dos termos entra na ficha com IP e data: no dia de uma
+     disputa, a pergunta "quem aceitou, e quando" tem de ter resposta. */
+  if (c.aceite_termos_em) {
+    linhas.push([t('cn.aceite'), emData(c.aceite_termos_em) + (c.aceite_termos_ip ? ' · ' + esc(c.aceite_termos_ip) : '')]);
+  }
+  html += linhas.map(function (l) {
+    return '<div class="ficha"><span>' + l[0] + '</span><span>' + esc(l[1]) + '</span></div>';
+  }).join('');
+
+  html += '<div class="cartao-titulo" style="margin:18px 0 2px">' +
+    t('cn.equipe').replace('{{n}}', equipe.length) + '</div>';
+  html += equipe.map(function (u) {
+    return '<div class="pessoa-l"><div>' +
+      '<div class="p-nome">' + esc(u.nome) + (u.ativo ? '' : ' · ' + t('cn.desativado')) + '</div>' +
+      '<div class="p-mail">' + esc(u.email) + '</div></div>' +
+      '<span class="selo-ct">' + t('papel.' + u.papel) + '</span></div>';
+  }).join('') || '<div class="cartao-sub">' + t('cn.equipe_vazia') + '</div>';
+
+  html += '<div class="cartao-titulo" style="margin:20px 0 2px">' + t('cn.mexer') + '</div>' +
+    '<div class="cartao-sub" style="margin-bottom:10px">' + t('cn.mexer_dica') + '</div>' +
+    '<div class="par">' +
+      '<div class="campo"><label for="campoDias">' + t('cn.dar_cortesia') + '</label>' +
+        '<input id="campoDias" type="number" min="0" max="3650" value="7">' +
+        '<div class="ajuda">' + t('cn.dar_cortesia_dica') + '</div></div>' +
+      '<div class="campo"><label for="campoMeses">' + t('cn.dar_assinatura') + '</label>' +
+        '<input id="campoMeses" type="number" min="0" max="120" value="1">' +
+        '<div class="ajuda">' + t('cn.dar_assinatura_dica') + '</div></div>' +
+    '</div>' +
+    '<div class="acoes-conta">' +
+      '<button class="btn btn-principal" id="btnCortesia">' + t('cn.aplicar_cortesia') + '</button>' +
+      '<button class="btn btn-principal" id="btnAssinatura">' + t('cn.aplicar_assinatura') + '</button>' +
+      '<button class="btn btn-secundario" id="btnEncerrar">' + t('cn.encerrar_cortesia') + '</button>' +
+      '<button class="btn btn-fantasma" id="btnSuspender">' +
+        (c.ativa === false ? t('cn.reativar') : t('cn.suspender')) + '</button>' +
+    '</div>';
+
+  el('contaCorpo').innerHTML = html;
+
+  const mexer = async function (corpo, botao) {
+    const b = el(botao);
+    const antes = b.textContent;
+    b.disabled = true;
+    b.textContent = t('cn.salvando');
+    el('contaAviso').innerHTML = '';
+    try {
+      const r = await chamar('/plataforma/contas/' + c.id, {
+        method: 'PATCH', body: JSON.stringify(corpo),
+      });
+      el('gavetaConta').classList.remove('aberta');
+      aviso = t('cn.salvo').replace('{{nome}}', c.nome || ('#' + c.id));
+      await carregar();
+      return;
+    } catch (e) {
+      el('contaAviso').innerHTML = caixa('erro', e.message);
+    }
+    b.disabled = false;
+    b.textContent = antes;
+  };
+
+  el('btnCortesia').addEventListener('click', function () {
+    mexer({ dias_cortesia: Number(el('campoDias').value) }, 'btnCortesia');
+  });
+  el('btnAssinatura').addEventListener('click', function () {
+    mexer({ meses_assinatura: Number(el('campoMeses').value) }, 'btnAssinatura');
+  });
+  el('btnEncerrar').addEventListener('click', function () {
+    mexer({ encerrar_cortesia: true }, 'btnEncerrar');
+  });
+  el('btnSuspender').addEventListener('click', function () {
+    mexer({ ativa: c.ativa === false }, 'btnSuspender');
+  });
+}
+
+// ── de pe ──────────────────────────────────────────────────────────────────
+el('tituloTela').textContent = t('cn.titulo');
+el('btnFechar').textContent = t('cn.fechar');
+el('btnFechar').addEventListener('click', function () {
+  el('gavetaConta').classList.remove('aberta');
+});
+el('gavetaConta').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaConta')) el('gavetaConta').classList.remove('aberta');
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') el('gavetaConta').classList.remove('aberta');
+});
+
+carregar();
+</script>
+</body>
+</html>
