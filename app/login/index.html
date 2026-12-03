@@ -302,7 +302,7 @@
         </div>
 
         <div class="campo">
-          <label for="cadDocumento" data-idioma="lg.cad_documento">CPF ou CNPJ</label>
+          <label for="cadDocumento" data-idioma="lg.cad_documento">CPF ou CNPJ (opcional)</label>
           <input type="text" id="cadDocumento" data-idioma-ph="lg.cad_documento_dica" placeholder="Somente numeros" inputmode="numeric">
         </div>
 
@@ -464,7 +464,6 @@ async function criar(){
   if (!corpo.nome)          return erro('erroCriar', t('lg.falta_nome'));
   if (!corpo.email)         return erro('erroCriar', t('lg.falta_email'));
   if (!corpo.telefone)      return erro('erroCriar', t('lg.falta_telefone'));
-  if (!corpo.documento)     return erro('erroCriar', t('lg.falta_documento'));
   if (corpo.senha.length < 6) return erro('erroCriar', t('lg.senha_curta'));
   if (!corpo.aceite_termos) return erro('erroCriar', t('lg.falta_termos'));
 
