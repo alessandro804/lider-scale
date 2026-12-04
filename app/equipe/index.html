@@ -311,7 +311,7 @@ function campoDePapel(atual){
 
 function seletorDePapel(atual){
   /* super_adm nao aparece: nao e papel que esta tela da ou tira */
-  const lista = papeis.length ? papeis : ['dono', 'gestor', 'closer', 'sdr'];
+  const lista = papeis.length ? papeis : ['dono', 'gestor', 'closer', 'sdr', 'comercial'];
   return '<select id="campoPapel">' + lista.map(function (p) {
     return '<option value="' + p + '"' + (p === atual ? ' selected' : '') + '>' + t('papel.' + p) + '</option>';
   }).join('') + '</select>';

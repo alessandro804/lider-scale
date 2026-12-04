@@ -119,6 +119,17 @@
              background:var(--fundo); color:var(--texto);
              border:1px solid var(--borda-forte); border-radius:var(--raio-p); }
 .preco-item:focus{ outline:none; border-color:var(--violeta); }
+
+/* ★★★ A chave da prospeccao na carta: pequena, e so muda de cor. Desligada
+   fica apagada, ligada fica violeta. Nao e botao de acao, e um estado que da
+   para virar, entao nao tem a cara dos botoes de acao da tela. */
+.prospec{ font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+          padding:3px 7px; border-radius:999px; cursor:pointer;
+          background:transparent; color:var(--texto-3);
+          border:1px solid var(--borda); }
+.prospec.conta{ color:var(--violeta-200); border-color:var(--violeta-800);
+                background:var(--violeta-leve); }
+.prospec:hover{ border-color:var(--violeta); }
 </style>
 </head>
 <body>
@@ -317,17 +328,65 @@ function desenharCarta(o){
   const parada = o.dias_parada >= 3 && o.etapa !== 'ganho' && o.etapa !== 'perdido'
     ? '<span class="parada">' + t('op.parada').replace('{{n}}', o.dias_parada) + '</span>' : '';
   const valor = o.valor_centavos ? '<span class="rs">' + emReais(o.valor_centavos) + '</span>' : '';
+
+  /* ★★★★★ A CHAVE DA PROSPECCAO APARECE SO ONDE ELA FAZ EFEITO: negocio com
+     SDR, e para quem decide. Numa carta sem SDR nao ha fatia de prospeccao
+     para pagar, entao a chave ali seria um controle que nao muda nada, e
+     controle que nao muda nada ensina a ignorar os que mudam.
+
+     ★★★★ E SO PARA DONO E GESTOR, que e a decisao dele de 03/12. Quem recebe
+     a fatia nao pode ser quem decide que ela existe, e o `comercial` e
+     justamente quem costuma estar nos dois lados do negocio: aberta para ele,
+     ele estaria assinando o proprio pagamento. A rota recusa de qualquer
+     jeito; a tela nao mostra para nao convidar ao 403. */
+  const chave = (podeDecidirProspeccao() && o.sdr_id)
+    ? '<button type="button" class="prospec' + (o.prospeccao_conta ? ' conta' : '') + '" ' +
+        'data-prospec="' + o.id + '" ' +
+        'title="' + esc(t(o.prospeccao_conta ? 'op.prospeccao_sim' : 'op.prospeccao_nao')) + '">' +
+        esc(t('op.prospeccao_curto')) + '</button>'
+    : '';
+
   return '<div class="carta" draggable="true" data-id="' + o.id + '">' +
     '<div class="emp">' + esc(o.cliente_empresa || o.titulo) + '</div>' +
     '<div class="pes">' + esc(o.cliente_nome || t('op.sem_contato')) + '</div>' +
-    '<div class="pe">' + valor + parada +
+    '<div class="pe">' + valor + parada + chave +
       '<button type="button" class="btn-mover" data-mover="' + o.id + '" ' +
         'title="' + esc(t('op.mover')) + '" aria-label="' + esc(t('op.mover')) + '">' + ICO_MOVER + '</button>' +
     '</div>' +
   '</div>';
 }
 
+/* ★★★ Le do proprio token, e nao de uma rota: o papel ja viaja na sessao, e
+   uma chamada so para saber quem esta logado seria um pedido por carta. */
+function podeDecidirProspeccao(){
+  const u = Sessao.usuario() || {};
+  return u.papel === 'dono' || u.papel === 'gestor';
+}
+
+async function virarProspeccao(id){
+  const o = (oportunidades || []).find(function (x) { return Number(x.id) === Number(id); });
+  if (!o) return;
+  const novo = !o.prospeccao_conta;
+  try {
+    await chamar('/oportunidades/' + id, 'PATCH', { prospeccao_conta: novo });
+    o.prospeccao_conta = novo;
+    desenharQuadro();
+    certo('aviso', t(novo ? 'op.prospeccao_sim' : 'op.prospeccao_nao') + ' ' + t('op.prospeccao_dica'));
+  } catch (e) {
+    erro('aviso', e.message);
+  }
+}
+
 function ligarQuadro(){
+  document.querySelectorAll('[data-prospec]').forEach(function (b) {
+    b.addEventListener('click', function (ev) {
+      /* ★★★ A carta inteira arrasta e abre: sem parar aqui, clicar na chave
+         tambem disparia o que a carta faz. */
+      ev.stopPropagation();
+      ev.preventDefault();
+      virarProspeccao(Number(b.getAttribute('data-prospec')));
+    });
+  });
   document.querySelectorAll('#trocador .aba').forEach(function(b){
     b.addEventListener('click', function(){
       etapaNaTela = b.getAttribute('data-etapa');
