@@ -109,6 +109,16 @@
 }
 .resumo .l{ display:flex; justify-content:space-between; font-size:13.5px; padding:4px 0; }
 .resumo .l.tot{ font-size:16px; font-weight:720; border-top:1px solid var(--borda); margin-top:7px; padding-top:10px; }
+
+/* ★★★ O campo de preco do item, dentro do cartao do produto. Largura cheia e
+   fonte tabular, porque e numero que a pessoa confere digito por digito. */
+.preco-linha{ display:flex; gap:8px; align-items:center; margin-top:7px; }
+.preco-linha label{ font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+                    color:var(--texto-3); white-space:nowrap; }
+.preco-item{ flex:1; min-width:0; padding:6px 9px; font-size:13px; font-variant-numeric:tabular-nums;
+             background:var(--fundo); color:var(--texto);
+             border:1px solid var(--borda-forte); border-radius:var(--raio-p); }
+.preco-item:focus{ outline:none; border-color:var(--violeta); }
 </style>
 </head>
 <body>
@@ -204,6 +214,11 @@ document.title = t('op.titulo') + ' · Lider Scale';
 let catalogo = [];
 let escolhidos = {};        // produto_id -> quantidade
 let oportAberta = null;
+/* ★★★ `precos` guarda o preco por item, em centavos, SO para produto marcado
+   como editavel. `daEstimativa` guarda de qual estimativa esta proposta
+   nasceu, para a venda poder ser comparada com o que a IA calculou. */
+let precos = {};
+let daEstimativa = null;
 
 function erro(onde, texto){
   el(onde).innerHTML =
@@ -479,10 +494,45 @@ async function carregar(mostrarErro){
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   A ESTIMATIVA QUE VEIO DA REUNIAO
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ A URL CARREGA SO O ID DA ESTIMATIVA, e nunca o preco. O preco vem da
+   rota, que e a unica fonte que ja passou pelo piso e pela tabela. Levado na
+   URL, bastaria editar a barra de endereco para montar proposta por R$ 1,00,
+   e a tela estaria oferecendo essa porta de mao beijada.
+
+   ★★★ Se a estimativa nao existir, ou nao for de uma oportunidade que a pessoa
+   alcanca, nada acontece: a tela abre normal. Melhor abrir a lista do que
+   abrir um aviso vermelho sobre algo que a pessoa nem pediu. */
+async function abrirDaEstimativa(){
+  const q = new URLSearchParams(location.search);
+  const id = Number(q.get('estimativa') || 0);
+  if (!id) return;
+  try {
+    const r = await chamar('/estimativas/' + id);
+    const e = r.estimativa;
+    if (!e || !e.produto_id || !(Number(e.preco_centavos) > 0)) return;
+    const o = (oportunidades || []).find(function (x) { return Number(x.id) === Number(e.oportunidade_id); });
+    if (!o) return;
+    abrirGaveta(o);
+    daEstimativa = e.id;
+    escolhidos = {};
+    escolhidos[e.produto_id] = 1;
+    precos = {};
+    precos[e.produto_id] = paraCampo(e.preco_centavos);
+    desenharProdutos();
+  } catch (x) { /* a tela abre normal */ }
+}
+
 /* ── a gaveta ─────────────────────────────────────────────────────────── */
 function abrirGaveta(o){
   oportAberta = o;
   escolhidos = {};
+  precos = {};
+  /* ★★★ Gaveta aberta a mao nao herda a estimativa da anterior: a proposta
+     diria que nasceu de um calculo que nao e o dela. */
+  daEstimativa = null;
   limpar('gavetaAviso');
   el('gavetaTitulo').textContent = t('prop.montar_para') + ' ' + (o.cliente_empresa || o.titulo);
   el('gavetaSub').textContent = t('prop.escolha');
@@ -498,16 +548,39 @@ function desenharProdutos(){
     const sinal = p.exige_sinal ? '<div class="s">' + t('prop.entrada_de') + ' ' + esc(p.sinal_percentual) + '%</div>' : '';
     return '<div class="prod' + on + '" data-id="' + p.id + '">' +
       '<div class="marca">' + (escolhidos[p.id] ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"></path></svg>' : '') + '</div>' +
-      '<div class="n">' + esc(p.nome) + sinal + '</div>' +
+      '<div class="n">' + esc(p.nome) + sinal +
+        (escolhidos[p.id] && p.preco_editavel
+          ? '<div class="preco-linha"><label>' + t('prop.preco_deste') + '</label>' +
+            '<input type="text" class="preco-item" data-preco="' + p.id + '" ' +
+            'value="' + esc(precos[p.id] !== undefined ? precos[p.id] : paraCampo(p.preco_centavos)) + '" ' +
+            'placeholder="' + esc(paraCampo(p.preco_centavos)) + '"></div>'
+          : '') +
+      '</div>' +
       '<div class="p">' + emReais(p.preco_centavos) + '</div>' +
     '</div>';
   }).join('');
 
   el('produtos').querySelectorAll('.prod').forEach(function (d) {
-    d.addEventListener('click', function () {
+    d.addEventListener('click', function (ev) {
+      /* ★★★ Clique no campo de preco nao pode desmarcar o item: o campo mora
+         DENTRO do cartao do produto, e sem esta guarda digitar o valor
+         tiraria o produto da proposta na primeira tecla. */
+      if (ev.target && ev.target.classList && ev.target.classList.contains('preco-item')) return;
       const id = Number(d.dataset.id);
-      if (escolhidos[id]) delete escolhidos[id]; else escolhidos[id] = 1;
+      if (escolhidos[id]) { delete escolhidos[id]; delete precos[id]; } else { escolhidos[id] = 1; }
       desenharProdutos();
+    });
+  });
+
+  /* ★★★★★ O CAMPO DE PRECO SO EXISTE PARA PRODUTO EDITAVEL, e e a outra metade
+     do conserto da leva 35: a rota passou a aceitar preco por item, e sem este
+     campo a tela continuaria mandando so o de tabela. Projeto personalizado
+     tem preco diferente a cada cliente; assinatura de ERP nao. */
+  el('produtos').querySelectorAll('.preco-item').forEach(function (campo) {
+    campo.addEventListener('input', function () {
+      const id = Number(campo.dataset.preco);
+      precos[id] = campo.value;
+      desenharResumo();
     });
   });
   desenharResumo();
@@ -522,8 +595,14 @@ function desenharResumo(){
   let total = 0;
   const linhas = ids.map(function (id) {
     const p = catalogo.find((x) => String(x.id) === String(id));
-    total += p.preco_centavos * escolhidos[id];
-    return '<div class="l"><span>' + esc(p.nome) + '</span><span>' + emReais(p.preco_centavos * escolhidos[id]) + '</span></div>';
+    /* ★★★ O resumo mostra o que vai ser mandado, e nao o de tabela: numero da
+       tela diferente do numero da proposta e o jeito mais rapido de a pessoa
+       parar de confiar na tela. */
+    const unitario = (p.preco_editavel && precos[id] !== undefined)
+      ? (centavosDoCampo(precos[id]) === null ? p.preco_centavos : centavosDoCampo(precos[id]))
+      : p.preco_centavos;
+    total += unitario * escolhidos[id];
+    return '<div class="l"><span>' + esc(p.nome) + '</span><span>' + emReais(unitario * escolhidos[id]) + '</span></div>';
   }).join('');
   el('resumo').innerHTML = linhas + '<div class="l tot"><span>' + t('prop.total') + '</span><span>' + emReais(total) + '</span></div>';
 }
@@ -535,7 +614,17 @@ el('gaveta').addEventListener('click', function (e) {
 
 el('btnMontar').addEventListener('click', async function () {
   limpar('gavetaAviso');
-  const itens = Object.keys(escolhidos).map((id) => ({ produto_id: Number(id), quantidade: escolhidos[id] }));
+  const itens = Object.keys(escolhidos).map(function (id) {
+    const item = { produto_id: Number(id), quantidade: escolhidos[id] };
+    const p = catalogo.find((x) => String(x.id) === String(id));
+    /* ★★★ O preco so viaja quando o produto permite E a pessoa digitou algo:
+       mandar o de tabela de volta faria toda proposta carregar um preco, e a
+       rota recusaria no produto de preco fixo. */
+    if (p && p.preco_editavel && precos[id] !== undefined && String(precos[id]).trim() !== '') {
+      item.preco = String(precos[id]).trim();
+    }
+    return item;
+  });
   if (!itens.length) return erro('gavetaAviso', t('prop.escolha_item'));
 
   const b = el('btnMontar');
@@ -548,6 +637,7 @@ el('btnMontar').addEventListener('click', async function () {
         oportunidade_id: oportAberta.id,
         validade_dias: Number(el('validade').value) || 7,
         observacao: el('observacao').value.trim() || null,
+        estimativa_id: daEstimativa || undefined,
         itens,
       }),
     });
@@ -616,7 +706,10 @@ el('btnMotivoLivre').addEventListener('click', function(){
     const c = await chamar('/catalogo');
     catalogo = c.produtos;
   } catch (e) { erro('aviso', e.message); }
-  carregar();
+  await carregar();
+  /* ★★★ Depois do `carregar`, e nao antes: a gaveta precisa da oportunidade
+     na lista para poder abrir em cima dela. */
+  await abrirDaEstimativa();
 })();
 </script>
 </body>

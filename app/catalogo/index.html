@@ -57,6 +57,16 @@
   border-left:2px solid var(--violeta); border-radius:0;
   padding:12px 14px; margin-bottom:16px;
 }
+
+/* ★★★ O rotulinho: titulo de secao dentro de cartao, do mesmo tamanho e cor
+   dos que a tela de reunioes e a de propostas ja usam. */
+.rotulinho{ font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+            color:var(--texto-2); margin-top:14px; }
+
+/* ★★★ A grade dos tres fatores. Em tela estreita ela desmonta para uma coluna,
+   porque tres campos de numero lado a lado num celular dao campo de 60px. */
+.tres{ display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; }
+@media (max-width: 560px){ .tres{ grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -141,6 +151,13 @@ let erro = '';
 let aviso = '';
 let aberto = null;
 let marcos = [];
+/* ★★★ `tabela` e `abrindoTabela` moram aqui porque o painel da precificacao e
+   da TELA, e nao de um produto: ele vale para a conta inteira. */
+let tabela = null;
+let padraoDoFator = {};
+let tetoBriefing = 6000;
+let podePrecificar = false;
+let abrindoTabela = false;
 
 async function carregar(){
   try {
@@ -152,6 +169,116 @@ async function carregar(){
     el('area').innerHTML = caixa('erro', e.message);
     return;
   }
+  /* ★★★★ A TABELA NAO TRANCA A TELA. Se a rota da precificacao falhar, o
+     catalogo continua servindo para o que ele sempre serviu: o painel some e o
+     resto fica. Tela que morre inteira por causa de um painel novo e tela que
+     ficou pior com a leva. */
+  try {
+    const p = await chamar('/precificacao');
+    tabela = p.tabela || null;
+    padraoDoFator = p.padrao || {};
+    tetoBriefing = Number(p.teto_briefing) || 6000;
+    podePrecificar = !!p.pode_mexer;
+  } catch (e) {
+    tabela = null;
+  }
+
+  desenhar();
+}
+
+/* ★★★★★ O PAINEL DA PRECIFICACAO MORA NO CATALOGO, e nao numa tela nova: esta
+   e a tela de preco da conta, e a regra que precifica o que NAO tem preco de
+   prateleira pertence ao mesmo lugar. Tela propria cresceria o menu para uma
+   coisa que se mexe duas vezes por ano.
+
+   ★★★★ ELE NASCE FECHADO, mostrando so a linha do resumo. Aberto por padrao,
+   quem entra no catalogo para mexer num produto leria primeiro um formulario
+   que nao tem a ver com o que veio fazer. */
+function painelDaTabela(){
+  if (!tabela) return '';
+  const pronta = tabela.pronta === true;
+  const resumo = pronta
+    ? t('pre.resumo', { hora: emReais(tabela.valor_hora_centavos),
+                        piso: emReais(tabela.piso_centavos),
+                        horas: (Number(tabela.horas_por_semana) || 0).toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR') })
+    : t('pre.vazia');
+
+  let html = '<div class="cartao" style="margin-bottom:18px">' +
+    '<div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap">' +
+      '<div><div class="cartao-titulo">' + t('pre.titulo') + '</div>' +
+      '<div class="cartao-sub">' + esc(resumo) + '</div></div>' +
+      (podePrecificar
+        ? '<button class="btn btn-secundario" id="btnTabela" style="padding:7px 12px;font-size:13px">' +
+            t(abrindoTabela ? 'pre.fechar' : (pronta ? 'pre.mexer' : 'pre.cadastrar')) + '</button>'
+        : '') +
+    '</div>';
+
+  if (!pronta) {
+    html += '<div style="margin-top:12px">' + caixa('atencao', t('pre.sem_hora')) + '</div>';
+  }
+
+  if (abrindoTabela && podePrecificar) {
+    const fator = tabela.multiplicadores || {};
+    html += '<div style="margin-top:16px;border-top:1px solid var(--borda);padding-top:16px">' +
+      '<div class="campo"><label for="preHora">' + t('pre.hora') + '</label>' +
+        '<input type="text" id="preHora" value="' + esc(paraCampo(tabela.valor_hora_centavos)) + '" placeholder="180,00">' +
+        '<div class="ajuda">' + t('pre.hora_dica') + '</div></div>' +
+      '<div class="campo"><label for="prePiso">' + t('pre.piso') + '</label>' +
+        '<input type="text" id="prePiso" value="' + esc(paraCampo(tabela.piso_centavos)) + '" placeholder="50.000,00">' +
+        '<div class="ajuda">' + t('pre.piso_dica') + '</div></div>' +
+      '<div class="campo"><label for="preCap">' + t('pre.capacidade') + '</label>' +
+        '<input type="text" id="preCap" value="' + esc(String(Number(tabela.horas_por_semana) || 0).replace('.', ',')) + '" placeholder="40">' +
+        '<div class="ajuda">' + t('pre.capacidade_dica') + '</div></div>' +
+      '<div class="rotulinho" style="margin-top:6px">' + t('pre.fatores') + '</div>' +
+      '<div class="ajuda" style="margin-bottom:8px">' + t('pre.fatores_dica') + '</div>' +
+      '<div class="tres">' +
+        ['baixa', 'media', 'alta'].map(function (c) {
+          const v = fator[c] !== undefined ? fator[c] : padraoDoFator[c];
+          return '<div class="campo"><label for="preF' + c + '">' + t('pre.f_' + c) + '</label>' +
+            '<input type="text" id="preF' + c + '" value="' + esc(String(v == null ? '' : v).replace('.', ',')) + '" placeholder="1,00"></div>';
+        }).join('') +
+      '</div>' +
+      '<div class="campo"><label for="preBriefing">' + t('pre.briefing') + '</label>' +
+        '<textarea id="preBriefing" rows="6" maxlength="' + tetoBriefing + '">' + esc(tabela.briefing || '') + '</textarea>' +
+        '<div class="ajuda">' + t('pre.briefing_dica') + '</div></div>' +
+      '<div style="display:flex;gap:10px;justify-content:flex-end">' +
+        '<button class="btn btn-principal" id="btnSalvarTabela">' + t('pre.salvar') + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  return html + '</div>';
+}
+
+async function salvarTabela(){
+  const num = function (id) {
+    const v = String((el(id) && el(id).value) || '').trim();
+    return v === '' ? null : v;
+  };
+  try {
+    const corpo = {
+      valor_hora: num('preHora'),
+      piso: num('prePiso'),
+      horas_por_semana: num('preCap'),
+      multiplicadores: {},
+      briefing: String((el('preBriefing') && el('preBriefing').value) || ''),
+    };
+    ['baixa', 'media', 'alta'].forEach(function (c) {
+      const v = num('preF' + c);
+      if (v !== null) corpo.multiplicadores[c] = v;
+    });
+    /* ★★★ Campo em branco nao e zero: vira ausente, e a rota mantem o que
+       estava. Mandando zero, apagar o campo por acidente zeraria o valor da
+       hora da conta e todo projeto passaria a custar o piso. */
+    Object.keys(corpo).forEach(function (k) { if (corpo[k] === null) delete corpo[k]; });
+
+    const r = await chamar('/precificacao', 'PUT', corpo);
+    tabela = r.tabela || tabela;
+    abrindoTabela = false;
+    aviso = t('pre.salva');
+  } catch (e) {
+    erro = e.message;
+  }
   desenhar();
 }
 
@@ -160,6 +287,8 @@ function desenhar(){
   if (erro) html += caixa('erro', erro);
   if (aviso) html += caixa('certo', aviso);
   if (!podeMexer) html += caixa('neutro', t('cat.so_dono'));
+
+  html += painelDaTabela();
 
   const emVenda = produtos.filter(function (p) { return p.ativo; });
   const fora = produtos.filter(function (p) { return !p.ativo; });
@@ -230,6 +359,12 @@ function ligar(){
   document.querySelectorAll('[data-produto]').forEach(function (b) {
     b.addEventListener('click', function () { abrir(Number(b.getAttribute('data-produto'))); });
   });
+  if (el('btnTabela')) {
+    el('btnTabela').addEventListener('click', function () { abrindoTabela = !abrindoTabela; desenhar(); });
+  }
+  if (el('btnSalvarTabela')) {
+    el('btnSalvarTabela').addEventListener('click', salvarTabela);
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

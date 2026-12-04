@@ -47,6 +47,17 @@
   --violeta-900: #321268;
 
   /* ── estados, medidos contra o fundo escuro ── */
+  /* ★★★★★ `--violeta-leve` FALTAVA, e isto foi achado pela conferencia nova de
+     variavel de tema, na leva 35. Cinco lugares pediam ela, inclusive o chip
+     do idioma atual aqui neste arquivo, e nenhum tinha valor de reserva: o
+     fundo simplesmente nao se aplicava. O seletor de idioma aparecia sem
+     destaque nenhum em toda tela do painel, e o selo violeta dos Disparos,
+     dos Planos, da Ajuda e dos Tickets tambem.
+
+     Ela entra na familia dos `-leve`, que sao os fundos tintados escuros deste
+     tema, e no mesmo tom dos vizinhos. */
+  --violeta-leve:  #20123A;
+
   --vermelho:      #FF5D63;
   --vermelho-leve: #2A1217;
   --ambar:         #FFB02E;
@@ -229,4 +240,4 @@ a:hover{ color: var(--violeta-200); }
   border:1px solid var(--borda); border-radius:100px; transition:.15s;
 }
 .lang:hover{ color: var(--tinta); border-color: var(--tinta-3); }
-.lang.atual{ background: var(--violeta-leve); color: var(--violeta-escuro); border-color: var(--violeta); }
+.lang.atual{ background: var(--violeta-leve); color: var(--violeta-200); border-color: var(--violeta); }

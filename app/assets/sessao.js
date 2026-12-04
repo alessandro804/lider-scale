@@ -183,6 +183,35 @@ function emReais(centavos) {
     .toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// ★★★★★ OS DOIS SENTIDOS MORAM JUNTOS, E AQUI, e isto nao e organizacao: era
+//   o `paraCampo` do catalogo e o do painel de planos, cada um escrito de novo
+//   na sua tela. Na leva 35 a gaveta da proposta passou a ter campo de preco
+//   tambem, e a terceira copia seria a hora em que uma delas passaria a tratar
+//   "1.500" diferente das outras duas.
+//
+// ★★★★ `centavosDoCampo` DEVOLVE NULO PARA O QUE NAO E NUMERO, e nunca zero: o
+//   campo em branco e o campo com "abacaxi" nao sao R$ 0,00. Devolvendo zero,
+//   um erro de digitacao viraria proposta de graca, e o servidor recusaria sem
+//   a tela ter avisado nada antes.
+//
+// ★★★ Dinheiro de verdade quem converte e o servidor, pelo `emCentavos` do
+//   `dinheiro.js`. Isto aqui serve para a TELA somar e mostrar antes de
+//   mandar, e as duas leituras precisam concordar: "1.234,56" e "1234.56".
+function paraCampo(centavos) {
+  return (Number(centavos || 0) / 100)
+    .toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function centavosDoCampo(valor) {
+  if (valor === null || valor === undefined) return null;
+  const cru = String(valor).trim().replace(/[R$\s]/g, '');
+  if (!cru) return null;
+  const normal = cru.indexOf(',') >= 0 ? cru.replace(/\./g, '').replace(',', '.') : cru;
+  const n = Number(normal);
+  if (!isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // O MODAL QUE NAO FECHA · o cadastro que falta
 // ═══════════════════════════════════════════════════════════════════════════
@@ -820,3 +849,5 @@ window.GOOGLE_CLIENT_ID = GOOGLE_CLIENT_ID;
 window.Sessao = Sessao;
 window.chamar = chamar;
 window.emReais = emReais;
+window.paraCampo = paraCampo;
+window.centavosDoCampo = centavosDoCampo;

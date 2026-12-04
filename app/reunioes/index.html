@@ -65,6 +65,45 @@
   .sug{ flex-wrap:wrap; }
   .sug .dir{ width:100%; padding-left:44px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O PAINEL DA ESTIMATIVA
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★ A CONTA E UMA LISTA, E NAO UMA TABELA. Tabela de quatro colunas num
+   celular de 380px vira coluna de 60px com numero quebrado no meio. Aqui cada
+   modulo e uma linha que desmonta em duas: o nome em cima, os numeros embaixo. */
+.conta-ia{ margin-top:8px; border:1px solid var(--borda); border-radius:10px; overflow:hidden; }
+.linha-mod,
+.degrau{ display:flex; gap:12px; justify-content:space-between; align-items:flex-start;
+         padding:11px 13px; border-bottom:1px solid var(--borda); }
+.linha-mod:last-child,
+.degrau:last-child{ border-bottom:0; }
+.linha-mod .nome,
+.degrau .nome{ font-size:14px; font-weight:600; }
+.linha-mod .porque,
+.degrau .porque{ font-size:12px; font-weight:400; color:var(--texto-2); margin-top:3px; }
+.linha-mod .numeros,
+.degrau .numeros{ font-size:13px; color:var(--texto-2); text-align:right; white-space:nowrap;
+                  font-variant-numeric:tabular-nums; }
+.degrau .numeros{ font-weight:700; color:var(--texto); }
+
+.totais{ display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:12px; }
+.totais > div{ background:var(--superficie-2); border-radius:10px; padding:10px 12px; }
+.totais span{ display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em;
+              color:var(--texto-2); }
+.totais strong{ font-size:15px; font-variant-numeric:tabular-nums; }
+@media (max-width: 560px){ .totais{ grid-template-columns:1fr; } }
+
+/* ★★★★ O PRECO E O MAIOR NUMERO DA TELA, de proposito: e o que o closer vai
+   dizer em voz alta na reuniao, e e o que ele precisa achar sem procurar. */
+.preco-final{ display:flex; gap:12px; justify-content:space-between; align-items:baseline;
+              margin-top:14px; padding:14px 16px; border-radius:12px;
+              background:var(--violeta-900); border:1px solid var(--violeta-600); }
+.preco-final span{ font-size:12px; text-transform:uppercase; letter-spacing:.06em;
+                   color:var(--texto-2); }
+.preco-final strong{ font-size:26px; font-variant-numeric:tabular-nums; }
+
+.escada{ margin-top:4px; border:1px solid var(--borda); border-radius:10px; overflow:hidden; }
 </style>
 </head>
 <body>
@@ -158,6 +197,12 @@ let abertas = {};          // reuniao_id -> { sugestoes }
 let ocupado = null;
 let erro = '';
 let salvando = false;
+/* ★★★ O estado da estimativa e por REUNIAO, e nao da tela: o closer pode abrir
+   a estimativa de uma reuniao, rolar, abrir outra, e as duas precisam lembrar
+   o que ja calcularam. */
+let estimando = {};        // reuniao_id -> { escopo, produto_id, resultado, aviso, erro }
+let produtos = [];
+let tabela = null;
 
 /* ★★★ Um formatador so para data e hora, na lingua escolhida. */
 const mapaLang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
@@ -165,6 +210,26 @@ const lang = () => mapaLang[Idioma.escolhido()] || 'pt-BR';
 function emDataHora(iso){
   if (!iso) return '';
   return new Date(iso).toLocaleString(lang(), { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+}
+
+/* ★★★ So a data, para a previsao do marco: hora de entrega prevista nao
+   existe, e mostrar 00:00 ao lado dela pareceria compromisso marcado.
+
+   ★★★ O `T12:00:00` nao e enfeite: `new Date('2027-01-29')` nasce a meia-noite
+   em UTC, e em Brasilia isso e o dia 28 as 21h. Sem o meio-dia, toda previsao
+   apareceria um dia antes na tela. */
+function emData(iso){
+  if (!iso) return '';
+  const d = String(iso).length === 10 ? new Date(String(iso) + 'T12:00:00') : new Date(iso);
+  return d.toLocaleDateString(lang(), { day:'2-digit', month:'short' });
+}
+
+/* ★★★★ O DINHEIRO SAI NO FORMATO BRASILEIRO NAS TRES LINGUAS, como em todo o
+   resto do projeto: a moeda e real, e a pagina publica da proposta ja mostra
+   "R$ 67.400,00" em qualquer idioma. Quem traduz e o rotulo; o dinheiro nao. */
+function emReais(centavos){
+  return (Number(centavos || 0) / 100).toLocaleString('pt-BR',
+    { style: 'currency', currency: 'BRL' });
 }
 
 async function carregar(){
@@ -180,6 +245,17 @@ async function carregar(){
     const f = await chamar('/oportunidades');
     oportunidades = f.oportunidades || [];
   } catch (e) { oportunidades = []; }
+  /* ★★★★ Os dois, dentro de `try` proprio: a tela de reuniao existia antes da
+     estimativa e continua servindo sem ela. Painel novo que derruba tela
+     antiga e leva que piorou o sistema. */
+  try {
+    const cc = await chamar('/catalogo');
+    produtos = (cc.produtos || []).filter(function (p) { return p.ativo; });
+  } catch (e) { produtos = []; }
+  try {
+    const pp = await chamar('/precificacao');
+    tabela = pp.tabela || null;
+  } catch (e) { tabela = null; }
   desenhar();
 }
 
@@ -276,6 +352,8 @@ function cartaoDaReuniao(r){
       entrada: aberta.custo.entrada, saida: aberta.custo.saida }) + '</div>';
   }
 
+  html += painelDaEstimativa(r);
+
   html += '<div class="pe">';
   if (ia.ligada && ia.pronta && r.sugestoes_abertas !== undefined) {
     const lendo = ocupado === 'ler-' + r.id;
@@ -287,8 +365,219 @@ function cartaoDaReuniao(r){
     html += '<button class="btn btn-secundario" data-abrir="' + r.id + '">' +
       t('reu.sugestoes') + ' (' + r.sugestoes_abertas + ')</button>';
   }
+  /* ★★★★★ O BOTAO SO APARECE PARA REUNIAO COM OPORTUNIDADE, porque estimativa
+     sem oportunidade nao tem onde morar, e a rota recusaria. Botao que existe
+     para dar erro e pior que botao que nao existe. */
+  if (ia.ligada && ia.pronta && r.oportunidade_id) {
+    const est = estimando[r.id];
+    html += '<button class="btn btn-secundario" data-estimar="' + r.id + '">' +
+      icone(ICO.faisca, 13) + t(est ? 'est.fechar' : 'est.abrir') + '</button>';
+  }
   html += '</div></div>';
   return html;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O PAINEL DA ESTIMATIVA · o closer anota, e sai preco, prazo e escada
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE MORA NO CARTAO DA REUNIAO, e nao numa tela nova, porque e aqui que
+   o closer esta durante a ligacao: ele acabou de escrever a nota, e o escopo
+   nasce JA PREENCHIDO com ela. Numa tela separada, o pedido dele de 03/12
+   ("o Closer anota os pontos e a IA gera o preco") custaria copiar e colar no
+   meio da reuniao.
+
+   ★★★★★ A CONTA APARECE INTEIRA NA TELA, modulo por modulo, com horas, fator e
+   parte em reais. E a razao de ter escolhido "da minha tabela" em vez de pedir
+   o preco para a IA: o closer precisa poder justificar o numero quando o
+   cliente perguntar de onde ele saiu, ainda na reuniao. Preco sem conta e
+   preco que ninguem defende. */
+function painelDaEstimativa(r){
+  const est = estimando[r.id];
+  if (!est) return '';
+
+  const projetos = produtos.filter(function (p) { return p.acao_pos_venda === 'abrir_projeto'; });
+  let html = '<div class="cartao" style="margin-top:16px;margin-bottom:0">' +
+    '<div class="cartao-titulo">' + t('est.titulo') + '</div>' +
+    '<div class="cartao-sub">' + t('est.sub') + '</div>';
+
+  if (est.erro) html += caixa('erro', est.erro);
+  if (est.aviso) html += caixa('atencao', est.aviso);
+
+  /* ★★★ A tabela nao pronta e dita AQUI, antes de o closer escrever o escopo:
+     descobrir depois de digitar tres paragrafos que falta cadastrar o valor da
+     hora e perder o trabalho na frente do cliente. */
+  if (tabela && tabela.pronta !== true) {
+    html += caixa('atencao', t('est.sem_tabela'));
+  }
+
+  html += '<div class="campo" style="margin-top:12px"><label for="esc' + r.id + '">' + t('est.escopo') + '</label>' +
+    '<textarea id="esc' + r.id + '" rows="5">' + esc(est.escopo || '') + '</textarea>' +
+    '<div class="ajuda">' + t('est.escopo_dica') + '</div></div>';
+
+  if (projetos.length) {
+    html += '<div class="campo"><label for="prod' + r.id + '">' + t('est.produto') + '</label>' +
+      '<select id="prod' + r.id + '">' +
+        '<option value="">' + t('est.produto_nenhum') + '</option>' +
+        projetos.map(function (p) {
+          return '<option value="' + p.id + '"' + (Number(est.produto_id) === Number(p.id) ? ' selected' : '') +
+            '>' + esc(p.nome) + '</option>';
+        }).join('') +
+      '</select><div class="ajuda">' + t('est.produto_dica') + '</div></div>';
+  }
+
+  const calculando = ocupado === 'est-' + r.id;
+  html += '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">' +
+    '<button class="btn btn-principal" data-calcular="' + r.id + '"' + (calculando ? ' disabled' : '') + '>' +
+      (calculando ? t('est.calculando') : t('est.calcular')) + '</button>' +
+  '</div>';
+
+  if (est.resultado) html += resultadoDaEstimativa(r, est.resultado);
+  return html + '</div>';
+}
+
+function resultadoDaEstimativa(r, e){
+  const modulos = Array.isArray(e.modulos) ? e.modulos : [];
+  const regra = e.regra || {};
+  let html = '<div style="margin-top:18px;border-top:1px solid var(--borda);padding-top:16px">';
+
+  /* ── a conta, modulo por modulo ─────────────────────────────────────────── */
+  html += '<div class="rotulinho">' + t('est.a_conta') + '</div>' +
+    '<div class="conta-ia">' +
+      modulos.map(function (m) {
+        return '<div class="linha-mod">' +
+          '<div class="nome">' + esc(m.nome) +
+            (m.porque ? '<div class="porque">' + esc(m.porque) + '</div>' : '') + '</div>' +
+          '<div class="numeros">' + t('est.linha', {
+            horas: (Number(m.horas) || 0).toLocaleString(lang()),
+            fator: String(m.fator == null ? 1 : m.fator).replace('.', ','),
+            valor: emReais(m.centavos),
+          }) + '</div>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+
+  html += '<div class="totais">' +
+    '<div><span>' + t('est.horas') + '</span><strong>' +
+      t('est.horas_valor', { horas: (Number(e.horas) || 0).toLocaleString(lang()) }) + '</strong></div>' +
+    '<div><span>' + t('est.hora_usada') + '</span><strong>' + emReais(regra.valor_hora_centavos) + '</strong></div>' +
+    '<div><span>' + t('est.prazo') + '</span><strong>' +
+      (Number(e.semanas) > 0 ? t('est.semanas', { n: e.semanas }) : t('est.prazo_sem')) + '</strong></div>' +
+  '</div>';
+
+  /* ★★★★★ O PISO APARECE QUANDO PEGA, com o numero calculado ao lado. Preco que
+     subiu sem explicacao parece defeito do sistema, e o closer desconfia da
+     ferramenta na frente do cliente. */
+  if (e.piso_aplicado) {
+    html += caixa('atencao', t('est.piso', {
+      calculado: emReais(e.bruto_centavos), piso: emReais(e.preco_centavos) }));
+  }
+
+  html += '<div class="preco-final"><span>' + t('est.preco') + '</span>' +
+    '<strong>' + emReais(e.preco_centavos) + '</strong></div>';
+
+  /* ── a escada ───────────────────────────────────────────────────────────── */
+  const parcelas = (e.escada && Array.isArray(e.escada.parcelas)) ? e.escada.parcelas : [];
+  const previsao = Array.isArray(e.previsao) ? e.previsao : [];
+  if (parcelas.length) {
+    html += '<div class="rotulinho">' + t('est.escada') + '</div>' +
+      '<div class="ajuda" style="margin-bottom:8px">' + t('est.escada_dica') + '</div>' +
+      '<div class="escada">' +
+        parcelas.map(function (p) {
+          const prev = previsao.find(function (x) { return Number(x.ordem) === Number(p.ordem); });
+          return '<div class="degrau">' +
+            '<div class="nome">' + esc(p.nome) +
+              (prev ? '<div class="porque">' + t('est.previsto', { data: emData(prev.previsao) }) + '</div>' : '') +
+            '</div>' +
+            '<div class="numeros">' + emReais(p.valor_centavos) + '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+  }
+
+  /* ── o que a IA quis dizer e nao e dinheiro ──────────────────────────────── */
+  [['premissas', 'est.premissas'], ['riscos', 'est.riscos'], ['perguntas', 'est.perguntas']].forEach(function (par) {
+    const lista = Array.isArray(e[par[0]]) ? e[par[0]] : [];
+    if (!lista.length) return;
+    html += '<div class="rotulinho">' + t(par[1]) + '</div>' +
+      '<ul class="ponto-lista">' + lista.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+  });
+
+  /* ★★★★ O BOTAO LEVA PARA A PROPOSTA, e nao cria proposta daqui: a tela de
+     proposta e quem sabe montar item, validade e observacao, e duplicar isso
+     aqui criaria dois caminhos para o mesmo documento. O preco e a estimativa
+     viajam na URL, e a tela de la monta o resto. */
+  if (e.produto_id && e.preco_centavos > 0) {
+    html += '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap">' +
+      '<a class="btn btn-principal" href="../propostas/?oportunidade=' + encodeURIComponent(r.oportunidade_id) +
+        '&estimativa=' + encodeURIComponent(e.id) + '">' + t('est.virar_proposta') + '</a>' +
+    '</div>';
+  }
+
+  return html + '</div>';
+}
+
+/* ★★★★★ O ESCOPO NASCE COM A NOTA DA REUNIAO DENTRO. E o pedido dele em uma
+   linha: o closer anota os pontos e a IA gera o preco. Campo vazio obrigaria
+   copiar e colar a propria nota no meio da ligacao.
+
+   ★★★★ A NOTA VEM DE `GET /reunioes/:id`, E NAO DA LISTA, de proposito: a nota
+   vai a 60.000 caracteres, e a lista traz dezenas de reunioes. Carregada na
+   lista, abrir a tela baixaria megabytes de texto que ninguem vai ler. Aqui ela
+   custa um pedido pequeno, no clique, e so da reuniao que o closer abriu.
+
+   ★★★ Se o pedido falhar, o painel abre com o campo vazio em vez de nao abrir:
+   o closer digita o escopo na mao e segue a reuniao. */
+async function abrirEstimativa(id){
+  estimando[id] = { escopo: '', produto_id: '', resultado: null };
+  ocupado = 'est-' + id;
+  desenhar();
+  try {
+    const r = await chamar('/reunioes/' + id);
+    estimando[id].escopo = (r.reuniao && r.reuniao.nota) || '';
+  } catch (e) { /* abre vazio, e o closer escreve */ }
+  ocupado = null;
+  desenhar();
+}
+
+async function calcular(id){
+  const est = estimando[id] || {};
+  est.escopo = String((el('esc' + id) && el('esc' + id).value) || '');
+  est.produto_id = (el('prod' + id) && el('prod' + id).value) || '';
+  est.erro = '';
+  est.aviso = '';
+  estimando[id] = est;
+
+  const reuniao = reunioes.find(function (x) { return Number(x.id) === Number(id); });
+  if (!reuniao) return;
+
+  ocupado = 'est-' + id;
+  desenhar();
+  try {
+    const corpo = {
+      oportunidade_id: reuniao.oportunidade_id,
+      reuniao_id: reuniao.id,
+      escopo: est.escopo,
+    };
+    if (est.produto_id) corpo.produto_id = Number(est.produto_id);
+    const r = await chamar('/estimativas', 'POST', corpo);
+    if (r.sem_modulos) {
+      /* ★★★★ Escopo vago nao e erro: e a IA dizendo o que falta perguntar. Sai
+         em ambar, com as perguntas, e nao em vermelho. */
+      est.resultado = null;
+      est.aviso = r.aviso || t('est.vago');
+      est.perguntas = r.perguntas || [];
+      est.resultado = { modulos: [], premissas: r.premissas || [], riscos: r.riscos || [],
+                        perguntas: r.perguntas || [], horas: 0, preco_centavos: 0,
+                        bruto_centavos: 0, semanas: 0, regra: {}, escada: null, previsao: [] };
+    } else {
+      est.resultado = r.estimativa || null;
+      if (r.sem_capacidade) est.aviso = t('est.sem_capacidade');
+    }
+  } catch (e) {
+    est.erro = e.message;
+  }
+  ocupado = null;
+  desenhar();
 }
 
 function linhaSugestao(reuniao_id, s){
@@ -315,6 +604,16 @@ function linhaSugestao(reuniao_id, s){
 
 // ── os botoes ──────────────────────────────────────────────────────────────
 function ligarBotoes(){
+  document.querySelectorAll('[data-estimar]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const id = Number(b.getAttribute('data-estimar'));
+      if (estimando[id]) { delete estimando[id]; desenhar(); return; }
+      abrirEstimativa(id);
+    });
+  });
+  document.querySelectorAll('[data-calcular]').forEach(function (b) {
+    b.addEventListener('click', function () { calcular(Number(b.getAttribute('data-calcular'))); });
+  });
   const ligar = el('btnLigarIa');
   if (ligar) ligar.addEventListener('click', () => mexerNaIa(true));
   const desligar = el('btnDesligarIa');
