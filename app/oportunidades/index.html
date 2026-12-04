@@ -142,6 +142,18 @@
 .troca-gente .campo{ margin-bottom:8px; }
 .troca-gente label{ font-size:11px; }
 
+/* ★★★ O seletor da VERSAO, no mesmo molde do acompanhamento logo abaixo. O
+   `.versao-item` em ambar quando ainda nao foi escolhida e de proposito: a
+   escolha e obrigatoria, e ambar e a cor de "falta fazer" no projeto, nunca
+   vermelho, porque nada falhou ainda. */
+.versao-escolha{ display:flex; gap:8px; align-items:center; margin-top:7px; }
+.versao-escolha label{ font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+                       color:var(--texto-3); white-space:nowrap; }
+.versao-item{ flex:1; min-width:0; padding:5px 8px; font-size:12px;
+              background:var(--fundo); color:var(--texto);
+              border:1px solid var(--borda-forte); border-radius:var(--raio-p); }
+.versao-item.falta{ border-color: var(--ambar); }
+
 /* ★★★ O seletor do acompanhamento, dentro do cartao do produto. */
 .mens-escolha{ display:flex; gap:8px; align-items:center; margin-top:7px; }
 .mens-escolha label{ font-size:11px; text-transform:uppercase; letter-spacing:.05em;
@@ -252,6 +264,7 @@ let oportAberta = null;
    nasceu, para a venda poder ser comparada com o que a IA calculou. */
 let precos = {};
 let mensEscolhida = {};
+let versaoEscolhida = {};   // produto_id -> versao_id
 let daEstimativa = null;
 /* ★★★ A equipe vem na mesma resposta do funil, e so para quem pode trocar.
    `trocando` guarda o id da oportunidade com a gaveta de pessoas aberta. */
@@ -748,6 +761,8 @@ function abrirGaveta(o){
   oportAberta = o;
   escolhidos = {};
   precos = {};
+  versaoEscolhida = {};
+  mensEscolhida = {};
   /* ★★★ Gaveta aberta a mao nao herda a estimativa da anterior: a proposta
      diria que nasceu de um calculo que nao e o dela. */
   daEstimativa = null;
@@ -767,11 +782,26 @@ function desenharProdutos(){
     return '<div class="prod' + on + '" data-id="' + p.id + '">' +
       '<div class="marca">' + (escolhidos[p.id] ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"></path></svg>' : '') + '</div>' +
       '<div class="n">' + esc(p.nome) + sinal +
+        /* ★★★★★ A VERSAO VEM PRIMEIRO, antes do preco e do acompanhamento,
+           porque ela MANDA nos dois: o preco de partida e o dela, e a
+           mensalidade percentual incide sobre ele. */
+        (escolhidos[p.id] && (p.versoes || []).length
+          ? '<div class="versao-escolha"><label>' + t('prop.versao') + '</label>' +
+            '<select class="versao-item' + (versaoEscolhida[p.id] ? '' : ' falta') +
+              '" data-versao="' + p.id + '">' +
+              '<option value="">' + t('prop.escolha_versao') + '</option>' +
+              p.versoes.map(function (v) {
+                return '<option value="' + v.id + '"' +
+                  (String(versaoEscolhida[p.id] || '') === String(v.id) ? ' selected' : '') + '>' +
+                  esc(v.nome) + ' (' + emReais(v.preco_centavos) + ')</option>';
+              }).join('') +
+            '</select></div>'
+          : '') +
         (escolhidos[p.id] && p.preco_editavel
           ? '<div class="preco-linha"><label>' + t('prop.preco_deste') + '</label>' +
             '<input type="text" class="preco-item" data-preco="' + p.id + '" ' +
-            'value="' + esc(precos[p.id] !== undefined ? precos[p.id] : paraCampo(p.preco_centavos)) + '" ' +
-            'placeholder="' + esc(paraCampo(p.preco_centavos)) + '"></div>'
+            'value="' + esc(precos[p.id] !== undefined ? precos[p.id] : paraCampo(precoDeVitrine(p))) + '" ' +
+            'placeholder="' + esc(paraCampo(precoDeVitrine(p))) + '"></div>'
           : '') +
         /* ★★★★★ O ACOMPANHAMENTO APARECE SO QUANDO O PRODUTO OFERECE, e sempre
            com a opcao de nao levar nenhum. Ele pediu "mensalidade opcional",
@@ -789,7 +819,11 @@ function desenharProdutos(){
             '</select></div>'
           : '') +
       '</div>' +
-      '<div class="p">' + emReais(p.preco_centavos) + '</div>' +
+      '<div class="p">' + emReais(precoDeVitrine(p)) +
+        ((p.versoes || []).length && !versaoEscolhida[p.id]
+          ? '<div style="font-size:10.5px;font-weight:400;color:var(--texto-3)">' +
+            t('cat.a_partir_de') + '</div>' : '') +
+      '</div>' +
     '</div>';
   }).join('');
 
@@ -799,10 +833,13 @@ function desenharProdutos(){
          DENTRO do cartao do produto, e sem esta guarda digitar o valor
          tiraria o produto da proposta na primeira tecla. */
       if (ev.target && ev.target.classList &&
-          (ev.target.classList.contains('preco-item') || ev.target.classList.contains('mens-item'))) return;
+          (ev.target.classList.contains('preco-item') ||
+           ev.target.classList.contains('mens-item') ||
+           ev.target.classList.contains('versao-item'))) return;
       const id = Number(d.dataset.id);
       if (escolhidos[id]) {
         delete escolhidos[id]; delete precos[id]; delete mensEscolhida[id];
+        delete versaoEscolhida[id];
       } else { escolhidos[id] = 1; }
       desenharProdutos();
     });
@@ -812,6 +849,19 @@ function desenharProdutos(){
      do conserto da leva 35: a rota passou a aceitar preco por item, e sem este
      campo a tela continuaria mandando so o de tabela. Projeto personalizado
      tem preco diferente a cada cliente; assinatura de ERP nao. */
+  el('produtos').querySelectorAll('.versao-item').forEach(function (sel) {
+    sel.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    sel.addEventListener('change', function () {
+      const id = Number(sel.getAttribute('data-versao'));
+      if (sel.value) versaoEscolhida[id] = Number(sel.value); else delete versaoEscolhida[id];
+      /* ★★★ Redesenha inteiro, e nao so o resumo: a troca de versao muda o
+         preco de partida que o campo editavel mostra, o rotulo em reais do
+         acompanhamento percentual e a borda ambar deste proprio seletor. */
+      precos = Object.assign({}, precos);
+      delete precos[id];
+      desenharProdutos();
+    });
+  });
   el('produtos').querySelectorAll('.mens-item').forEach(function (sel) {
     sel.addEventListener('click', function (ev) { ev.stopPropagation(); });
     sel.addEventListener('change', function () {
@@ -830,6 +880,24 @@ function desenharProdutos(){
   desenharResumo();
 }
 
+/* ★★★★★ O PRECO DE PARTIDA SAI DA VERSAO ESCOLHIDA, e cai no do produto
+   quando nao ha versao nenhuma. `produtos.preco_centavos` guarda a versao
+   mais barata, entao enquanto ninguem escolheu o cartao mostra ela com "a
+   partir de" ao lado: numero verdadeiro, dito como piso e nao como preco.
+
+   ★★★★ UM LUGAR SO responde isso, porque tres lugares perguntam: a vitrine,
+   o campo de preco editavel e a base da mensalidade percentual. Com a conta
+   repetida, a primeira que alguem esquecesse mostraria um numero e a
+   proposta sairia com outro. */
+function precoDeVitrine(p){
+  const vid = versaoEscolhida[p.id];
+  if (vid) {
+    const v = (p.versoes || []).find(function (x) { return Number(x.id) === Number(vid); });
+    if (v) return Number(v.preco_centavos);
+  }
+  return Number(p.preco_centavos);
+}
+
 /* ★★★★ O ROTULO MOSTRA O VALOR JA CALCULADO, e nao "8% do projeto": o closer
    precisa dizer um numero em reais ao cliente, e fazer a conta de cabeca na
    frente dele e onde o erro aparece. Base percentual usa o preco que esta na
@@ -843,7 +911,7 @@ function rotuloDaMens(m, p){
 function valorDaMens(m, p){
   if (m.base !== 'percentual') return Number(m.valor_centavos) || 0;
   const digitado = precos[p.id] !== undefined ? centavosDoCampo(precos[p.id]) : null;
-  const base = (digitado === null ? Number(p.preco_centavos) : digitado) * (escolhidos[p.id] || 1);
+  const base = (digitado === null ? precoDeVitrine(p) : digitado) * (escolhidos[p.id] || 1);
   return Math.round(base * Number(m.percentual) / 100);
 }
 
@@ -862,10 +930,14 @@ function desenharResumo(){
        tela diferente do numero da proposta e o jeito mais rapido de a pessoa
        parar de confiar na tela. */
     const unitario = (p.preco_editavel && precos[id] !== undefined)
-      ? (centavosDoCampo(precos[id]) === null ? p.preco_centavos : centavosDoCampo(precos[id]))
-      : p.preco_centavos;
+      ? (centavosDoCampo(precos[id]) === null ? precoDeVitrine(p) : centavosDoCampo(precos[id]))
+      : precoDeVitrine(p);
     total += unitario * escolhidos[id];
-    let linha = '<div class="l"><span>' + esc(p.nome) + '</span><span>' +
+    const vEsc = versaoEscolhida[id]
+      ? (p.versoes || []).find(function (x) { return Number(x.id) === Number(versaoEscolhida[id]); })
+      : null;
+    let linha = '<div class="l"><span>' + esc(p.nome) +
+      (vEsc ? '  ·  ' + esc(vEsc.nome) : '') + '</span><span>' +
       emReais(unitario * escolhidos[id]) + '</span></div>';
 
     /* ★★★★★ A MENSALIDADE APARECE EM LINHA PROPRIA, E FORA DO TOTAL DE UMA VEZ.
@@ -916,9 +988,21 @@ el('btnMontar').addEventListener('click', async function () {
       item.preco = String(precos[id]).trim();
     }
     if (mensEscolhida[id]) item.mensalidade_id = Number(mensEscolhida[id]);
+    if (versaoEscolhida[id]) item.versao_id = Number(versaoEscolhida[id]);
     return item;
   });
   if (!itens.length) return erro('gavetaAviso', t('prop.escolha_item'));
+
+  /* ★★★★★ A TELA RECUSA ANTES DE MANDAR, e o servidor recusa de novo. Nao e
+     cinto e suspensorio a toa: a guarda do servidor existe porque pedido sem
+     versao venderia pelo "a partir de", que e sempre o mais barato; a da tela
+     existe para o closer nao descobrir isso no meio da reuniao, depois de
+     clicar em montar. */
+  const semVersao = Object.keys(escolhidos).filter(function (id) {
+    const p = catalogo.find((x) => String(x.id) === String(id));
+    return p && (p.versoes || []).length && !versaoEscolhida[id];
+  });
+  if (semVersao.length) return erro('gavetaAviso', t('prop.falta_versao'));
 
   const b = el('btnMontar');
   b.disabled = true;

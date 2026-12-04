@@ -135,6 +135,54 @@ a:hover{ color: var(--violeta-200); }
 .btn-bloco{ width:100%; }
 
 /* ═══ CAMPOS ═══════════════════════════════════════════════════════════════ */
+
+/* ★★★★★ O TEMA VALE PARA TODO CONTROLE, E NAO SO PARA O QUE ESTA DENTRO DE
+   UM `.campo`. Ate a leva 42 as tres linhas abaixo estavam escritas como
+   `.campo input, .campo select, .campo textarea`, e o efeito era silencioso
+   do pior jeito: campo fora de um `.campo` caia no padrao do navegador e
+   aparecia BRANCO, com letra preta e 19px de altura, no meio de uma tela
+   escura. A gaveta do Catalogo tinha seis assim, nos marcos de entrega e nos
+   acompanhamentos, e ele descreveu exatamente o que via: "esta dando uma
+   linha branca na escrita".
+
+   Nenhuma conferencia pegava, e a razao importa: a tela DESENHA. Nao ha erro
+   de sintaxe, nao ha classe sem estilo, nao ha variavel de tema faltando. E
+   a mesma familia do `R$ R$` da leva 39, em que a varredura provava que a
+   tela funciona e nao que ela esta certa.
+
+   ★★★★ O `:where()` deixa a forca em ZERO, de proposito: tudo que ja estava
+   escrito (o `.campo input` abaixo, o `.preco-item` das oportunidades, as
+   folhas de cada tela) continua ganhando sem uma linha mudar. O que entra e
+   so o piso, para controle nenhum nascer branco de novo.
+
+   ★★★★★ E OS `:not()` MORAM DENTRO DO `:where()`, e isso nao e estilo: o
+   argumento de um `:not()` CONTA forca, mesmo quando o `:where()` esta ao
+   lado. Escrito como `:where(input):not([type=checkbox])...` com nove
+   exclusoes, a regra valia (0,9,0) e ganhava do `.campo input`, que e
+   (0,1,1): medi, e os campos da gaveta encolheram de 43px para 39px. Dentro
+   do `:where()`, o conjunto inteiro volta a zero e nada do que ja existia
+   se mexe.
+
+   ★★★★ E `width` NAO entra aqui. Quem estica para a largura toda e o
+   `.campo input`; os campos soltos vivem em linha de flex com largura
+   propria (`.marco input.peso` tem 92px), e um `width:100%` no elemento
+   desmontaria essas linhas. */
+:where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]):not([type=submit]):not([type=button]):not([type=image]):not([type=reset]), select, textarea){
+  padding:10px 12px;
+  background: var(--superficie); color: var(--texto);
+  border:1px solid var(--borda); border-radius:var(--raio-p);
+  font-size:14px; font-family:inherit; transition: var(--transicao);
+}
+:where(input, textarea)::placeholder{ color: var(--texto-3); }
+:where(input:not([type=checkbox]):not([type=radio]), select, textarea):hover{ border-color: var(--borda-forte); }
+:where(input:not([type=checkbox]):not([type=radio]), select, textarea):focus{
+  outline:none; border-color: var(--violeta); box-shadow: var(--brilho);
+  background: var(--superficie-2);
+}
+/* ★★★ O seletor nativo desenha a setinha com `color`, entao sem isto ela
+   ficava preta sobre o fundo escuro em todo `select` solto. */
+:where(select){ color-scheme: dark; }
+
 .campo{ margin-bottom:16px; }
 .campo label{
   display:block; font-size:13px; font-weight:600; color: var(--texto-2);

@@ -37,6 +37,12 @@
 .marca.fora{ color: var(--texto-3); }
 
 .gaveta-folha{ max-width:720px; }
+
+/* ★★★ O bloco do plano some quando a acao nao e criar a conta, e some DE
+   VERDADE: um `.par` com o primeiro filho vazio deixaria um buraco de meia
+   largura ao lado do contrato. Com `display:none`, o segundo filho vira o
+   primeiro da grade e ocupa a coluna da esquerda sozinho. */
+#blocoPlano:empty{ display:none; }
 .par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
 @media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
 
@@ -45,11 +51,23 @@
 .marco{ display:flex; gap:8px; align-items:center; margin-bottom:8px; }
 .marco input.nome{ flex:1 1 auto; min-width:0; }
 .marco input.peso{ flex:0 0 92px; text-align:right; }
-.marco .tirar{
+/* ★★★★★ `.tirar` SOZINHA, E NAO `.marco .tirar`. Ate a leva 42 esta regra
+   exigia um `.marco` em volta, e as mensalidades (leva 36) e as versoes usam
+   a MESMA classe fora dele: o botao "Tirar" delas desenhava cinza do
+   navegador, com letra preta, ao lado de dois irmaos escuros. E o mesmo
+   defeito da linha branca dos campos, do outro lado da linha: regra escrita
+   presa a um ancestral que o segundo uso nao tem.
+
+   A conferencia de classe usada e nao estilizada nao pega isto de proposito,
+   e vale saber por que: ela procura o NOME da classe nas folhas, e o nome
+   estava la. Entre "alguem escreveu .tirar" e ".tirar alcanca este botao" ha
+   a distancia que custou duas levas. */
+.tirar{
   flex:0 0 auto; background:none; border:1px solid var(--borda); color: var(--texto-3);
-  border-radius: var(--raio-p); padding:7px 10px; cursor:pointer; font-size:12px;
+  border-radius: var(--raio-p); padding:9px 12px; cursor:pointer; font-size:12px;
+  font-family:inherit; white-space:nowrap; transition: var(--transicao);
 }
-.marco .tirar:hover{ border-color: var(--vermelho); color: var(--vermelho); }
+.tirar:hover{ border-color: var(--vermelho); color: var(--vermelho); }
 
 .aviso-congela{
   font-size:12.5px; color: var(--texto-2); line-height:1.6;
@@ -68,19 +86,33 @@
 .tres{ display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; }
 @media (max-width: 560px){ .tres{ grid-template-columns:1fr; } }
 
+/* ── as versoes do produto ──────────────────────────────────────────────── */
+.vers{ margin-bottom:12px; }
+.vers-linha{ display:flex; gap:8px; align-items:center; margin-bottom:6px; }
+.vers-linha input.v-nome{ flex:1 1 auto; min-width:0; }
+.vers-linha input.v-preco{ flex:0 0 128px; text-align:right; }
+.vers input.v-desc{ width:100%; }
+@media (max-width: 680px){
+  .vers-linha{ flex-wrap:wrap; }
+  .vers-linha input.v-nome{ flex:1 1 100%; }
+}
+
 /* ── as mensalidades de acompanhamento ──────────────────────────────────── */
 .mens{ margin-bottom:12px; }
-.mens-linha{ display:flex; gap:8px; align-items:center; margin-bottom:6px; }
-.mens-linha input.m-nome{ flex:1 1 auto; min-width:0; }
+/* ★★★★ O NOME FICA NUMA LINHA SO PARA ELE, e os quatro controles embaixo.
+   Com os cinco lado a lado numa gaveta de 672px, o nome sobrava com 120px e
+   "Suporte basico" aparecia como "Suporte basic". A quebra morava numa
+   `@media (max-width: 680px)`, que olha a JANELA e nao a gaveta: num monitor
+   de 1180px ela nunca disparava, e o campo ficava cortado justamente em quem
+   tem tela grande. */
+.mens-linha{ display:flex; gap:8px; align-items:center; margin-bottom:6px; flex-wrap:wrap; }
+.mens-linha input.m-nome{ flex:1 1 100%; min-width:0; }
 .mens-linha select.m-base{ flex:0 0 118px; }
-.mens-linha input.m-valor{ flex:0 0 104px; text-align:right; }
+.mens-linha input.m-valor{ flex:1 1 104px; min-width:90px; text-align:right; }
 .mens-linha input.m-pct{ flex:0 0 76px; text-align:right; }
 .mens-linha select.m-ciclo{ flex:0 0 112px; }
 .mens input.m-desc{ width:100%; }
-@media (max-width: 680px){
-  .mens-linha{ flex-wrap:wrap; }
-  .mens-linha input.m-nome{ flex:1 1 100%; }
-}
+
 </style>
 </head>
 <body>
@@ -166,6 +198,10 @@ let aviso = '';
 let aberto = null;
 let marcos = [];
 let mensalidades = [];
+let versoes = [];
+/* ★★★ O plano fica fora do DOM porque o bloco dele some e volta conforme a
+   acao de pos-venda, e valor que mora so no campo morre junto com o campo. */
+let planoAtual = '';
 /* ★★★ `tabela` e `abrindoTabela` moram aqui porque o painel da precificacao e
    da TELA, e nao de um produto: ele vale para a conta inteira. */
 let tabela = null;
@@ -358,6 +394,9 @@ function desenharProduto(p){
   if ((p.marcos || []).length) {
     marcas.push('<span class="marca">' + t('cat.n_marcos').replace('{{n}}', p.marcos.length) + '</span>');
   }
+  if ((p.versoes || []).length) {
+    marcas.push('<span class="marca">' + t('cat.n_versoes').replace('{{n}}', p.versoes.length) + '</span>');
+  }
   if (p.variavel_percentual) {
     marcas.push('<span class="marca">' + Number(p.variavel_percentual) + '% ' +
       esc(p.variavel_base || '') + '</span>');
@@ -370,7 +409,13 @@ function desenharProduto(p){
         '<div class="nome">' + esc(p.nome) + '</div>' +
         (p.descricao ? '<div class="desc">' + esc(p.descricao) + '</div>' : '') +
       '</div>' +
-      '<div class="valor">' + emReais(p.preco_centavos) +
+      '<div class="valor">' +
+        /* ★★★★ "a partir de" so aparece quando ha versoes, porque so ai o
+           numero e um piso e nao um preco. Escrever isso sempre faria o
+           produto de preco fechado parecer negociavel. */
+        ((p.versoes || []).length
+          ? '<div class="ciclo" style="font-weight:400">' + t('cat.a_partir_de') + '</div>' : '') +
+        emReais(p.preco_centavos) +
         (p.recorrente ? '<div class="ciclo">' + t('cat.ciclo_' + (p.ciclo || 'mensal')) + '</div>' : '') +
       '</div>' +
     '</div>' +
@@ -406,6 +451,10 @@ function abrir(id){
     return { nome: m.nome, descricao: m.descricao || '', base: m.base,
              valor: paraCampo(m.valor_centavos), percentual: m.percentual, ciclo: m.ciclo };
   }) : [];
+  versoes = aberto ? (aberto.versoes || []).map(function (v) {
+    return { nome: v.nome, descricao: v.descricao || '', preco: paraCampo(v.preco_centavos) };
+  }) : [];
+  planoAtual = aberto ? String(aberto.plano_lider10 || '') : '';
   erro = '';
   el('produtoAviso').innerHTML = '';
   el('produtoTitulo').textContent = aberto ? aberto.nome : t('cat.novo');
@@ -421,10 +470,16 @@ function abrir(id){
     '<div class="campo"><label for="campoDescricao">' + t('cat.descricao') + '</label>' +
       '<input id="campoDescricao" type="text" value="' + esc(p.descricao || '') + '"></div>' +
     '<div class="par">' +
-      '<div class="campo"><label for="campoPreco">' + t('cat.preco') + '</label>' +
+      '<div class="campo"><label for="campoPreco">' + t('cat.preco') +
+        (versoes.length ? '  ·  ' + t('cat.a_partir_de') : '') + '</label>' +
+        /* ★★★★★ COM VERSOES, O PRECO E SO DE LEITURA, e a frase ao lado diz de
+           onde ele sai. O servidor grava aqui a versao mais barata assim que
+           a lista e salva: deixar o campo editavel faria a pessoa digitar um
+           numero, salvar, e ver outro aparecer, que e a cara de um defeito. */
         '<input id="campoPreco" type="text" inputmode="decimal" value="' +
-          esc(p.id ? paraCampo(p.preco_centavos) : '') + '" placeholder="1.500,00">' +
-        '<div class="ajuda">' + t('cat.preco_dica') + '</div></div>' +
+          esc(p.id ? paraCampo(p.preco_centavos) : '') + '" placeholder="1.500,00"' +
+          (versoes.length ? ' readonly style="opacity:.6"' : '') + '>' +
+        '<div class="ajuda">' + t(versoes.length ? 'cat.preco_pelas_versoes' : 'cat.preco_dica') + '</div></div>' +
       '<div class="campo"><label for="campoAcao">' + t('cat.acao') + '</label>' +
         '<select id="campoAcao">' + acoes.map(function (a) {
           return '<option value="' + a + '"' + (p.acao_pos_venda === a ? ' selected' : '') + '>' +
@@ -456,8 +511,17 @@ function abrir(id){
           esc(p.variavel_percentual == null ? '' : Number(p.variavel_percentual)) + '">' +
         '<div class="ajuda">' + t('cat.variavel_dica') + '</div></div>' +
       '<div class="campo"><label for="campoVariavelBase">' + t('cat.variavel_base') + '</label>' +
-        '<input id="campoVariavelBase" type="text" value="' + esc(p.variavel_base || '') + '"></div>' +
+        '<input id="campoVariavelBase" type="text" value="' + esc(p.variavel_base || '') + '" ' +
+        'placeholder="' + esc(t('cat.variavel_base_ph')) + '">' +
+        '<div class="ajuda">' + t('cat.variavel_base_dica') + '</div></div>' +
     '</div>' +
+    /* ★★★★★ AS VERSOES VEM LOGO DEPOIS DO PRECO, e nao no fim da gaveta: elas
+       respondem a pergunta "quanto custa", e quem esta preenchendo o preco
+       precisa saber ali que existe a opcao de ter mais de um. */
+    '<div class="cartao-titulo" style="margin:20px 0 4px">' + t('cat.versoes') + '</div>' +
+    '<div class="cartao-sub" style="margin-bottom:10px">' + t('cat.versoes_dica') + '</div>' +
+    '<div id="listaVersoes"></div>' +
+    '<button type="button" class="btn btn-secundario" id="btnMaisVersao">' + t('cat.mais_versao') + '</button>' +
     '<div class="cartao-titulo" style="margin:20px 0 4px">' + t('cat.entrega') + '</div>' +
     '<div class="cartao-sub" style="margin-bottom:10px">' + t('cat.entrega_dica') + '</div>' +
     '<div id="listaMarcos"></div>' +
@@ -473,14 +537,26 @@ function abrir(id){
     '<button type="button" class="btn btn-secundario" id="btnMaisMens">' + t('cat.mais_mens') + '</button>' +
     '<div class="cartao-titulo" style="margin:22px 0 4px">' + t('cat.pos_venda') + '</div>' +
     '<div class="par" style="margin-top:10px">' +
-      '<div class="campo"><label for="campoPlano">' + t('cat.plano') + '</label>' +
-        '<input id="campoPlano" type="text" value="' + esc(p.plano_lider10 || '') + '">' +
-        '<div class="ajuda">' + t('cat.plano_dica') + '</div></div>' +
+      '<div id="blocoPlano"></div>' +
       '<div class="campo"><label class="marcar" style="margin:0">' +
         '<input type="checkbox" id="campoExigeContrato"' + (p.exige_contrato ? ' checked' : '') + '>' +
         '<span>' + t('cat.exige_contrato') + '</span></label>' +
         '<div class="ajuda">' + t('cat.exige_contrato_dica') + '</div></div>' +
     '</div>';
+
+  desenharPlano();
+  el('campoAcao').addEventListener('change', desenharPlano);
+
+  desenharVersoes();
+  el('btnMaisVersao').addEventListener('click', function () {
+    lerVersoesDaTela();
+    /* ★★★ Nasce com DUAS de uma vez quando a lista esta vazia: versao sozinha
+       e recusada pelo servidor de proposito, e deixar a pessoa salvar uma so
+       para receber a recusa seria ensinar pelo erro. */
+    versoes.push({ nome: '', descricao: '', preco: '' });
+    if (versoes.length === 1) versoes.push({ nome: '', descricao: '', preco: '' });
+    desenharVersoes();
+  });
 
   desenharMarcos();
   el('btnMaisMarco').addEventListener('click', function () {
@@ -499,6 +575,111 @@ function abrir(id){
   el('btnSalvar').style.display = podeMexer ? '' : 'none';
   el('btnSalvar').textContent = t('cat.salvar');
   el('gavetaProduto').classList.add('aberta');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O PLANO DO LIDER 10
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE SO APARECE QUANDO A ACAO E CRIAR A CONTA, e esta e a metade do
+   conserto que ele pediu em 04/12: *"nao sei o que colocar"* no campo "Plano
+   no outro sistema". A resposta certa, para quase todo produto do catalogo
+   dele, e NADA, porque o campo so faz efeito em produto que provisiona conta
+   no Lider 10. Mostrar o campo nas outras tres acoes era fazer a pergunta
+   errada em tres de cada quatro produtos, e um campo que nao se sabe
+   responder ensina a desconfiar de todos os outros.
+
+   ★★★★★ E ELE VIROU SELETOR, e nao texto livre. O valor viaja para o outro
+   sistema como identificador exato: uma letra errada nao estoura em lugar
+   nenhum aqui, e so aparece la, como venda paga que nao virou conta. Texto
+   livre com consequencia do outro lado e a mesma classe de armadilha que a
+   acao de pos-venda ja tinha resolvido com `check` no banco desde a 001.
+
+   ★★★★ "OUTRO (ESCREVER)" FICA, porque o Lider 10 nao e deste projeto e pode
+   ganhar um plano amanha sem ninguem avisar aqui. A lista facilita o caso
+   comum; o campo livre impede que a facilidade vire parede. */
+const PLANOS_LIDER10 = ['start', 'pro', 'scale'];
+
+function desenharPlano(){
+  const onde = el('blocoPlano');
+  if (!onde) return;
+  const acao = el('campoAcao') ? el('campoAcao').value : '';
+  if (acao !== 'provisionar_conta') {
+    /* ★★★ O bloco some, e o valor nao se perde: `planoAtual` continua
+       guardado e volta inteiro se a pessoa trocar a acao de volta. Apagar
+       aqui faria trocar a acao sem querer apagar o plano em silencio. */
+    onde.innerHTML = '';
+    return;
+  }
+  const atual = String(planoAtual || '').trim();
+  const naLista = atual && PLANOS_LIDER10.indexOf(atual) >= 0;
+  const outro = !!atual && !naLista;
+  onde.innerHTML = '<div class="campo"><label for="campoPlano">' + t('cat.plano') + '</label>' +
+    '<select id="campoPlano">' +
+      '<option value=""' + (atual ? '' : ' selected') + '>' + t('cat.plano_nenhum') + '</option>' +
+      PLANOS_LIDER10.map(function (x) {
+        return '<option value="' + esc(x) + '"' + (atual === x ? ' selected' : '') + '>' + esc(x) + '</option>';
+      }).join('') +
+      '<option value="__outro"' + (outro ? ' selected' : '') + '>' + t('cat.plano_outro') + '</option>' +
+    '</select>' +
+    '<input id="campoPlanoOutro" type="text" style="margin-top:8px' + (outro ? '' : ';display:none') +
+      '" value="' + esc(outro ? atual : '') + '" placeholder="' + esc(t('cat.plano_outro_ph')) + '">' +
+    '<div class="ajuda">' + t('cat.plano_dica') + '</div></div>';
+
+  el('campoPlano').addEventListener('change', function () {
+    const livre = el('campoPlano').value === '__outro';
+    el('campoPlanoOutro').style.display = livre ? '' : 'none';
+    planoAtual = livre ? el('campoPlanoOutro').value : el('campoPlano').value;
+    if (livre) el('campoPlanoOutro').focus();
+  });
+  el('campoPlanoOutro').addEventListener('input', function () {
+    planoAtual = el('campoPlanoOutro').value;
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   AS VERSOES
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★ Mesma logica dos marcos e das mensalidades: le o que esta na tela ANTES
+   de redesenhar, senao acrescentar a terceira versao apagaria as duas
+   primeiras. */
+function lerVersoesDaTela(){
+  const campos = document.querySelectorAll('[data-versao]');
+  const lidos = [];
+  campos.forEach(function (linha) {
+    lidos.push({
+      nome: linha.querySelector('.v-nome').value,
+      descricao: linha.querySelector('.v-desc').value,
+      preco: linha.querySelector('.v-preco').value,
+    });
+  });
+  if (lidos.length) versoes = lidos;
+}
+
+function desenharVersoes(){
+  const onde = el('listaVersoes');
+  if (!onde) return;
+  onde.innerHTML = versoes.map(function (v, i) {
+    return '<div class="vers" data-versao="' + i + '">' +
+      '<div class="vers-linha">' +
+        '<input class="v-nome" type="text" value="' + esc(v.nome) + '" placeholder="' + esc(t('cat.versao_nome')) + '">' +
+        '<input class="v-preco" type="text" inputmode="decimal" value="' + esc(v.preco || '') + '" placeholder="8.000,00">' +
+        '<button type="button" class="tirar" data-tirar-versao="' + i + '">' + t('cat.tirar') + '</button>' +
+      '</div>' +
+      '<input class="v-desc" type="text" value="' + esc(v.descricao || '') + '" placeholder="' + esc(t('cat.versao_desc')) + '">' +
+    '</div>';
+  }).join('') || '<div class="cartao-sub">' + t('cat.sem_versoes') + '</div>';
+
+  onde.querySelectorAll('[data-tirar-versao]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      lerVersoesDaTela();
+      versoes.splice(Number(b.getAttribute('data-tirar-versao')), 1);
+      /* ★★★ Tirar a penultima tira as duas: uma versao sozinha e recusada
+         pelo servidor, e deixar a tela num estado que nao salva seria
+         guardar a recusa para o momento em que ela mais atrapalha. */
+      if (versoes.length === 1) versoes = [];
+      desenharVersoes();
+    });
+  });
 }
 
 /* ★★★ Os marcos sao redesenhados inteiros a cada mudanca de quantidade, e o
@@ -602,11 +783,21 @@ function desenharMens(){
 function oQueFoiEditado(){
   lerMarcosDaTela();
   lerMensDaTela();
+  lerVersoesDaTela();
   const recorrente = el('campoRecorrente').checked;
+  /* ★★★★ O plano so viaja quando a acao e criar a conta. Trocar a acao e
+     salvar limpa o plano de proposito: produto que nao provisiona guardando
+     um plano seria uma linha que nao faz nada e que alguem um dia leria como
+     se fizesse. */
+  const acao = el('campoAcao').value;
+  const plano = acao === 'provisionar_conta' ? String(planoAtual || '').trim() : '';
   return {
     nome: el('campoNome').value,
     descricao: el('campoDescricao').value,
-    preco: el('campoPreco').value,
+    /* ★★★★ Com versoes, o preco nao viaja: quem manda nele e a versao mais
+       barata, decidida no servidor. Reenviar o que esta na tela faria o
+       campo travado ganhar do calculo, que e o avesso do que a tela diz. */
+    preco: versoes.length ? undefined : el('campoPreco').value,
     preco_editavel: el('campoPrecoEditavel').checked,
     recorrente: recorrente,
     ciclo: el('campoCiclo').value,
@@ -614,11 +805,17 @@ function oQueFoiEditado(){
     sinal_percentual: el('campoSinal').value,
     variavel_percentual: el('campoVariavel').value,
     variavel_base: el('campoVariavelBase').value,
-    acao_pos_venda: el('campoAcao').value,
-    plano_lider10: el('campoPlano').value,
+    acao_pos_venda: acao,
+    plano_lider10: plano,
     exige_contrato: el('campoExigeContrato').checked,
     marcos: marcos.filter(function (m) { return String(m.nome || '').trim(); }),
     mensalidades: mensalidades.filter(function (m) { return String(m.nome || '').trim(); }),
+    /* ★★★ A linha em branco que a pessoa acrescentou e nao preencheu nao e
+       versao, e sai aqui: mandar as duas vazias faria o servidor recusar o
+       salvamento inteiro por causa de um clique a mais. */
+    versoes: versoes.filter(function (v) {
+      return String(v.nome || '').trim() || String(v.preco || '').trim();
+    }),
   };
 }
 
