@@ -1,7 +1,23 @@
 {
  "/": {
   "data": "2026-12-04",
-  "marca": "395e8e4b4052fc3e"
+  "marca": "6b988836f26e6e94"
+ },
+ "/alternativas/pipedrive/": {
+  "data": "2026-12-04",
+  "marca": "2c9c56f4e5b14ad2"
+ },
+ "/alternativas/piperun/": {
+  "data": "2026-12-04",
+  "marca": "cb67e40e908d1fde"
+ },
+ "/alternativas/ploomes/": {
+  "data": "2026-12-04",
+  "marca": "6b7707cb17f1fad3"
+ },
+ "/comissao/": {
+  "data": "2026-12-04",
+  "marca": "b3a73c77104d84d3"
  },
  "/en/": {
   "data": "2026-12-04",
@@ -27,9 +43,33 @@
   "data": "2026-12-04",
   "marca": "07adf2462aadacbd"
  },
+ "/pagamento-na-proposta/": {
+  "data": "2026-12-04",
+  "marca": "c1fae326836f243a"
+ },
+ "/para/agencias/": {
+  "data": "2026-12-04",
+  "marca": "1b1862cced51629a"
+ },
+ "/para/equipe-sdr-closer/": {
+  "data": "2026-12-04",
+  "marca": "4d14d8a81327641a"
+ },
+ "/planilha-de-comissao/": {
+  "data": "2026-12-04",
+  "marca": "b13af11d2ad005f2"
+ },
  "/privacidade/": {
   "data": "2026-12-04",
   "marca": "cb60051213f29b99"
+ },
+ "/proposta-e-assinatura/": {
+  "data": "2026-12-04",
+  "marca": "1bebf95522dbe432"
+ },
+ "/proposta-que-trava-a-venda/": {
+  "data": "2026-12-04",
+  "marca": "4aa6099952cea29b"
  },
  "/termos/": {
   "data": "2026-12-04",
