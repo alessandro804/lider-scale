@@ -87,6 +87,35 @@
                   font-variant-numeric:tabular-nums; }
 .degrau .numeros{ font-weight:700; color:var(--texto); }
 
+/* ★★★ A LINHA EDITAVEL (leva 41) nasce da mesma `.linha-mod`, e so troca o
+   que precisa: campos no lugar do texto. Classe nova inteira duplicaria
+   borda, espacamento e alinhamento, e um dia as duas discordariam. */
+.linha-mod-edit{ align-items:center; }
+.linha-mod-edit .nome{ flex:1 1 auto; min-width:0; }
+.linha-mod-edit .nome input{ width:100%; background:var(--superficie-2); color:var(--texto);
+                             border:1px solid var(--borda); border-radius:8px;
+                             padding:7px 9px; font-size:14px; font-weight:600;
+                             font-family:inherit; }
+.numeros-edit{ display:flex; gap:7px; align-items:center; flex:0 0 auto; }
+.numeros-edit input.horas{ width:66px; text-align:right; background:var(--superficie-2);
+                           color:var(--texto); border:1px solid var(--borda); border-radius:8px;
+                           padding:7px 8px; font-size:13px; font-family:inherit;
+                           font-variant-numeric:tabular-nums; }
+.numeros-edit select{ background:var(--superficie-2); color:var(--texto);
+                      border:1px solid var(--borda); border-radius:8px;
+                      padding:7px 8px; font-size:13px; font-family:inherit; }
+.numeros-edit .parte{ min-width:96px; text-align:right; font-weight:700; color:var(--texto);
+                      font-variant-numeric:tabular-nums; }
+.btn-tirar{ background:transparent; border:1px solid var(--borda); color:var(--texto-2);
+            border-radius:8px; width:30px; height:30px; font-size:17px; line-height:1;
+            cursor:pointer; flex:0 0 auto; }
+.btn-tirar:hover:not(:disabled){ border-color:var(--vermelho); color:var(--vermelho); }
+.btn-tirar:disabled{ opacity:.5; cursor:default; }
+/* ★★★ o que a IA disse, depois do ajuste: informativo, nunca vermelho. */
+.ajustada{ margin-top:10px; font-size:12px; color:var(--texto-2);
+           background:var(--superficie-2); border:1px solid var(--borda);
+           border-radius:8px; padding:8px 10px; }
+
 .totais{ display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:12px; }
 .totais > div{ background:var(--superficie-2); border-radius:10px; padding:10px 12px; }
 .totais span{ display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em;
@@ -441,20 +470,69 @@ function resultadoDaEstimativa(r, e){
   let html = '<div style="margin-top:18px;border-top:1px solid var(--borda);padding-top:16px">';
 
   /* ── a conta, modulo por modulo ─────────────────────────────────────────── */
+  /* ★★★★★ A CONTA E EDITAVEL (leva 41), e foi o pedido dele em 04/12: "o
+     comercial colocar na reuniao e sair o orcamento na hora". Numa reuniao o
+     closer sabe que aquele modulo e 40 horas e nao 80, o cliente dispensa um
+     pedaco ali na mesa, e aparece um item que a IA nao viu. Antes disto o
+     unico caminho era reescrever o escopo e pedir de novo, jogando fora tudo
+     que ja estava certo.
+
+     ★★★★★ A TELA NAO MULTIPLICA NADA. Ela manda as horas e recebe o preco: o
+     calculo mora no servidor, pela regra CONGELADA daquela estimativa. Se
+     alguem mexer no valor da hora no meio da reuniao, o preco que o cliente
+     esta vendo nao se move sozinho.
+
+     ★★★★ O DESENHO SO ACONTECE AO ACRESCENTAR, TIRAR OU REFAZER, nunca a cada
+     tecla: redesenhar enquanto a pessoa digita tira o foco do campo e come o
+     numero no meio. */
+  const trava = ocupado === 'ajuste-' + r.id;
   html += '<div class="rotulinho">' + t('est.a_conta') + '</div>' +
     '<div class="conta-ia">' +
-      modulos.map(function (m) {
-        return '<div class="linha-mod">' +
-          '<div class="nome">' + esc(m.nome) +
-            (m.porque ? '<div class="porque">' + esc(m.porque) + '</div>' : '') + '</div>' +
-          '<div class="numeros">' + t('est.linha', {
-            horas: (Number(m.horas) || 0).toLocaleString(lang()),
-            fator: String(m.fator == null ? 1 : m.fator).replace('.', ','),
-            valor: emReais(m.centavos),
-          }) + '</div>' +
+      modulos.map(function (m, i) {
+        const base = 'mod' + r.id + '-' + i;
+        return '<div class="linha-mod linha-mod-edit">' +
+          '<div class="nome">' +
+            '<input type="text" id="' + base + '-nome" value="' + esc(m.nome || '') + '"' +
+              (trava ? ' disabled' : '') + ' maxlength="120">' +
+            (m.porque ? '<div class="porque">' + esc(m.porque) + '</div>' : '') +
+          '</div>' +
+          '<div class="numeros numeros-edit">' +
+            '<input type="text" class="horas" id="' + base + '-horas" value="' +
+              esc(String(Number(m.horas) || 0).replace('.', ',')) + '"' + (trava ? ' disabled' : '') + '>' +
+            '<select id="' + base + '-cx"' + (trava ? ' disabled' : '') + '>' +
+              ['baixa', 'media', 'alta'].map(function (c) {
+                return '<option value="' + c + '"' +
+                  (String(m.complexidade || 'media') === c ? ' selected' : '') +
+                  '>' + t('est.cx_' + c) + '</option>';
+              }).join('') +
+            '</select>' +
+            '<span class="parte">' + emReais(m.centavos) + '</span>' +
+            '<button class="btn-tirar" data-tirar="' + r.id + '" data-i="' + i + '"' +
+              (trava ? ' disabled' : '') + ' title="' + esc(t('est.tirar')) + '">&times;</button>' +
+          '</div>' +
         '</div>';
       }).join('') +
     '</div>';
+
+  html += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' +
+    '<button class="btn btn-fantasma" data-acrescentar="' + r.id + '"' + (trava ? ' disabled' : '') + '>' +
+      t('est.acrescentar') + '</button>' +
+    '<button class="btn btn-secundario" data-refazer="' + r.id + '"' + (trava ? ' disabled' : '') + '>' +
+      (trava ? t('est.refazendo') : t('est.refazer')) + '</button>' +
+  '</div>';
+
+  /* ★★★★★ O QUE A IA DISSE FICA A VISTA depois do primeiro ajuste. Sem isto,
+     um mes depois ninguem sabe se o projeto saiu caro porque a IA errou ou
+     porque o closer mexeu, e a conversa perde o numero. */
+  if (e.modulos_ia && Array.isArray(e.modulos_ia) && e.modulos_ia.length) {
+    const horasIa = e.modulos_ia.reduce(function (soma, m) { return soma + (Number(m.horas) || 0); }, 0);
+    const centavosIa = e.modulos_ia.reduce(function (soma, m) { return soma + (Number(m.centavos) || 0); }, 0);
+    html += '<div class="ajustada">' + t('est.ajustada', {
+      horas_ia: horasIa.toLocaleString(lang()),
+      valor_ia: emReais(centavosIa),
+      horas: (Number(e.horas) || 0).toLocaleString(lang()),
+    }) + '</div>';
+  }
 
   html += '<div class="totais">' +
     '<div><span>' + t('est.horas') + '</span><strong>' +
@@ -559,7 +637,13 @@ async function calcular(id){
       escopo: est.escopo,
     };
     if (est.produto_id) corpo.produto_id = Number(est.produto_id);
-    const r = await chamar('/estimativas', 'POST', corpo);
+    /* ★★★★★ MESMO DEFEITO DA TELA DE CATALOGO, e da mesma leva: aqui tambem
+       saia GET em vez de POST. Como existe uma rota de LEITURA no mesmo
+       endereco, ela respondia 200 com a lista, nada estourava, e o botao
+       parecia funcionar sem a IA ter sido chamada uma unica vez. */
+    const r = await chamar('/estimativas', {
+      method: 'POST', body: JSON.stringify(corpo),
+    });
     if (r.sem_modulos) {
       /* ★★★★ Escopo vago nao e erro: e a IA dizendo o que falta perguntar. Sai
          em ambar, com as perguntas, e nao em vermelho. */
@@ -602,8 +686,98 @@ function linhaSugestao(reuniao_id, s){
     '</div></div>';
 }
 
+/* ★★★★ LER A TELA ANTES DE REDESENHAR. Acrescentar ou tirar uma linha
+   redesenha o painel inteiro, e o que a pessoa digitou nas outras linhas e nao
+   mandou ainda viveria so no DOM. Sem esta leitura, acrescentar uma linha
+   apagaria as horas que ela acabou de corrigir nas de cima. */
+function lerModulosDaTela(id, e){
+  const lista = Array.isArray(e.modulos) ? e.modulos : [];
+  return lista.map(function (m, i) {
+    const base = 'mod' + id + '-' + i;
+    const nome = el(base + '-nome');
+    const horas = el(base + '-horas');
+    const cx = el(base + '-cx');
+    return Object.assign({}, m, {
+      nome: nome ? nome.value : m.nome,
+      horas: horas ? horas.value : m.horas,
+      complexidade: cx ? cx.value : (m.complexidade || 'media'),
+    });
+  });
+}
+
+function acrescentarModulo(id){
+  const est = estimando[id];
+  if (!est || !est.resultado) return;
+  est.resultado.modulos = lerModulosDaTela(id, est.resultado)
+    .concat([{ nome: '', horas: '', complexidade: 'media', centavos: 0, fator: 1 }]);
+  est.erro = '';
+  desenhar();
+  /* ★★★ o foco vai para o campo novo: acrescentar uma linha e sempre para
+     escrever nela, e obrigar a pessoa a procurar o campo com o mouse no meio
+     da reuniao e cobrar um passo que o sistema pode dar. */
+  const novo = el('mod' + id + '-' + (est.resultado.modulos.length - 1) + '-nome');
+  if (novo) novo.focus();
+}
+
+function tirarModulo(id, i){
+  const est = estimando[id];
+  if (!est || !est.resultado) return;
+  const lista = lerModulosDaTela(id, est.resultado);
+  lista.splice(i, 1);
+  est.resultado.modulos = lista;
+  est.erro = '';
+  desenhar();
+}
+
+/* ★★★★★ O PRECO VEM DO SERVIDOR, SEMPRE. A tela manda nome, horas e
+   complexidade de cada linha e recebe a conta inteira de volta, refeita pela
+   regra congelada daquela estimativa. Multiplicar aqui seria ter duas contas
+   no sistema, e um dia elas discordariam. */
+async function refazerConta(id){
+  const est = estimando[id];
+  if (!est || !est.resultado || !est.resultado.id) return;
+
+  const modulos = lerModulosDaTela(id, est.resultado).map(function (m) {
+    return { nome: m.nome, horas: m.horas, complexidade: m.complexidade };
+  });
+  est.resultado.modulos = est.resultado.modulos.map(function (m, i) {
+    return Object.assign({}, m, modulos[i]);
+  });
+
+  ocupado = 'ajuste-' + id;
+  est.erro = '';
+  est.aviso = '';
+  desenhar();
+  try {
+    const r = await chamar('/estimativas/' + est.resultado.id + '/modulos', {
+      method: 'PUT', body: JSON.stringify({ modulos: modulos }),
+    });
+    est.resultado = r.estimativa || est.resultado;
+    if (r.sem_capacidade) est.aviso = t('est.sem_capacidade');
+  } catch (err) {
+    est.erro = err.message;
+  }
+  ocupado = '';
+  desenhar();
+}
+
 // ── os botoes ──────────────────────────────────────────────────────────────
 function ligarBotoes(){
+  document.querySelectorAll('[data-acrescentar]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      acrescentarModulo(Number(b.getAttribute('data-acrescentar')));
+    });
+  });
+  document.querySelectorAll('[data-tirar]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      tirarModulo(Number(b.getAttribute('data-tirar')), Number(b.getAttribute('data-i')));
+    });
+  });
+  document.querySelectorAll('[data-refazer]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      refazerConta(Number(b.getAttribute('data-refazer')));
+    });
+  });
   document.querySelectorAll('[data-estimar]').forEach(function (b) {
     b.addEventListener('click', function () {
       const id = Number(b.getAttribute('data-estimar'));

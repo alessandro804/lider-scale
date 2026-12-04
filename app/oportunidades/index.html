@@ -453,7 +453,14 @@ async function salvarTroca(id){
   if (!Object.keys(corpo).length) { trocando = null; desenharQuadro(); return; }
 
   try {
-    const r = await chamar('/oportunidades/' + id, 'PATCH', corpo);
+    /* ★★★★★ DOIS ARGUMENTOS, E O SEGUNDO E OBJETO. Ate 04/12 esta linha
+       passava o metodo solto, e o pedido saia como GET: a gaveta fechava, a
+       tela recarregava, e NADA tinha sido trocado. O recado logo abaixo
+       contava quantas comissoes moveram lendo uma resposta que nunca existiu.
+       A troca de closer e de SDR da leva 38 nunca funcionou no navegador. */
+    const r = await chamar('/oportunidades/' + id, {
+      method: 'PATCH', body: JSON.stringify(corpo),
+    });
     trocando = null;
     await carregar();
 
@@ -492,7 +499,14 @@ async function virarProspeccao(id){
   if (!o) return;
   const novo = !o.prospeccao_conta;
   try {
-    await chamar('/oportunidades/' + id, 'PATCH', { prospeccao_conta: novo });
+    /* ★★★★★ O MESMO DEFEITO, e aqui ele era o pior dos quatro: o pedido saia
+       como GET, o servidor nao mudava nada, e a linha seguinte virava a
+       bandeira NA TELA. A pessoa via a mudanca acontecer, lia o aviso de
+       certo, e ao recarregar estava tudo como antes. Tela que mente e pior
+       que tela que recusa. */
+    await chamar('/oportunidades/' + id, {
+      method: 'PATCH', body: JSON.stringify({ prospeccao_conta: novo }),
+    });
     o.prospeccao_conta = novo;
     desenharQuadro();
     certo('aviso', t(novo ? 'op.prospeccao_sim' : 'op.prospeccao_nao') + ' ' + t('op.prospeccao_dica'));

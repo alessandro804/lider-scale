@@ -287,7 +287,17 @@ async function salvarTabela(){
        hora da conta e todo projeto passaria a custar o piso. */
     Object.keys(corpo).forEach(function (k) { if (corpo[k] === null) delete corpo[k]; });
 
-    const r = await chamar('/precificacao', 'PUT', corpo);
+    /* ★★★★★ DOIS ARGUMENTOS, E O SEGUNDO E OBJETO. Ate 04/12 esta linha
+       chamava com TRES (`chamar('/precificacao', 'PUT', corpo)`), e o efeito
+       era o pior possivel: o `'PUT'` caia no lugar das opcoes, por ser texto
+       nao virava nada que o navegador entendesse, o corpo era descartado, e o
+       pedido saia como GET. O servidor devolvia a tabela como ela estava, a
+       tela escrevia "Tabela salva." e o painel continuava pedindo o cadastro,
+       na mesma tela. Ele viu os dois ao mesmo tempo e achou que era a tela
+       que nao atualizava. */
+    const r = await chamar('/precificacao', {
+      method: 'PUT', body: JSON.stringify(corpo),
+    });
     tabela = r.tabela || tabela;
     abrindoTabela = false;
     aviso = t('pre.salva');

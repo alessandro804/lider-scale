@@ -72,6 +72,23 @@ async function chamar(caminho, opcoes) {
   // ★★★ O TEMPO LIMITE E DAQUI, nao do navegador. Sem ele, uma chamada pode
   //   ficar pendurada por minutos com o botao travado em "Entrando", e a
   //   pessoa nao sabe se espera ou se desistiu.
+  // ★★★★★ OPCOES TEM DE SER OBJETO, E ISTO RECUSA EM ALTO E BOM SOM. Escrito
+  //   `chamar('/x', 'PUT', corpo)`, o `'PUT'` cai aqui, o `Object.assign`
+  //   espalha as LETRAS dele ({0:'P',1:'U',2:'T'}), o navegador nao entende
+  //   nenhuma, o terceiro argumento some, e o pedido sai como GET. Nada
+  //   estoura: a tela escreve "salvo" e nada foi salvo.
+  //
+  //   Foi assim que quatro acoes ficaram mortas no navegador, das levas 35,
+  //   37 e 38, sem ninguem perceber. Quem conserta de verdade e a conferencia
+  //   estatica da varredura do front, que pega antes de subir; isto aqui e a
+  //   rede embaixo, para o dia em que alguem escrever a quinta.
+  if (opcoes != null && (typeof opcoes !== 'object' || Array.isArray(opcoes))) {
+    console.error('[chamar] as opcoes precisam ser um objeto, e vieram como '
+      + (Array.isArray(opcoes) ? 'lista' : typeof opcoes)
+      + '. Use chamar(caminho, { method, body }).');
+    throw new Error('Nao foi possivel completar esta acao. Tente de novo em instantes.');
+  }
+
   let r;
   try {
     const corta = new AbortController();
