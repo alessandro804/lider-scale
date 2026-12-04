@@ -2,17 +2,27 @@
 
 > A complete sales system: pipeline, proposals signed by link, deposits collected on the spot and commission calculated on its own. See the health of your sales floor in one minute.
 
-Sales management software by Lider Commerce. It follows every deal from the first contact to the confirmed payment: pipeline, meetings, proposals signed by link, deposits, receivables and automatic commission. Available in English, Spanish and Portuguese.
+Sales management software by Lider Commerce, a Brazilian company based in Nova Serrana, Minas Gerais. It follows every deal from the first contact to the confirmed payment: pipeline, meetings, proposals signed by link, deposits, receivables and automatic commission. One system, in English, Spanish and Portuguese, sold in Brazilian real, US dollar and euro.
+
+## Who it is for
+Sales teams that sell high ticket and need to know, without asking anyone, how much was sold, how much actually came in, who is above target and what is stuck. Four roles with four different screens: SDR, closer, manager and finance.
 
 ## Pages
-- [English](https://liderscale.com/en/): main page in English
-- [Espanol](https://liderscale.com/es/): main page in Spanish
-- [Portugues](https://liderscale.com/): main page in Portuguese
+- [Lider Scale, Portuguese](https://liderscale.com/): what the system does, how a deal flows, pricing and frequent questions
+- [Lider Scale, English](https://liderscale.com/en/): what the system does, how a deal flows, pricing and frequent questions
+- [Lider Scale, Spanish](https://liderscale.com/es/): what the system does, how a deal flows, pricing and frequent questions
+- [Terms of Use, Portuguese](https://liderscale.com/termos/): signing up, payment, cancellation, refund and responsibilities
+- [Privacy Policy, Portuguese](https://liderscale.com/privacidade/): what data is processed, on what legal basis and how to exercise your rights
+- [Terms of Use, English](https://liderscale.com/en/terms/): signing up, payment, cancellation, refund and responsibilities
+- [Privacy Policy, English](https://liderscale.com/en/privacy/): what data is processed, on what legal basis and how to exercise your rights
+- [Terms of Use, Spanish](https://liderscale.com/es/terminos/): signing up, payment, cancellation, refund and responsibilities
+- [Privacy Policy, Spanish](https://liderscale.com/es/privacidad/): what data is processed, on what legal basis and how to exercise your rights
 
 ## Pricing
 - Onboarding, one time: R$ 2.000 / US$ 449 / € 399
 - Monthly, up to 4 users: R$ 1.500 / US$ 349 / € 299
 - Additional user, per month: R$ 200 / US$ 49 / € 39
+- Everything is included in the monthly fee; there is no module sold apart.
 
 ## How a deal flows
 1. The lead arrives and already has an owner
@@ -21,3 +31,6 @@ Sales management software by Lider Commerce. It follows every deal from the firs
 4. The client accepts and signs by link
 5. The deposit lands before you leave the room
 6. The project opens and the commission is calculated
+
+## Contact
+WhatsApp: https://wa.me/5537984102079
