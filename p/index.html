@@ -266,6 +266,11 @@ body{
   .topo h1{ font-size:21px; }
   .total .val{ font-size:23px; }
 }
+
+/* ★★★ O total do acompanhamento vem em violeta e menor que o do projeto: os
+   dois sao importantes, mas o do projeto e o numero da decisao. */
+.total.rec .val{ font-size:.82em; color:var(--violeta-200, #CFB4FD); }
+.total.rec{ margin-top:4px; }
 </style>
 </head>
 <body>
@@ -336,7 +341,9 @@ const FRASES = {
     cartao_aberto: 'A pagina de pagamento abriu numa aba nova. Se nao abriu, use o botao de novo.',
     erro_sinal: 'Nao foi possivel gerar a cobranca agora. Tente de novo em instantes.',
     baixar_pdf: 'Baixar em PDF', baixando: 'Preparando',
-    ciclo_mensal: 'mensal', ciclo_anual: 'anual',
+    ciclo_mensal: 'mensal', ciclo_anual: 'anual', ciclo_trimestral: 'trimestral',
+    total_uma_vez: 'Total do projeto', total_recorrente: 'Acompanhamento',
+    por_mensal: 'por mes', por_trimestral: 'por trimestre', por_anual: 'por ano',
     erro_pdf: 'Nao foi possivel gerar o PDF agora. Tente de novo em instantes.',
   },
   en: {
@@ -378,7 +385,9 @@ const FRASES = {
     cartao_aberto: 'The payment page opened in a new tab. If it did not, press the button again.',
     erro_sinal: 'Could not create the charge right now. Try again in a moment.',
     baixar_pdf: 'Download as PDF', baixando: 'Preparing',
-    ciclo_mensal: 'monthly', ciclo_anual: 'yearly',
+    ciclo_mensal: 'monthly', ciclo_anual: 'yearly', ciclo_trimestral: 'quarterly',
+    total_uma_vez: 'Project total', total_recorrente: 'Ongoing support',
+    por_mensal: 'a month', por_trimestral: 'a quarter', por_anual: 'a year',
     erro_pdf: 'Could not generate the PDF right now. Try again in a moment.',
   },
   es: {
@@ -420,7 +429,9 @@ const FRASES = {
     cartao_aberto: 'La pagina de pago se abrio en una pestana nueva. Si no se abrio, usa el boton otra vez.',
     erro_sinal: 'No fue posible generar el cobro ahora. Intenta de nuevo en instantes.',
     baixar_pdf: 'Descargar en PDF', baixando: 'Preparando',
-    ciclo_mensal: 'mensual', ciclo_anual: 'anual',
+    ciclo_mensal: 'mensual', ciclo_anual: 'anual', ciclo_trimestral: 'trimestral',
+    total_uma_vez: 'Total del proyecto', total_recorrente: 'Acompanamiento',
+    por_mensal: 'mensualmente', por_trimestral: 'por trimestre', por_anual: 'anualmente',
     erro_pdf: 'No fue posible generar el PDF ahora. Intenta de nuevo en instantes.',
   },
 };
@@ -863,7 +874,21 @@ function desenhar(p){
       '</div>' +
       '<div class="corpo">' +
         '<div class="secao"><div class="rotulo">' + f('incluido') + '</div>' + itens +
-          '<div class="total"><div class="rot">' + f('total') + '</div><div class="val">' + texto(p.total) + '</div></div>' +
+          /* ★★★★★ O CLIENTE VE OS DOIS NUMEROS, e nunca a soma deles. Um
+             projeto de R$ 25.000 com acompanhamento de R$ 399 por mes
+             aparecia como "Total: R$ 25.399,00", e isso nao e verdade em
+             nenhum mes: no primeiro ele paga os dois, e do segundo em diante
+             so a mensalidade. Numero errado numa proposta custa a venda, e
+             custa mais depois, quando o cliente percebe. */
+          '<div class="total"><div class="rot">' +
+            f(p.recorrente_centavos ? 'total_uma_vez' : 'total') + '</div>' +
+            '<div class="val">' + texto(p.de_uma_vez || p.total) + '</div></div>' +
+          (p.recorrente_centavos
+            ? '<div class="total rec"><div class="rot">' + f('total_recorrente') + '</div>' +
+              '<div class="val">' + texto(p.recorrente) + ' ' +
+              texto(FRASES[idiomaAtual()]['por_' + (p.recorrente_ciclo || 'mensal')] || '') +
+              '</div></div>'
+            : '') +
         '</div>' +
         '<div class="secao"><div class="rotulo">' + f('pagamento') + '</div>' + parcelas + '</div>' +
         obs +

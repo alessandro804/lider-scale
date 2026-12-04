@@ -141,6 +141,17 @@
               background:var(--fundo); border:1px solid var(--borda); cursor:default; }
 .troca-gente .campo{ margin-bottom:8px; }
 .troca-gente label{ font-size:11px; }
+
+/* ★★★ O seletor do acompanhamento, dentro do cartao do produto. */
+.mens-escolha{ display:flex; gap:8px; align-items:center; margin-top:7px; }
+.mens-escolha label{ font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+                     color:var(--texto-3); white-space:nowrap; }
+.mens-item{ flex:1; min-width:0; padding:5px 8px; font-size:12px;
+            background:var(--fundo); color:var(--texto);
+            border:1px solid var(--borda-forte); border-radius:var(--raio-p); }
+/* ★★★ A linha do que repete fica em violeta e com o ciclo escrito, para nao
+   ser lida como mais uma parcela do projeto. */
+.resumo .l.rec span{ color:var(--violeta-200); }
 </style>
 </head>
 <body>
@@ -240,6 +251,7 @@ let oportAberta = null;
    como editavel. `daEstimativa` guarda de qual estimativa esta proposta
    nasceu, para a venda poder ser comparada com o que a IA calculou. */
 let precos = {};
+let mensEscolhida = {};
 let daEstimativa = null;
 /* ★★★ A equipe vem na mesma resposta do funil, e so para quem pode trocar.
    `trocando` guarda o id da oportunidade com a gaveta de pessoas aberta. */
@@ -747,6 +759,21 @@ function desenharProdutos(){
             'value="' + esc(precos[p.id] !== undefined ? precos[p.id] : paraCampo(p.preco_centavos)) + '" ' +
             'placeholder="' + esc(paraCampo(p.preco_centavos)) + '"></div>'
           : '') +
+        /* ★★★★★ O ACOMPANHAMENTO APARECE SO QUANDO O PRODUTO OFERECE, e sempre
+           com a opcao de nao levar nenhum. Ele pediu "mensalidade opcional",
+           e opcional de verdade quer dizer que "sem acompanhamento" e uma
+           escolha visivel, e nao o resultado de nao ter clicado. */
+        (escolhidos[p.id] && (p.mensalidades || []).length
+          ? '<div class="mens-escolha"><label>' + t('prop.acompanhamento') + '</label>' +
+            '<select class="mens-item" data-mens="' + p.id + '">' +
+              '<option value="">' + t('prop.sem_acompanhamento') + '</option>' +
+              p.mensalidades.map(function (m) {
+                return '<option value="' + m.id + '"' +
+                  (String(mensEscolhida[p.id] || '') === String(m.id) ? ' selected' : '') + '>' +
+                  esc(m.nome) + ' (' + rotuloDaMens(m, p) + ')</option>';
+              }).join('') +
+            '</select></div>'
+          : '') +
       '</div>' +
       '<div class="p">' + emReais(p.preco_centavos) + '</div>' +
     '</div>';
@@ -757,9 +784,12 @@ function desenharProdutos(){
       /* ★★★ Clique no campo de preco nao pode desmarcar o item: o campo mora
          DENTRO do cartao do produto, e sem esta guarda digitar o valor
          tiraria o produto da proposta na primeira tecla. */
-      if (ev.target && ev.target.classList && ev.target.classList.contains('preco-item')) return;
+      if (ev.target && ev.target.classList &&
+          (ev.target.classList.contains('preco-item') || ev.target.classList.contains('mens-item'))) return;
       const id = Number(d.dataset.id);
-      if (escolhidos[id]) { delete escolhidos[id]; delete precos[id]; } else { escolhidos[id] = 1; }
+      if (escolhidos[id]) {
+        delete escolhidos[id]; delete precos[id]; delete mensEscolhida[id];
+      } else { escolhidos[id] = 1; }
       desenharProdutos();
     });
   });
@@ -768,6 +798,14 @@ function desenharProdutos(){
      do conserto da leva 35: a rota passou a aceitar preco por item, e sem este
      campo a tela continuaria mandando so o de tabela. Projeto personalizado
      tem preco diferente a cada cliente; assinatura de ERP nao. */
+  el('produtos').querySelectorAll('.mens-item').forEach(function (sel) {
+    sel.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    sel.addEventListener('change', function () {
+      const id = Number(sel.getAttribute('data-mens'));
+      if (sel.value) mensEscolhida[id] = Number(sel.value); else delete mensEscolhida[id];
+      desenharResumo();
+    });
+  });
   el('produtos').querySelectorAll('.preco-item').forEach(function (campo) {
     campo.addEventListener('input', function () {
       const id = Number(campo.dataset.preco);
@@ -778,6 +816,23 @@ function desenharProdutos(){
   desenharResumo();
 }
 
+/* ★★★★ O ROTULO MOSTRA O VALOR JA CALCULADO, e nao "8% do projeto": o closer
+   precisa dizer um numero em reais ao cliente, e fazer a conta de cabeca na
+   frente dele e onde o erro aparece. Base percentual usa o preco que esta na
+   tela AGORA, que pode ser o que ele acabou de digitar. */
+function rotuloDaMens(m, p){
+  const centavos = valorDaMens(m, p);
+  const porCiclo = t('prop.por_' + (m.ciclo || 'mensal')) || '';
+  return emReais(centavos) + ' ' + porCiclo;
+}
+
+function valorDaMens(m, p){
+  if (m.base !== 'percentual') return Number(m.valor_centavos) || 0;
+  const digitado = precos[p.id] !== undefined ? centavosDoCampo(precos[p.id]) : null;
+  const base = (digitado === null ? Number(p.preco_centavos) : digitado) * (escolhidos[p.id] || 1);
+  return Math.round(base * Number(m.percentual) / 100);
+}
+
 function desenharResumo(){
   const ids = Object.keys(escolhidos);
   if (!ids.length) {
@@ -785,6 +840,8 @@ function desenharResumo(){
     return;
   }
   let total = 0;
+  let recorrenteNoResumo = 0;
+  let cicloNoResumo = null;
   const linhas = ids.map(function (id) {
     const p = catalogo.find((x) => String(x.id) === String(id));
     /* ★★★ O resumo mostra o que vai ser mandado, e nao o de tabela: numero da
@@ -794,9 +851,38 @@ function desenharResumo(){
       ? (centavosDoCampo(precos[id]) === null ? p.preco_centavos : centavosDoCampo(precos[id]))
       : p.preco_centavos;
     total += unitario * escolhidos[id];
-    return '<div class="l"><span>' + esc(p.nome) + '</span><span>' + emReais(unitario * escolhidos[id]) + '</span></div>';
+    let linha = '<div class="l"><span>' + esc(p.nome) + '</span><span>' +
+      emReais(unitario * escolhidos[id]) + '</span></div>';
+
+    /* ★★★★★ A MENSALIDADE APARECE EM LINHA PROPRIA, E FORA DO TOTAL DE UMA VEZ.
+       E o conserto do defeito que a leva 36 mediu: somar o acompanhamento ao
+       projeto dava um total que nao e verdade em nenhum mes. O closer precisa
+       ver os dois numeros separados antes de mandar, porque e isso que ele vai
+       dizer ao cliente. */
+    const esc_id = mensEscolhida[id];
+    if (esc_id) {
+      const m = (p.mensalidades || []).find(function (x) { return Number(x.id) === Number(esc_id); });
+      if (m) {
+        recorrenteNoResumo += valorDaMens(m, p);
+        cicloNoResumo = cicloNoResumo || m.ciclo || 'mensal';
+        linha += '<div class="l rec"><span>' + esc(m.nome) + '</span><span>' +
+          emReais(valorDaMens(m, p)) + ' ' + (t('prop.por_' + (m.ciclo || 'mensal')) || '') + '</span></div>';
+      }
+    }
+    return linha;
   }).join('');
-  el('resumo').innerHTML = linhas + '<div class="l tot"><span>' + t('prop.total') + '</span><span>' + emReais(total) + '</span></div>';
+  /* ★★★★★ DOIS TOTAIS, E NUNCA A SOMA DOS DOIS. O que e de uma vez e o que
+     repete por ciclo sao numeros diferentes, e juntar os dois num total era o
+     defeito que a leva 36 mediu na proposta 4253 do banco de prova:
+     R$ 25.399,00, que nao e verdade em nenhum mes. */
+  const deUmaVez = total - recorrenteNoResumo;
+  let rodape = '<div class="l tot"><span>' + t('prop.total_uma_vez') + '</span><span>' +
+    emReais(deUmaVez) + '</span></div>';
+  if (recorrenteNoResumo > 0) {
+    rodape += '<div class="l tot rec"><span>' + t('prop.total_recorrente') + '</span><span>' +
+      emReais(recorrenteNoResumo) + ' ' + (t('prop.por_' + (cicloNoResumo || 'mensal')) || '') + '</span></div>';
+  }
+  el('resumo').innerHTML = linhas + rodape;
 }
 
 el('btnCancelar').addEventListener('click', () => el('gaveta').classList.remove('aberta'));
@@ -815,6 +901,7 @@ el('btnMontar').addEventListener('click', async function () {
     if (p && p.preco_editavel && precos[id] !== undefined && String(precos[id]).trim() !== '') {
       item.preco = String(precos[id]).trim();
     }
+    if (mensEscolhida[id]) item.mensalidade_id = Number(mensEscolhida[id]);
     return item;
   });
   if (!itens.length) return erro('gavetaAviso', t('prop.escolha_item'));
