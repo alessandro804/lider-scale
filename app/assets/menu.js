@@ -62,7 +62,38 @@ const MENU = [
   { id:'integracoes',   papeis:['super_adm'] },
 ];
 
+// ════════════════════════════════════════════════════════════════════════
+// O MENU DO DONO DO SISTEMA · outro menu, e nao o mesmo com itens escondidos
+// ════════════════════════════════════════════════════════════════════════
+// ★★★★★ DECISAO DELE, EM 03/12: *"o de super ADM ele nao precisa de ver nada
+//   voltado ao trabalho em si, apenas a administracao do sistema"*. Ate a
+//   leva 33 ele via os dezoito itens, e pior: as telas de trabalho mostravam
+//   os negocios de TODAS as contas de TODOS os clientes, porque o escopo
+//   dele devolvia `1=1`. O recorte foi consertado no `escopo.js`; isto aqui e
+//   a outra metade, a tela.
+//
+// ★★★★ DOIS MENUS, E NAO UM COM `papeis` EM CADA ITEM. Escondendo item por
+//   item, a lista continuaria sendo a do vendedor com buracos, e todo item
+//   novo nasceria visivel para ele ate alguem lembrar de excluir. Com uma
+//   lista propria, item novo de trabalho nao aparece para ele nunca, sem
+//   ninguem lembrar de nada: e a mesma forma da lista de LIBERADOS do portao,
+//   onde rota nova nasce protegida.
+//
+// ★★★ O `sistema` e o Inicio dele, e vem primeiro: quem abre o sistema pela
+//   manha quer saber como vao os clientes, e e essa a primeira tela.
+const MENU_DO_SISTEMA = [
+  { id: 'sistema',      papeis: ['super_adm'] },
+  { grupo: 'plataforma', papeis: ['super_adm'] },
+  { id: 'contas',       papeis: ['super_adm'] },
+  { id: 'planos',       papeis: ['super_adm'] },
+  { id: 'tickets',      papeis: ['super_adm'] },
+  { id: 'disparos',     papeis: ['super_adm'] },
+  { id: 'saude',        papeis: ['super_adm'] },
+  { id: 'integracoes',  papeis: ['super_adm'] },
+];
+
 const ICONES = {
+  sistema:'<path d="M3 3h7v7H3z"></path><path d="M14 3h7v7h-7z"></path><path d="M14 14h7v7h-7z"></path><path d="M3 14h7v7H3z"></path>',
   inicio:'<path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path>',
   oportunidades:'<path d="M3 6h18"></path><path d="M7 12h10"></path><path d="M10 18h4"></path>',
   radar:'<circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4.5"></circle><path d="M12 12l6.5-5"></path>',
@@ -182,6 +213,9 @@ const Menu = {
     if (window.avisarOQuePrecisa) window.avisarOQuePrecisa();
 
     const papel = (Sessao.usuario().papel) || 'closer';
+    // ★★★ a lista e escolhida pelo papel, e nao filtrada: o dono do sistema tem
+    //   a dele, com a administracao e nada de trabalho.
+    const lista = papel === 'super_adm' ? MENU_DO_SISTEMA : MENU;
     // ★★★★ A VOLTA ATE /app/ E CONTADA, nao chutada. A versao anterior
     //   assumia um nivel so, e em /app/oportunidades/nova/ a logo e todos os
     //   links do menu apontavam um nivel acima do que deviam: a imagem some
@@ -193,7 +227,7 @@ const Menu = {
     if (partes.length && partes[partes.length - 1].indexOf('.') >= 0) partes.pop();
     const base = '../'.repeat(partes.length);
     let html = '';
-    for (const it of MENU) {
+    for (const it of lista) {
       if (it.grupo) {
         if (it.papeis && it.papeis.indexOf(papel) < 0) continue;
         html += '<div class="sb-grupo">' + t('menu.' + it.grupo) + '</div>';
@@ -223,6 +257,8 @@ const Menu = {
         continue;
       }
 
+      // ★★★ `inicio` e a raiz de `/app/`; o `sistema` e uma tela como as
+      //   outras, e e o Inicio de quem administra o sistema.
       const destino = it.id === 'inicio' ? base : base + it.id + '/';
       html += '<a href="' + destino + '" class="sb-item' + (it.id === atual ? ' ativo' : '') + '">' +
         '<span class="sb-ico">' + icone + '</span>' +

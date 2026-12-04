@@ -286,6 +286,9 @@ function desenharGaveta(c, equipe, lugares, planos){
      ela, convidar a quinta pessoa numa conta de quatro lugares e recusado:
      quem atende o cliente precisa ver, na ficha, se o problema e o plano ou
      um defeito. Sem esta linha, o teto seria uma armadilha. */
+  /* ★★★ A marca aparece na ficha, e nao so no botao: quem abre a conta de
+     casa tem de entender por que os numeros dela nao estao no Inicio. */
+  if (c.interna === true) linhas.push([t('cn.interna'), t('cn.interna_sim')]);
   if (lugares) {
     /* ★★★ Numero nao se traduz: o valor e montado aqui com os numeros que o
        servidor mandou, e so o rotulo e o complemento passam pelo idioma.
@@ -363,6 +366,15 @@ function desenharGaveta(c, equipe, lugares, planos){
       '<button class="btn btn-secundario" id="btnEncerrar">' + t('cn.encerrar_cortesia') + '</button>' +
       '<button class="btn btn-fantasma" id="btnSuspender">' +
         (c.ativa === false ? t('cn.reativar') : t('cn.suspender')) + '</button>' +
+      /* ★★★★★ A MARCA DE CONTA DE CASA (leva 34). Ela tira a conta das metricas
+         do Inicio do sistema e NAO FAZ MAIS NADA: portao, validade e teto
+         seguem iguais. Ela existe para nao haver `where id <> 1` escrito no
+         codigo, que e isencao que envelhece em silencio (licao da leva 24).
+         ★★★ O botao diz o que vai acontecer, e nao o estado de agora: "tirar
+         das metricas" e "voltar a contar" sao duas frases diferentes, e
+         botao que mostra estado faz a pessoa clicar para descobrir. */
+      '<button class="btn btn-fantasma" id="btnInterna">' +
+        (c.interna === true ? t('cn.contar_de_novo') : t('cn.marcar_interna')) + '</button>' +
     '</div>';
 
   el('contaCorpo').innerHTML = html;
@@ -388,6 +400,9 @@ function desenharGaveta(c, equipe, lugares, planos){
     b.textContent = antes;
   };
 
+  el('btnInterna').addEventListener('click', function () {
+    mexer({ interna: !(c.interna === true) }, 'btnInterna');
+  });
   el('btnCortesia').addEventListener('click', function () {
     mexer({ dias_cortesia: Number(el('campoDias').value) }, 'btnCortesia');
   });

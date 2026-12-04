@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="sis.titulo">Inicio do sistema · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.sis-linha{ display:grid; gap:9px; margin-bottom:11px; }
+@media (min-width:620px){ .sis-linha.quatro{ grid-template-columns: repeat(4, 1fr); } }
+@media (min-width:620px){ .sis-linha.tres{ grid-template-columns: repeat(3, 1fr); } }
+.sis-caixa{
+  background: var(--superficie); border:1px solid var(--borda);
+  border-radius: var(--raio); padding:14px 16px;
+}
+.sis-rotulo{
+  font-size:10.5px; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
+  color: var(--texto-3);
+}
+.sis-numero{ font-size:25px; font-weight:750; font-variant-numeric: tabular-nums; margin-top:6px; }
+.sis-nota{ font-size:11.5px; color: var(--texto-3); margin-top:4px; line-height:1.45; }
+.sis-secao{ font-size:14px; font-weight:700; margin:21px 0 9px; }
+/* ★★★ A lista de quem vence e curta e para AGIR: nome, situacao e quantos
+   dias faltam, e a conta abre na tela de Contas com um clique. */
+.sis-item{
+  display:flex; gap:11px; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; padding:11px 14px; background: var(--superficie);
+  border:1px solid var(--borda); border-radius:10px; margin-bottom:7px;
+  font-size:13px; text-decoration:none; color:inherit; transition: var(--transicao);
+}
+.sis-item:hover{ border-color: var(--borda-forte); }
+.sis-dias{ font-variant-numeric: tabular-nums; font-weight:650; white-space:nowrap; }
+.sis-sinal{ display:flex; gap:9px; align-items:baseline; font-size:12.5px; padding:3px 0; }
+.sis-chave{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px; color: var(--texto-3); }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:92px;margin-bottom:9px"></div>
+    <div class="esqueleto" style="height:92px"></div>
+  </main>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+Sessao.exigir();
+Menu.montar('sistema');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+};
+function caixa(tom, texto) {
+  return '<div class="aviso aviso-' + tom + '">' +
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
+    (tom === 'erro' ? ICO.alerta : ICO.certo) + '</svg><span>' + esc(texto) + '</span></div>';
+}
+
+// ★★★★ A CAIXA DE NUMERO E UM AJUDANTE SO: sete caixas escritas a mao viram
+//   sete lugares onde o espacamento muda de um jeito diferente.
+function numero(rotulo, valor, nota) {
+  return '<div class="sis-caixa">' +
+    '<div class="sis-rotulo">' + esc(rotulo) + '</div>' +
+    '<div class="sis-numero">' + esc(valor) + '</div>' +
+    (nota ? '<div class="sis-nota">' + esc(nota) + '</div>' : '') +
+  '</div>';
+}
+
+const SITUACAO = { cortesia: 'sis.sit_cortesia', assinante: 'sis.sit_assinante',
+                   vencida: 'sis.sit_vencida', suspensa: 'sis.sit_suspensa' };
+
+let dados = null;
+
+function desenhar() {
+  const c = dados.contas || {};
+  const r = dados.receita || {};
+  const entrou = dados.entrou || {};
+  const aberto = dados.aberto || {};
+  const sup = dados.suporte || {};
+  let html = '';
+
+  // ★★★★★ VERMELHO E SO PARA O QUE IMPEDE O SISTEMA DE TRABALHAR, e esta
+  //   regra mora no servidor desde a leva 30: a tela nao julga, so escolhe as
+  //   palavras. Sistema saudavel nao ganha caixa nenhuma, porque aviso que
+  //   aparece sempre deixa de ser aviso.
+  if (dados.saude === 'parado') {
+    html += caixa('erro', t('sis.saude_parado'));
+  } else if (dados.saude === 'atencao') {
+    html += caixa('atencao', t('sis.saude_atencao').replace('{{n}}', String((dados.sinais || []).length)));
+  }
+
+  html += '<div class="sis-secao">' + esc(t('sis.clientes')) + '</div>';
+  html += '<div class="sis-linha quatro">' +
+    numero(t('sis.r_contas'), String(c.todas == null ? 0 : c.todas),
+           t('sis.n_novas').replace('{{n}}', String(c.novas_7d == null ? 0 : c.novas_7d))) +
+    numero(t('sis.r_assinantes'), String(c.assinantes == null ? 0 : c.assinantes)) +
+    numero(t('sis.r_cortesia'), String(c.em_cortesia == null ? 0 : c.em_cortesia)) +
+    numero(t('sis.r_vencidas'), String(c.vencidas == null ? 0 : c.vencidas)) +
+  '</div>';
+
+  html += '<div class="sis-secao">' + esc(t('sis.dinheiro')) + '</div>';
+  html += '<div class="sis-linha tres">' +
+    numero(t('sis.r_recorrente'), emReais(r.mensal_centavos || 0),
+           t('sis.n_recorrente').replace('{{n}}', String(r.contas == null ? 0 : r.contas))) +
+    numero(t('sis.r_entrou'), emReais(entrou.centavos || 0),
+           t('sis.n_entrou').replace('{{n}}', String(entrou.cobrancas == null ? 0 : entrou.cobrancas))) +
+    numero(t('sis.r_aberto'), emReais(aberto.centavos || 0),
+           t('sis.n_aberto').replace('{{n}}', String(aberto.cobrancas == null ? 0 : aberto.cobrancas))) +
+  '</div>';
+
+  html += '<div class="sis-secao">' + esc(t('sis.vencendo')) + '</div>';
+  const vencendo = dados.vencendo || [];
+  if (!vencendo.length) {
+    html += '<p class="sis-nota">' + esc(t('sis.vencendo_nenhuma')) + '</p>';
+  } else {
+    for (const v of vencendo) {
+      const dias = Number(v.dias);
+      const quando = dias <= 0 ? t('sis.hoje') : t('sis.em_dias').replace('{{n}}', String(dias));
+      html += '<a class="sis-item" href="../contas/">' +
+        '<span>' + esc(v.nome) + '</span>' +
+        '<span class="sis-dias">' + esc(t(SITUACAO[v.situacao] || 'sis.sit_cortesia')) +
+          ' · ' + esc(quando) + '</span>' +
+      '</a>';
+    }
+  }
+
+  html += '<div class="sis-secao">' + esc(t('sis.suporte')) + '</div>';
+  const esperando = Number(sup.esperando || 0);
+  if (!esperando) {
+    html += '<p class="sis-nota">' + esc(t('sis.suporte_vazio')) + '</p>';
+  } else {
+    const horas = sup.horas_do_mais_antigo;
+    html += '<a class="sis-item" href="../tickets/">' +
+      '<span>' + esc(t('sis.suporte_esperando').replace('{{n}}', String(esperando))) + '</span>' +
+      (horas != null
+        ? '<span class="sis-dias">' + esc(t('sis.suporte_horas').replace('{{n}}', String(horas))) + '</span>'
+        : '') +
+    '</a>';
+  }
+
+  // ★★★ A tela de Saude e quem explica cada sinal; aqui vai so a chave e o
+  //   estado, para ele decidir se vale abrir. Repetir a explicacao seria a
+  //   mesma frase em dois lugares.
+  const sinais = dados.sinais || [];
+  if (sinais.length) {
+    html += '<div class="sis-secao">' + esc(t('sis.sinais')) + '</div>';
+    for (const s of sinais) {
+      html += '<div class="sis-sinal">' +
+        '<span class="etiqueta ' + (s.estado === 'parado' ? 'et-recusada' : 'et-expirada') + '">' +
+          esc(t(s.estado === 'parado' ? 'sis.parado' : 'sis.atencao')) + '</span>' +
+        '<span class="sis-chave">' + esc(s.chave) + '</span>' +
+      '</div>';
+    }
+    html += '<p class="sis-nota" style="margin-top:7px"><a href="../saude/">' +
+      esc(t('sis.ver_saude')) + '</a></p>';
+  }
+
+  el('area').innerHTML = html;
+}
+
+async function carregar() {
+  try {
+    dados = await chamar('/plataforma/inicio');
+    desenhar();
+  } catch (erro) {
+    el('area').innerHTML = caixa('erro', erro.message);
+  }
+}
+
+el('tituloTela').textContent = t('sis.titulo');
+carregar();
+</script>
+</body>
+</html>

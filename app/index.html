@@ -120,6 +120,20 @@
    antes de ser mandado embora, e tela que pisca parece sistema quebrado. */
 if (!Sessao.exigir()) throw new Error('sem sessao');
 
+// ★★★★★ O DONO DO SISTEMA NAO TEM O QUE VER AQUI (leva 34). Este e o painel
+//   das 10 perguntas, e as dez perguntam "quanto NOS vendemos": as vendas
+//   nao sao dele, sao de cada cliente. Desde que ele perdeu o escopo
+//   comercial, esta tela responderia ZERO em todas, que e uma tela mentindo.
+//
+// ★★★★ O MENU DELE JA APONTA PARA `/app/sistema/`, entao este desvio e a
+//   rede de quem chegou por um link antigo ou por um favorito. `replace` em
+//   vez de `href` de proposito: o botao voltar nao devolve para a tela que
+//   acabou de recusar.
+if ((Sessao.usuario().papel || '') === 'super_adm') {
+  window.location.replace('sistema/');
+  throw new Error('o inicio do dono do sistema e outro');
+}
+
 const el = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
