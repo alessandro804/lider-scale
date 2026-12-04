@@ -1,6 +1,6 @@
 # Lider Scale
 
-> A complete sales system: pipeline, proposals signed by link, deposits collected on the spot and commission calculated on its own. See the health of your sales floor in one minute.
+> From lead to money in the bank in one system: pipeline, proposals signed by link, deposits collected on the spot and commission calculated on its own.
 
 Sales management software by Lider Commerce, a Brazilian company based in Nova Serrana, Minas Gerais. It follows every deal from the first contact to the confirmed payment: pipeline, meetings, proposals signed by link, deposits, receivables and automatic commission. One system, in English, Spanish and Portuguese, sold in Brazilian real, US dollar and euro.
 
