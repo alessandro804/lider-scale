@@ -739,9 +739,37 @@ const Vencida = {
 //   `/auth/eu` proprio: duas consultas iguais em toda tela do painel, para
 //   responder perguntas que a mesma resposta ja trazia. Aqui a resposta e
 //   lida uma vez e cada aviso decide se aparece.
+// ★★★★★ A MARCA DO RECEBIMENTO E RENOVADA AQUI (leva 40), e nao numa chamada
+//   propria. O menu desenha o item de Recebimento a partir do usuario
+//   guardado, que foi escrito no login; se ele mudar depois disso, sem isto o
+//   item ficaria errado ate a pessoa sair e entrar.
+//
+// ★★★★ ELE VALE NA TELA SEGUINTE, E NAO NESTA, de proposito. O menu ja esta
+//   desenhado quando esta resposta chega, e redesenhar a lateral com a tela
+//   montada faria o menu piscar em TODA tela do painel para corrigir algo
+//   que muda uma vez na vida do sistema. Quem acabou de ganhar a marca entra
+//   logo depois com sessao nova, porque a ferramenta que nomeia o
+//   administrador encerra as sessoes dele.
+//
+// ★★★ E NAO E PROTECAO: a tranca do recebimento e o servidor, que confere
+//   dono E a marca da conta na entrada do roteador. Isto so decide o que
+//   aparece na lista.
+function marcarRecebimento(eu) {
+  try {
+    const u = Sessao.usuario() || {};
+    const agora = !!(eu && eu.usuario && eu.usuario.cuida_do_recebimento);
+    if (!!u.cuida_do_recebimento === agora) return;
+    u.cuida_do_recebimento = agora;
+    Sessao.guardar(Sessao.token(), u);
+  } catch (e) {
+    console.warn('[menu] nao deu para renovar a marca do recebimento');
+  }
+}
+
 async function avisarOQuePrecisa() {
   try {
     const eu = await chamar('/auth/eu');
+    marcarRecebimento(eu);
     faixaDoCadastro(eu);
     faixaDaValidade(eu);
   } catch (e) {

@@ -289,6 +289,13 @@ function desenharGaveta(c, equipe, lugares, planos){
   /* ★★★ A marca aparece na ficha, e nao so no botao: quem abre a conta de
      casa tem de entender por que os numeros dela nao estao no Inicio. */
   if (c.interna === true) linhas.push([t('cn.interna'), t('cn.interna_sim')]);
+  /* ★★★★★ A MARCA DO RECEBIMENTO APARECE NA FICHA (leva 40), e nao so no
+     botao, pelo mesmo motivo da linha acima: ela e uma conta so em todo o
+     sistema, e quem abre a ficha errada procurando o certificado precisa
+     saber, ali, que esta conta nao e a que cuida disso. */
+  if (c.cuida_do_recebimento === true) {
+    linhas.push([t('cn.recebe'), t('cn.recebe_sim')]);
+  }
   if (lugares) {
     /* ★★★ Numero nao se traduz: o valor e montado aqui com os numeros que o
        servidor mandou, e so o rotulo e o complemento passam pelo idioma.
@@ -375,6 +382,21 @@ function desenharGaveta(c, equipe, lugares, planos){
          botao que mostra estado faz a pessoa clicar para descobrir. */
       '<button class="btn btn-fantasma" id="btnInterna">' +
         (c.interna === true ? t('cn.contar_de_novo') : t('cn.marcar_interna')) + '</button>' +
+      /* ★★★★★ A MARCA DE QUEM CUIDA DO RECEBIMENTO (leva 40, migracao 043).
+         Ela diz qual conta tem o dono que administra o certificado do banco,
+         e e a UNICA coisa que ela faz: nao tira das metricas, nao isenta
+         portao e nao estende validade. Nao confundir com a marca de casa, do
+         botao ao lado, que faz exatamente o contrario (tira das metricas e
+         nao libera porta nenhuma).
+         ★★★★ MARCAR ESTA DESMARCA A ANTERIOR, e o botao nao esconde isso: o
+         texto diz "passar o recebimento para esta conta", e nao "marcar",
+         porque o que acontece e uma mudanca de mao, nao um acrescimo.
+         ★★★ Desmarcar deixa o sistema sem NINGUEM podendo trocar o
+         certificado pela tela, e isso e legitimo: o certificado atual
+         continua valendo e recebendo. A saida de incendio e o comando no
+         servidor. */
+      '<button class="btn btn-fantasma" id="btnRecebe">' +
+        (c.cuida_do_recebimento === true ? t('cn.recebe_tirar') : t('cn.recebe_por')) + '</button>' +
     '</div>';
 
   el('contaCorpo').innerHTML = html;
@@ -402,6 +424,9 @@ function desenharGaveta(c, equipe, lugares, planos){
 
   el('btnInterna').addEventListener('click', function () {
     mexer({ interna: !(c.interna === true) }, 'btnInterna');
+  });
+  el('btnRecebe').addEventListener('click', function () {
+    mexer({ cuida_do_recebimento: !(c.cuida_do_recebimento === true) }, 'btnRecebe');
   });
   el('btnCortesia').addEventListener('click', function () {
     mexer({ dias_cortesia: Number(el('campoDias').value) }, 'btnCortesia');

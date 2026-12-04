@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="rec.titulo">Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:88px;margin-bottom:22px"></div>
+    <div class="esqueleto" style="height:260px"></div>
+  </main>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RECEBIMENTO · o certificado do banco, na mao de quem responde pela empresa
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ POR QUE ESTA TELA NASCEU (leva 40). O envio do certificado morava na
+   tela de Integracoes, do super ADM. Ele entrou como super ADM em 04/12, viu
+   o formulario e disse "nada a ver": o super ADM administra o SISTEMA, e
+   mandar o e-CNPJ da empresa para o banco e ato de quem responde pela
+   EMPRESA. A tela mudou de PESSOA, nao de conta: o certificado continua
+   sendo um so, de quem recebe.
+
+   ★★★★★ O SERVIDOR E A PROTECAO, NAO ESTA TELA. Quem abre aqui tem de ser
+   dono E estar na conta marcada como a que cuida do recebimento. As duas
+   coisas sao conferidas na entrada do roteador; o menu esconder o item e
+   conforto, nunca tranca.
+
+   ★★★★★ O ARQUIVO SOBE, MAS NUNCA DESCE. Nenhuma rota devolve o certificado
+   nem a senha. O que esta tela mostra e: de quem e, ate quando vale, e se o
+   banco aceita.
+
+   ★★★★ O QUE FALTA NO SERVIDOR APARECE AO LADO, de proposito. Mandar um
+   certificado valido e descobrir depois que a chave do Pix nao esta no
+   servidor e trabalhar duas vezes.
+
+   ★★★★ ERRO EM VERMELHO, SOZINHO, E PRIMEIRO. Erro grudado com aviso
+   informativo vira um paragrafo so, e a pessoa le como instrucao o que era
+   para ela ler como problema.
+
+   ★★★ SEM confirm, alert E prompt NATIVOS. Nenhum deles e traduzivel, nenhum
+   obedece o tema, e todos travam a aba. */
+
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+Menu.montar('recebimento');
+el('tituloTela').textContent = t('rec.titulo');
+
+/* ── estado da tela ───────────────────────────────────────────────────── */
+let dados = null;
+let historico = [];
+/* ★★★ NAO CHAMAR ISTO DE `escolhido`: o `idioma.js` ja declara uma funcao
+   global com esse nome, e os dois arquivos vivem no mesmo escopo de script.
+   Redeclarar e SyntaxError, e SyntaxError nao quebra uma linha: o navegador
+   recusa o bloco INTEIRO antes de rodar qualquer coisa. */
+let arquivoEscolhido = null;      /* { nome, base64, bytes } */
+let erro = '';
+let recado = null;                /* { tom: 'certo' | 'atencao', texto } */
+let ocupado = '';                 /* '' | 'enviando' | 'conferindo' */
+
+/* ★★ Texto que vem do certificado (titular, CNPJ) e dado de fora: entra
+   escapado, sempre. */
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+const TRACO = '—';   /* campo sem valor: o traco sozinho fica, e marca de "sem informacao" */
+
+function emData(iso) {
+  if (!iso) return TRACO;
+  try {
+    return new Date(iso).toLocaleDateString(Idioma.escolhido(), {
+      day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Sao_Paulo',
+    });
+  } catch (e) { return TRACO; }
+}
+function emDataHora(iso) {
+  if (!iso) return TRACO;
+  try {
+    return new Date(iso).toLocaleString(Idioma.escolhido(), {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
+    });
+  } catch (e) { return TRACO; }
+}
+function emCnpj(v) {
+  const d = String(v || '').replace(/\D/g, '');
+  if (d.length !== 14) return d || TRACO;
+  return d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8, 12) + '-' + d.slice(12);
+}
+function emBytes(n) {
+  if (!n && n !== 0) return TRACO;
+  return n < 1024 ? n + ' B' : (n / 1024).toFixed(1).replace('.', ',') + ' kB';
+}
+
+/* ── os desenhos pequenos ─────────────────────────────────────────────── */
+function icone(caminho, tamanho) {
+  return '<svg width="' + (tamanho || 16) + '" height="' + (tamanho || 16) + '" viewBox="0 0 24 24" ' +
+    'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'style="flex:0 0 auto">' + caminho + '</svg>';
+}
+const ICO = {
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  envio: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path>',
+  arquivo: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path>',
+  raio: '<path d="M13 2L3 14h9l-1 8 10-12h-9z"></path>',
+};
+
+function caixa(tom, titulo, texto) {
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'certo' ? ICO.certo : ICO.alerta, 18) +
+    '<div>' + (titulo ? '<strong>' + esc(titulo) + '</strong><br>' : '') + esc(texto) + '</div></div>';
+}
+
+function linha(rotulo, valor, classe) {
+  return '<div class="linha"><span class="rot">' + esc(rotulo) + '</span>' +
+    '<span class="val ' + (classe || '') + '">' + (valor === TRACO ? TRACO : esc(valor)) + '</span></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O DESENHO
+   ═══════════════════════════════════════════════════════════════════════════ */
+function cartaoDoCertificado(c) {
+  let html = '';
+
+  /* ★★★★ O ESTADO ANTES DO FORMULARIO. Quem abre esta tela quase sempre quer
+     saber "esta de pe?", e so as vezes quer trocar. */
+  if (c.registrado || c.arquivo_no_disco) {
+    if (c.vencido) html += caixa('erro', null, t('rec.vencido'));
+    else if (c.vence_logo) html += caixa('atencao', null, t('rec.vence_logo'));
+
+    html += '<div class="cartao">' +
+      '<div class="cartao-titulo">' + t('rec.cert') + '</div>' +
+      '<div class="cartao-sub">' + t('rec.cert_sub') + '</div>' +
+      '<div class="dados">' +
+        linha(t('rec.titular'), c.titular || TRACO) +
+        linha(t('rec.documento'), c.documento ? emCnpj(c.documento) : TRACO) +
+        linha(t('rec.vale_de'), emData(c.valido_de)) +
+        linha(t('rec.vale_ate'), emData(c.valido_ate)) +
+        linha(t('rec.dias_restantes'), c.dias_para_vencer == null ? TRACO : String(c.dias_para_vencer)) +
+        linha(t('rec.enviado_por'), c.enviado_por || TRACO) +
+        linha(t('rec.enviado_em'), emDataHora(c.enviado_em)) +
+        linha(t('rec.tamanho'), emBytes(c.bytes)) +
+        linha(t('rec.digital'), c.digital || TRACO, 'mono') +
+      '</div>' +
+      '<div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">' +
+        '<button type="button" class="btn btn-secundario" id="btTestar"' + (ocupado ? ' disabled' : '') + '>' +
+          icone(ICO.raio) + (ocupado === 'conferindo' ? t('rec.conferindo') : t('rec.conferir')) + '</button>' +
+      '</div>' +
+      '<div class="cartao-sub" style="margin:10px 0 0">' + t('rec.teste_sub') + '</div>' +
+    '</div>';
+  } else {
+    html += '<div class="cartao">' +
+      '<div class="cartao-titulo">' + t('rec.sem_cert') + '</div>' +
+      '<div class="cartao-sub">' + t('rec.sem_cert_sub') + '</div>' +
+    '</div>';
+  }
+  return html;
+}
+
+function cartaoDoEnvio(c) {
+  return '<div class="cartao">' +
+    '<div class="cartao-titulo">' + ((c.registrado || c.arquivo_no_disco) ? t('rec.trocar') : t('rec.cert')) + '</div>' +
+    '<div class="campo" style="margin-top:14px">' +
+      '<label>' + t('rec.arquivo') + '</label>' +
+      '<label class="arquivo">' +
+        icone(ICO.arquivo, 20) +
+        '<span class="nome' + (arquivoEscolhido ? '' : ' vazio') + '">' +
+          (arquivoEscolhido ? esc(arquivoEscolhido.nome) + '  (' + emBytes(arquivoEscolhido.bytes) + ')' : t('rec.nenhum')) +
+        '</span>' +
+        '<span class="btn btn-secundario" style="pointer-events:none">' + t('rec.escolher') + '</span>' +
+        '<input type="file" id="arq" accept=".pfx,.p12,application/x-pkcs12">' +
+      '</label>' +
+      '<div class="ajuda">' + t('rec.arquivo_ajuda') + '</div>' +
+    '</div>' +
+    '<div class="campo">' +
+      '<label for="senha">' + t('rec.senha') + '</label>' +
+      '<input type="password" id="senha" autocomplete="new-password" spellcheck="false">' +
+      '<div class="ajuda">' + t('rec.senha_ajuda') + '</div>' +
+    '</div>' +
+    '<button type="button" class="btn btn-principal" id="btEnviar"' + (ocupado ? ' disabled' : '') + '>' +
+      icone(ICO.envio) + (ocupado === 'enviando' ? t('rec.enviando') : t('rec.enviar')) + '</button>' +
+  '</div>';
+}
+
+/* ★★★★ O QUE FALTA NO SERVIDOR, em leitura. O valor da chave nunca aparece,
+   so o fato de existir: quem le esta tela e o dono da empresa, nao o
+   administrador do servidor. */
+function cartaoDoQueFalta() {
+  const s = (dados && dados.sicoob) || {};
+  const a = (dados && dados.asaas) || {};
+  let html = '';
+
+  /* ★★★★ CHAVE PELA METADE NAO E CHAVE FALTANDO, e o conserto e noutro
+     lugar. Dizer so "falta configurar" mandaria procurar no painel do
+     provedor um problema que esta na configuracao do servidor. */
+  if (a.preenchida && a.inteira === false) html += caixa('erro', null, t('rec.asaas_cortada'));
+
+  html += '<div class="cartao">' +
+    '<div class="cartao-titulo">' + t('rec.servidor') + '</div>' +
+    '<div class="dados" style="margin-top:12px">' +
+      linha(t('rec.client_id'), s.client_id ? t('rec.no_servidor') : t('rec.falta_servidor'),
+            s.client_id ? '' : 'fraco') +
+      linha(t('rec.chave_pix'), s.chave_pix ? t('rec.no_servidor') : t('rec.falta_servidor'),
+            s.chave_pix ? '' : 'fraco') +
+      linha(t('rec.asaas_chave'), a.preenchida && a.inteira ? t('rec.no_servidor') : t('rec.falta_servidor'),
+            a.preenchida && a.inteira ? '' : 'fraco') +
+      linha(t('rec.asaas_ambiente'), a.ambiente || TRACO) +
+    '</div>' +
+    '<div class="cartao-sub" style="margin:12px 0 0">' + t('rec.servidor_sub') + '</div>' +
+  '</div>';
+  return html;
+}
+
+function cartaoDoHistorico() {
+  return '<div class="cartao">' +
+    '<div class="cartao-titulo">' + t('rec.historico') + '</div>' +
+    (historico.length
+      ? '<div class="dados" style="margin-top:12px">' + historico.map(function (h) {
+          return '<div class="linha"><span class="rot">' + emDataHora(h.enviado_em) + '</span>' +
+            '<span class="val">' + esc(h.titular || TRACO) + '  ' +
+            '<span class="etiqueta ' + (h.ativo ? 'et-aceita' : 'et-substituida') + '">' +
+            (h.ativo ? t('rec.em_uso') : t('rec.substituido')) + '</span></span></div>';
+        }).join('') + '</div>'
+      : '<div class="cartao-sub">' + t('rec.sem_historico') + '</div>') +
+  '</div>';
+}
+
+function desenhar() {
+  const c = (dados && dados.certificado) || {};
+
+  let html = '<div class="faixa-painel">' +
+    '<h2>' + t('rec.titulo') + '</h2><p>' + t('rec.sub') + '</p></div>';
+
+  /* ★★★★★ O ERRO VEM PRIMEIRO E SOZINHO. Esta ordem e a regra, nao gosto:
+     quem bate o olho na tela tem de achar o problema antes de qualquer
+     outra coisa escrita. */
+  if (erro) html += caixa('erro', null, erro);
+  if (recado) html += caixa(recado.tom, null, recado.texto);
+
+  if (dados) {
+    html += cartaoDoCertificado(c);
+    html += cartaoDoEnvio(c);
+    html += cartaoDoQueFalta();
+    html += cartaoDoHistorico();
+  }
+
+  el('area').innerHTML = html;
+  ligar();
+}
+
+function ligar() {
+  const arq = el('arq');
+  if (arq) arq.addEventListener('change', pegarArquivo);
+
+  const btEnviar = el('btEnviar');
+  if (btEnviar) btEnviar.addEventListener('click', enviar);
+
+  const btTestar = el('btTestar');
+  if (btTestar) btTestar.addEventListener('click', function () { testar(true); });
+}
+
+/* ── o arquivo escolhido vira base64 aqui mesmo ────────────────────────── */
+/* ★★★ EM BASE64 DENTRO DO JSON, e nao em multipart: um .pfx tem poucos
+   kilobytes, a rota ja le JSON, e assim nao entra biblioteca nova no
+   caminho do dinheiro so para receber um arquivo pequeno. */
+function pegarArquivo(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) { arquivoEscolhido = null; desenhar(); return; }
+
+  const leitor = new FileReader();
+  leitor.onerror = function () {
+    erro = t('rec.arquivo_ajuda');
+    arquivoEscolhido = null;
+    desenhar();
+  };
+  leitor.onload = function () {
+    const todo = String(leitor.result || '');
+    arquivoEscolhido = { nome: f.name, bytes: f.size, base64: todo.slice(todo.indexOf(',') + 1) };
+    erro = '';
+    desenhar();
+    const s = el('senha');
+    if (s) s.focus();
+  };
+  leitor.readAsDataURL(f);
+}
+
+async function enviar() {
+  const senha = (el('senha') && el('senha').value) || '';
+  erro = ''; recado = null;
+
+  if (!arquivoEscolhido) { erro = t('rec.falta_arquivo'); desenhar(); return; }
+  if (!senha) { erro = t('rec.falta_senha'); desenhar(); return; }
+
+  ocupado = 'enviando';
+  desenhar();
+
+  try {
+    await chamar('/recebimento/certificado', {
+      method: 'POST',
+      body: JSON.stringify({
+        arquivo_base64: arquivoEscolhido.base64,
+        nome: arquivoEscolhido.nome,
+        senha: senha,
+        provedor: 'sicoob',
+      }),
+    });
+    arquivoEscolhido = null;
+    ocupado = '';
+    await carregar(false);
+    recado = { tom: 'certo', texto: t('rec.enviado_ok') };
+    desenhar();
+
+    /* ★★★★ A PROVA SAI SOZINHA DEPOIS DO ENVIO. A pergunta que a pessoa tem
+       na cabeca nao e "subiu?", e "funciona?". Fazer ela clicar num segundo
+       botao para descobrir isso e cobrar um passo que o sistema pode dar. */
+    testar(false);
+  } catch (e) {
+    ocupado = '';
+    erro = e.message;
+    desenhar();
+  }
+}
+
+async function testar(avisarAntes) {
+  if (avisarAntes) { erro = ''; recado = null; }
+  ocupado = 'conferindo';
+  desenhar();
+  try {
+    await chamar('/recebimento/certificado/testar', { method: 'POST', body: '{}' });
+    ocupado = '';
+    recado = { tom: 'certo', texto: t('rec.teste_ok') };
+    erro = '';
+    desenhar();
+  } catch (e) {
+    ocupado = '';
+    /* ★★★ O motivo que o banco devolveu aparece como esta, traduzido pela
+       rota, e nunca trocado por um texto nosso dizendo que nao sabemos
+       explicar. */
+    erro = e.message;
+    desenhar();
+  }
+}
+
+/* ── carregar ──────────────────────────────────────────────────────────── */
+async function carregar(redesenhar) {
+  try {
+    dados = await chamar('/recebimento');
+    historico = (dados && dados.historico) || [];
+    if (redesenhar !== false) desenhar();
+  } catch (e) {
+    /* ★★★ 403 aqui quer dizer que quem abriu nao e o dono da conta que cuida
+       do recebimento. A tela nao e a protecao, o servidor e; isto so
+       explica, em vez de deixar a tela em branco parecendo defeito. */
+    dados = null;
+    erro = e.message;
+    if (redesenhar !== false) desenhar();
+  }
+}
+
+carregar(true);
+</script>
+</body>
+</html>

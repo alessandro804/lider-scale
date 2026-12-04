@@ -38,6 +38,18 @@ const MENU = [
   // ★★★ Conexoes fica em CONFIGURACAO e e so do dono: conectar o WhatsApp da
   //   conta e decisao de quem responde por ela, nao de quem usa o canal.
   { id:'conexoes',      papeis:['super_adm','dono'] },
+  // ★★★★★ RECEBIMENTO (leva 40) FICA AO LADO DE CONEXOES, e pelo mesmo
+  //   motivo: as duas respondem "a que esta conta esta ligada". A diferenca
+  //   e que o WhatsApp e de toda conta e o recebimento e de UMA, entao o
+  //   item traz uma condicao, e nao so papel.
+  // ★★★★ A CONDICAO EXISTE PARA O ITEM NAO SER PORTA PARA LUGAR NENHUM. Sem
+  //   ela, todo dono de conta cliente veria "Recebimento" e levaria 403 ao
+  //   clicar: item que recusa e pior que item ausente, porque a pessoa acha
+  //   que perdeu um acesso que nunca teve.
+  // ★★★ E ELA NAO E A TRANCA, e conforto. A tranca e o servidor, que exige
+  //   dono E a marca na conta na entrada do roteador.
+  { id:'recebimento',   papeis:['dono'],
+    se: function (u) { return u && u.cuida_do_recebimento === true; } },
   // ★★★ Equipe e de quem ADMINISTRA a conta: dar e tirar acesso e decisao de
   //   quem responde por ela, pelo mesmo motivo das Conexoes logo acima.
   { id:'equipe',        papeis:['super_adm','dono'] },
@@ -59,7 +71,10 @@ const MENU = [
   //   motivo pratico: sem o certificado do banco la dentro, o Pix nao
   //   recebe, e ate agora o unico jeito de pôr o certificado no lugar era
   //   abrir terminal no servidor.
-  { id:'integracoes',   papeis:['super_adm'] },
+  // ★★★ `integracoes` SAIU DESTA LISTA na leva 40: ela estava marcada so
+  //   para `super_adm`, e o super ADM nunca le esta lista (ele le a
+  //   MENU_DO_SISTEMA, abaixo). Era item morto. A tela continua existindo,
+  //   no menu dele.
 ];
 
 // ════════════════════════════════════════════════════════════════════════
@@ -103,6 +118,7 @@ const ICONES = {
   comissoes:'<path d="M12 1v22"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>',
   conexoes:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path>',
   equipe:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>',
+  recebimento:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path>',
   contas:'<path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path>',
   planos:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><path d="M7 7h.01"></path>',
   tickets:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>',
@@ -234,6 +250,10 @@ const Menu = {
         continue;
       }
       if (it.papeis !== '*' && it.papeis.indexOf(papel) < 0) continue;
+      // ★★★★ A CONDICAO DO ITEM, quando ele tem uma (leva 40). Vem depois do
+      //   papel de proposito: papel primeiro, porque e o que manda, e a
+      //   condicao so afina dentro do papel que ja passou.
+      if (it.se && !it.se(Sessao.usuario() || {})) continue;
 
       const icone = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
         'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONES[it.id] || '') + '</svg>';
