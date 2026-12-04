@@ -86,18 +86,30 @@
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/proposta-e-assinatura/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/proposal-and-signature/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/propuesta-y-firma/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/proposal-and-signature/"/>
   </url>
   <url>
     <loc>https://liderscale.com/pagamento-na-proposta/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/pagamento-na-proposta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/payment-in-the-proposal/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/pago-en-la-propuesta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/payment-in-the-proposal/"/>
   </url>
   <url>
     <loc>https://liderscale.com/comissao/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/comissao/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/sales-commission/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/comision-de-ventas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/sales-commission/"/>
   </url>
   <url>
     <loc>https://liderscale.com/para/agencias/</loc>
@@ -110,6 +122,10 @@
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/para/equipe-sdr-closer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/for/sdr-and-closer-teams/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/para/equipos-sdr-closer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/for/sdr-and-closer-teams/"/>
   </url>
   <url>
     <loc>https://liderscale.com/planilha-de-comissao/</loc>
@@ -140,5 +156,85 @@
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/proposal-and-signature/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/proposta-e-assinatura/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/proposal-and-signature/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/propuesta-y-firma/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/proposal-and-signature/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/payment-in-the-proposal/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/pagamento-na-proposta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/payment-in-the-proposal/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/pago-en-la-propuesta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/payment-in-the-proposal/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/sales-commission/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/comissao/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/sales-commission/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/comision-de-ventas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/sales-commission/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/for/sdr-and-closer-teams/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/para/equipe-sdr-closer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/for/sdr-and-closer-teams/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/para/equipos-sdr-closer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/for/sdr-and-closer-teams/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/propuesta-y-firma/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/proposta-e-assinatura/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/proposal-and-signature/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/propuesta-y-firma/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/proposal-and-signature/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/pago-en-la-propuesta/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/pagamento-na-proposta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/payment-in-the-proposal/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/pago-en-la-propuesta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/payment-in-the-proposal/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/comision-de-ventas/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/comissao/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/sales-commission/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/comision-de-ventas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/sales-commission/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/para/equipos-sdr-closer/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/para/equipe-sdr-closer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/for/sdr-and-closer-teams/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/para/equipos-sdr-closer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/for/sdr-and-closer-teams/"/>
   </url>
 </urlset>
