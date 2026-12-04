@@ -31,6 +31,21 @@
 .com .dir{ flex:0 0 auto; text-align:right; display:flex; flex-direction:column; gap:7px; align-items:flex-end; }
 .com .valor{ font-size:17px; font-weight:700; white-space:nowrap; }
 .com .btn{ padding:7px 12px; font-size:12.5px; }
+
+/* ★★★ O rotulinho: titulo de secao dentro de caixa, igual ao das outras telas. */
+.rotulinho{ font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+            color:var(--texto-3); margin-bottom:6px; }
+
+/* ★★★★ A LINHA NEGATIVA E VERMELHA, e isso segue a regra de 21/11: o que tira
+   dinheiro de alguem nao pode ter a mesma cara do que da. Mas ela nao e um
+   ERRO, entao nao leva caixa de erro: so o numero muda de cor. */
+.com.ajuste .valor{ font-variant-numeric:tabular-nums; }
+.com.negativa .valor{ color:var(--vermelho); }
+.com.ajuste{ border-left:3px solid var(--violeta-600); }
+
+.gav-ajuste{ grid-column:1 / -1; margin-top:12px; padding:14px; border-radius:var(--raio-p);
+             background:var(--fundo); border:1px solid var(--borda); }
+.gav-ajuste .campo{ margin-bottom:10px; }
 </style>
 </head>
 <body>
@@ -82,7 +97,18 @@ el('tituloTela').textContent = t('com.titulo');
 const usuario = Sessao.usuario() || {};
 /* ★★★ Closer so ve o proprio, e nao paga ninguem. A tela esconde o botao; o
    servidor e que garante, com 403. */
-const podePagar = usuario.papel !== 'closer';
+/* ★★★★★ A MESMA PERGUNTA QUE O SERVIDOR FAZ, e nao uma parecida. Isto era
+   `papel !== 'closer'`, o que deixava passar o SDR e, desde a leva 37, o
+   `comercial`: a tela oferecia o botao de pagar e o servidor devolvia 403.
+   Botao que existe para dar erro e pior que botao que nao existe.
+
+   ★★★★ E note que a pergunta e pelo PAPEL, e nao pela chave `ve_a_conta_toda`:
+   essa chave faz um closer ACOMPANHAR os numeros da conta, e acompanhar nunca
+   pode virar permissao de mexer em dinheiro. */
+const podeMexerNoDinheiro = ['dono', 'gestor', 'super_adm'].indexOf(usuario.papel) >= 0;
+const podePagar = podeMexerNoDinheiro;
+let ajustando = null;
+let equipe = [];
 
 let comissoes = [];
 let resumo = [];
@@ -114,12 +140,12 @@ function contaDe(c){
     return r.itens.map(function(i){
       return i.tipo === 'fixo'
         ? (t('com.fixo') + ' ' + esc(i.produto_nome || ''))
-        : (i.percentual + '% ' + t('com.sobre') + ' R$ ' + emReais(i.base_centavos) +
+        : (i.percentual + '% ' + t('com.sobre') + ' ' + emReais(i.base_centavos) +
            (i.produto_nome ? ' (' + esc(i.produto_nome) + ')' : ''));
     }).join(' + ');
   }
   if (r.tipo === 'fixo') return t('com.valor_fixo');
-  if (r.tipo === 'percentual') return r.percentual + '% ' + t('com.sobre') + ' R$ ' + emReais(c.base_centavos);
+  if (r.tipo === 'percentual') return r.percentual + '% ' + t('com.sobre') + ' ' + emReais(c.base_centavos);
   return '';
 }
 
@@ -130,8 +156,8 @@ function desenhar(){
     html += '<div class="pessoas">' + resumo.map(function(p){
       return '<div class="pessoa-cartao">' +
         '<div class="nome">' + esc(p.pessoa || '—') + '</div>' +
-        '<div class="rs">R$ ' + emReais(p.a_pagar || 0) + '</div>' +
-        '<div class="pago">' + t('com.ja_pago') + ' R$ ' + emReais(p.paga || 0) + '</div>' +
+        '<div class="rs">' + emReais(p.a_pagar || 0) + '</div>' +
+        '<div class="pago">' + t('com.ja_pago') + ' ' + emReais(p.paga || 0) + '</div>' +
       '</div>';
     }).join('') + '</div>';
   }
@@ -157,10 +183,14 @@ function desenhar(){
 
 function desenharUma(c){
   const paga = c.estado === 'paga';
+  const ehAjuste = c.evento === 'ajuste';
   const pe = [];
   pe.push(t('papel.' + c.papel_na_venda) || c.papel_na_venda);
   pe.push(emData(c.criada_em));
   if (paga && c.paga_em) pe.push(t('com.paga_em') + ' ' + emData(c.paga_em));
+  /* ★★★ O ajuste diz de qual comissao ele nasceu, porque uma linha de estorno
+     solta na lista nao se explica: a pergunta imediata e "estorno de que?". */
+  if (ehAjuste && c.ajuste_de) pe.push(t('com.ajuste_de') + ' ' + c.ajuste_de);
 
   let botao = '';
   if (podePagar && c.estado === 'a_pagar') {
@@ -172,7 +202,17 @@ function desenharUma(c){
       (ocupada === c.id ? ' disabled' : '') + '>' + icone(ICO.voltar) + t('com.desfazer') + '</button>';
   }
 
-  return '<div class="com' + (paga ? ' paga' : '') + '">' +
+  /* ★★★★★ O AJUSTE NAO APARECE EM CIMA DE UM AJUSTE, e a tela sabe disso
+     porque a rota recusa: o par estorno mais credito e fechado, e ajustar um
+     deles produziria uma corrente em que ninguem mais sabe qual linha e a
+     verdadeira. Errou o ajuste, lanca outro sobre a comissao original. */
+  if (podeMexerNoDinheiro && !ehAjuste && c.valor_centavos > 0) {
+    botao += '<button type="button" class="btn btn-secundario" data-ajustar="' + c.id + '"' +
+      ' style="margin-left:8px">' + t('com.ajustar') + '</button>';
+  }
+
+  return '<div class="com' + (paga ? ' paga' : '') + (ehAjuste ? ' ajuste' : '') +
+    (Number(c.valor_centavos) < 0 ? ' negativa' : '') + '">' +
     '<div class="corpo">' +
       '<div class="ev">' + esc(t('com.ev.' + c.evento)) + '</div>' +
       '<div class="quem">' + esc(c.pessoa || '—') + '</div>' +
@@ -180,8 +220,72 @@ function desenharUma(c){
       '<div class="pe">' + pe.filter(Boolean).map(esc).join('<span style="opacity:.4">·</span>') + '</div>' +
       '<div class="pe" style="color:var(--texto-2)">' + contaDe(c) + '</div>' +
     '</div>' +
-    '<div class="dir"><div class="valor">R$ ' + emReais(c.valor_centavos) + '</div>' + botao + '</div>' +
+    '<div class="dir"><div class="valor">' + emReais(c.valor_centavos) + '</div>' + botao + '</div>' +
+    gavetaDeAjuste(c) +
   '</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O LANCAMENTO DE AJUSTE
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ A GAVETA DIZ O QUE VAI SER LANCADO, com os dois nomes e o valor, antes
+   do clique. Isto e criar dinheiro a mao: a pessoa precisa ler a frase inteira
+   ("sai do nome de X e entra no nome de Y") e reconhecer o que ela quis fazer,
+   e nao apenas confiar que o sistema entendeu.
+
+   ★★★★ O MOTIVO E O UNICO CAMPO OBRIGATORIO DE TEXTO DO PROJETO. Dinheiro
+   lancado a mao sem motivo escrito e a linha que ninguem consegue explicar
+   tres meses depois, e e sempre em cima dela que a conversa dificil
+   acontece. */
+function gavetaDeAjuste(c){
+  if (Number(ajustando) !== Number(c.id)) return '';
+  const gente = (equipe || []).filter(function (p) { return Number(p.id) !== Number(c.usuario_id); });
+  return '<div class="gav-ajuste">' +
+    '<div class="rotulinho">' + t('com.ajuste_titulo') + '</div>' +
+    '<div class="ajuda">' + t('com.ajuste_dica').replace('{{quem}}', esc(c.pessoa || '')) + '</div>' +
+    '<div class="campo"><label for="aj_para' + c.id + '">' + t('com.ajuste_para') + '</label>' +
+      '<select id="aj_para' + c.id + '">' +
+        gente.map(function (p) {
+          return '<option value="' + p.id + '">' + esc(p.nome) + ' (' + t('papel.' + p.papel) + ')</option>';
+        }).join('') +
+      '</select></div>' +
+    '<div class="campo"><label for="aj_valor' + c.id + '">' + t('com.ajuste_valor') + '</label>' +
+      '<input type="text" id="aj_valor' + c.id + '" value="' + esc(paraCampo(Math.abs(c.valor_centavos))) + '">' +
+      '<div class="ajuda">' + t('com.ajuste_valor_dica') + '</div></div>' +
+    '<div class="campo"><label for="aj_motivo' + c.id + '">' + t('com.ajuste_motivo') + '</label>' +
+      '<textarea id="aj_motivo' + c.id + '" rows="2" maxlength="500"></textarea>' +
+      '<div class="ajuda">' + t('com.ajuste_motivo_dica') + '</div></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+      '<button type="button" class="btn btn-secundario" data-cancelar-ajuste="1">' + t('com.cancelar') + '</button>' +
+      '<button type="button" class="btn btn-principal" data-lancar-ajuste="' + c.id + '">' +
+        t('com.lancar') + '</button>' +
+    '</div>' +
+  '</div>';
+}
+
+async function lancarAjuste(id){
+  const para = el('aj_para' + id);
+  const motivo = el('aj_motivo' + id);
+  const valor = el('aj_valor' + id);
+  if (!para || !motivo) return;
+  erro = '';
+  try {
+    const corpo = {
+      para_usuario_id: Number(para.value),
+      motivo: String(motivo.value || '').trim(),
+    };
+    const centavos = centavosDoCampo(valor && valor.value);
+    if (centavos !== null) corpo.valor_centavos = centavos;
+    const r = await chamar('/comissoes/' + id + '/ajuste', { method: 'POST', body: JSON.stringify(corpo) });
+    ajustando = null;
+    await carregar();
+    aviso = t('com.ajuste_feito')
+      .replace('{{valor}}', emReais(r.valor_centavos))
+      .replace('{{para}}', (r.para && r.para.nome) || '');
+  } catch (e) {
+    erro = e.message;
+    desenhar();
+  }
 }
 
 function ligar(){
@@ -193,6 +297,20 @@ function ligar(){
   });
   document.querySelectorAll('[data-voltar]').forEach(function(b){
     b.addEventListener('click', function(){ mudar(Number(b.getAttribute('data-voltar')), 'a_pagar'); });
+  });
+  document.querySelectorAll('[data-ajustar]').forEach(function(b){
+    b.addEventListener('click', function(){
+      const id = Number(b.getAttribute('data-ajustar'));
+      ajustando = (Number(ajustando) === id) ? null : id;
+      erro = '';
+      desenhar();
+    });
+  });
+  document.querySelectorAll('[data-cancelar-ajuste]').forEach(function(b){
+    b.addEventListener('click', function(){ ajustando = null; desenhar(); });
+  });
+  document.querySelectorAll('[data-lancar-ajuste]').forEach(function(b){
+    b.addEventListener('click', function(){ lancarAjuste(Number(b.getAttribute('data-lancar-ajuste'))); });
   });
 }
 
@@ -210,6 +328,7 @@ async function mudar(id, estado){
 async function carregar(){
   try {
     const r = await chamar('/comissoes?estado=' + encodeURIComponent(aba));
+    equipe = r.equipe || [];
     comissoes = r.comissoes || [];
     resumo = r.resumo || [];
     desenhar();
