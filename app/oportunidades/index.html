@@ -130,6 +130,17 @@
 .prospec.conta{ color:var(--violeta-200); border-color:var(--violeta-800);
                 background:var(--violeta-leve); }
 .prospec:hover{ border-color:var(--violeta); }
+
+/* ★★★ Quem esta no negocio, na carta: texto pequeno e clicavel, sem cara de
+   botao de acao. E um rotulo que abre. */
+.gente{ display:block; width:100%; text-align:left; margin-top:6px; padding:0;
+        background:none; border:0; cursor:pointer;
+        font-size:11px; color:var(--texto-3); }
+.gente:hover{ color:var(--violeta-200); text-decoration:underline; }
+.troca-gente{ margin-top:8px; padding:10px; border-radius:var(--raio-p);
+              background:var(--fundo); border:1px solid var(--borda); cursor:default; }
+.troca-gente .campo{ margin-bottom:8px; }
+.troca-gente label{ font-size:11px; }
 </style>
 </head>
 <body>
@@ -230,6 +241,10 @@ let oportAberta = null;
    nasceu, para a venda poder ser comparada com o que a IA calculou. */
 let precos = {};
 let daEstimativa = null;
+/* ★★★ A equipe vem na mesma resposta do funil, e so para quem pode trocar.
+   `trocando` guarda o id da oportunidade com a gaveta de pessoas aberta. */
+let equipe = [];
+let trocando = null;
 
 function erro(onde, texto){
   el(onde).innerHTML =
@@ -346,14 +361,111 @@ function desenharCarta(o){
         esc(t('op.prospeccao_curto')) + '</button>'
     : '';
 
+  /* ★★★★ QUEM ESTA NO NEGOCIO APARECE NA CARTA, e nao so na gaveta: o gestor
+     abre o kanban para ver o time trabalhando, e "de quem e este negocio" e a
+     primeira pergunta dele. Escondido atras de um clique, ele teria de abrir
+     carta por carta para responder. */
+  const gente = podeTrocarPessoa()
+    ? '<button type="button" class="gente" data-trocar="' + o.id + '" ' +
+        'title="' + esc(t('op.trocar_pessoa')) + '">' +
+        esc(o.closer_nome || t('op.sem_responsavel')) +
+        (o.sdr_nome && o.sdr_nome !== o.closer_nome ? ' + ' + esc(o.sdr_nome) : '') +
+      '</button>'
+    : '';
+
   return '<div class="carta" draggable="true" data-id="' + o.id + '">' +
     '<div class="emp">' + esc(o.cliente_empresa || o.titulo) + '</div>' +
     '<div class="pes">' + esc(o.cliente_nome || t('op.sem_contato')) + '</div>' +
+    gente + gavetaDeGente(o) +
     '<div class="pe">' + valor + parada + chave +
       '<button type="button" class="btn-mover" data-mover="' + o.id + '" ' +
         'title="' + esc(t('op.mover')) + '" aria-label="' + esc(t('op.mover')) + '">' + ICO_MOVER + '</button>' +
     '</div>' +
   '</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TROCAR QUEM ESTA NO NEGOCIO
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ A TELA DIZ O QUE ACONTECEU COM O DINHEIRO. A escolha dele em 04/12 foi
+   mover as comissoes a pagar sem perguntar, e isso deixa a tela com uma
+   obrigacao: contar, depois de salvar, quantas mudaram de dono e quantas
+   ficaram. Troca que move R$ 1.240,00 em silencio e a forma mais rapida de
+   alguem perder a confianca na tela de comissoes. */
+function podeTrocarPessoa(){
+  const u = Sessao.usuario() || {};
+  return u.papel === 'dono' || u.papel === 'gestor';
+}
+
+function seletorDeGente(id, campo, atual, papeis, comVazio){
+  const gente = equipe.filter(function (p) { return papeis.indexOf(p.papel) >= 0; });
+  return '<div class="campo"><label for="' + campo + id + '">' + t('op.' + campo) + '</label>' +
+    '<select id="' + campo + id + '">' +
+      (comVazio ? '<option value="">' + t('op.sem_sdr') + '</option>' : '') +
+      gente.map(function (p) {
+        return '<option value="' + p.id + '"' + (Number(atual) === Number(p.id) ? ' selected' : '') +
+          '>' + esc(p.nome) + ' (' + t('papel.' + p.papel) + ')</option>';
+      }).join('') +
+    '</select></div>';
+}
+
+function gavetaDeGente(o){
+  if (!trocando || Number(trocando) !== Number(o.id)) return '';
+  return '<div class="troca-gente">' +
+    seletorDeGente(o.id, 'closer', o.closer_id, ['dono', 'gestor', 'closer', 'comercial'], false) +
+    seletorDeGente(o.id, 'sdr', o.sdr_id, ['dono', 'gestor', 'sdr', 'comercial'], true) +
+    '<div class="ajuda">' + t('op.trocar_dica') + '</div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">' +
+      '<button type="button" class="btn btn-secundario" data-cancelar-troca="1">' + t('op.cancelar_troca') + '</button>' +
+      '<button type="button" class="btn btn-principal" data-salvar-troca="' + o.id + '">' + t('op.salvar_troca') + '</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function cartaDoFunil(id){
+  return (funil.etapas || []).reduce(function (achada, e) {
+    return achada || (e.cartas || []).find(function (x) { return Number(x.id) === Number(id); });
+  }, null);
+}
+
+async function salvarTroca(id){
+  const o = cartaDoFunil(id);
+  if (!o) return;
+  const corpo = {};
+  const c = el('closer' + id);
+  const d = el('sdr' + id);
+  if (c && Number(c.value) !== Number(o.closer_id)) corpo.closer_id = Number(c.value);
+  if (d && String(d.value || '') !== String(o.sdr_id || '')) {
+    corpo.sdr_id = d.value ? Number(d.value) : null;
+  }
+  if (!Object.keys(corpo).length) { trocando = null; desenharQuadro(); return; }
+
+  try {
+    const r = await chamar('/oportunidades/' + id, 'PATCH', corpo);
+    trocando = null;
+    await carregar();
+
+    /* ★★★★ O RECADO CONTA O DINHEIRO, e separa o que moveu do que ficou. As
+       pagas ficam com quem recebeu, porque o pagamento aconteceu, e e a
+       gestao que decide o que fazer com elas: esconder isso faria o gestor
+       achar que a correcao terminou. */
+    const partes = [t('op.trocou')];
+    if (r.comissoes_movidas) {
+      partes.push(t('op.moveu').replace('{{n}}', r.comissoes_movidas)
+        .replace('{{valor}}', emReais(r.comissoes_movidas_centavos)));
+    }
+    const pagas = r.comissoes_pagas_ficaram || [];
+    if (pagas.length) {
+      const nomes = pagas.map(function (x) { return x.com || t('op.sem_responsavel'); })
+        .filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ');
+      partes.push(t('op.pagas_ficaram').replace('{{n}}', pagas.length)
+        .replace('{{valor}}', emReais(pagas.reduce(function (a, x) { return a + Number(x.valor_centavos); }, 0)))
+        .replace('{{com}}', nomes));
+    }
+    certo('aviso', partes.join(' '));
+  } catch (e) {
+    erro('aviso', e.message);
+  }
 }
 
 /* ★★★ Le do proprio token, e nao de uma rota: o papel ja viaja na sessao, e
@@ -378,6 +490,26 @@ async function virarProspeccao(id){
 }
 
 function ligarQuadro(){
+  document.querySelectorAll('[data-trocar]').forEach(function (b) {
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      const id = Number(b.getAttribute('data-trocar'));
+      trocando = (Number(trocando) === id) ? null : id;
+      desenharQuadro();
+    });
+  });
+  document.querySelectorAll('[data-cancelar-troca]').forEach(function (b) {
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      trocando = null; desenharQuadro();
+    });
+  });
+  document.querySelectorAll('[data-salvar-troca]').forEach(function (b) {
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      salvarTroca(Number(b.getAttribute('data-salvar-troca')));
+    });
+  });
   document.querySelectorAll('[data-prospec]').forEach(function (b) {
     b.addEventListener('click', function (ev) {
       /* ★★★ A carta inteira arrasta e abre: sem parar aqui, clicar na chave
@@ -547,6 +679,7 @@ async function carregar(mostrarErro){
   try {
     funil = await chamar('/oportunidades/funil');
     motivos = funil.motivos || [];
+    equipe = funil.equipe || [];
     desenharQuadro();
   } catch (e) {
     if (mostrarErro !== false) erro('aviso', e.message);
