@@ -56,6 +56,51 @@
 .link-caixa .titulo{ font-size:12.5px; font-weight:700; margin-bottom:6px; }
 .link-caixa .linha{ display:flex; gap:8px; }
 .link-caixa input{ flex:1 1 auto; min-width:0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; }
+
+/* ── fechar agora: o sinal na frente de quem esta na conversa (leva 46) ── */
+.fe{ margin-top:18px; border:1px solid var(--borda); border-radius: var(--raio); overflow:hidden; }
+.fe-topo{
+  background: var(--superficie-2); padding:10px 14px; font-size:12px; font-weight:700;
+  letter-spacing:.05em; text-transform:uppercase; color: var(--texto-2);
+  display:flex; align-items:center; gap:7px;
+}
+.fe-corpo{ padding:4px 14px 14px; }
+.fe-passo{ display:flex; gap:10px; align-items:flex-start; padding:11px 0; border-bottom:1px solid var(--borda); }
+.fe-passo:last-child{ border-bottom:0; }
+.fe-marca{
+  flex:0 0 auto; width:21px; height:21px; border-radius:99px; margin-top:1px;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--borda-forte); color: var(--texto-3);
+}
+.fe-marca.certo{ border-color: var(--verde); color: var(--verde); }
+.fe-marca.espera{ border-color: var(--ambar); color: var(--ambar); }
+.fe-texto{ flex:1 1 auto; min-width:0; font-size:13.5px; line-height:1.5; }
+.fe-texto .d{ font-size:12px; color: var(--texto-3); margin-top:3px; }
+.fe-texto .v{ font-weight:700; font-variant-numeric: tabular-nums; }
+.fe-botoes{ display:flex; gap:8px; flex-wrap:wrap; margin-top:11px; }
+.fe-pix{
+  background: var(--superficie-2); border:1px solid var(--borda);
+  border-radius: var(--raio-p); padding:14px; margin-top:11px; text-align:center;
+}
+.fe-pix .qr{
+  display:block; margin:0 auto 12px; width:208px; height:208px; max-width:100%;
+  border-radius:8px; background:#fff;
+}
+.fe-pix .rotulo{
+  font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color: var(--texto-3); margin-bottom:7px; text-align:left;
+}
+.fe-pix .codigo{
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
+  line-height:1.55; word-break:break-all; color: var(--texto-2);
+  background: var(--fundo); border:1px solid var(--borda);
+  border-radius: var(--raio-p); padding:9px 11px; text-align:left;
+}
+.fe-pago{
+  background: var(--verde-leve); border:1px solid rgba(47,214,127,.3);
+  border-radius: var(--raio-p); padding:12px 14px; color:#A5EFC8;
+  font-size:13.5px; font-weight:650; display:flex; gap:8px; align-items:center; margin-top:11px;
+}
 </style>
 </head>
 <body>
@@ -80,6 +125,11 @@
     <div class="sub" id="propostaSub"></div>
     <div id="propostaAviso"></div>
     <div id="propostaCorpo"></div>
+    <!-- ★★★ o painel tem recipiente PROPRIO, fora do `propostaCorpo`: ele se
+         redesenha de poucos em poucos segundos enquanto o cliente paga, e
+         redesenhar a gaveta inteira apagaria a selecao do codigo do Pix na
+         mao de quem estava copiando. -->
+    <div id="fechamento"></div>
     <div class="pe">
       <button class="btn btn-secundario" id="btnFechar"></button>
       <button class="btn btn-principal" id="btnPdf"></button>
@@ -103,6 +153,12 @@ const ICO = {
   alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
   certo: '<path d="M20 6L9 17l-5-5"></path>',
   olho: '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle>',
+  /* relogio: o passo que esta esperando alguem de fora */
+  relogio: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
+  /* dinheiro: o cabecalho do painel de fechamento */
+  dinheiro: '<path d="M12 2v20"></path><path d="M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"></path>',
+  /* mandar: o codigo do Pix indo para o WhatsApp do cliente */
+  mandar: '<path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4 20-7z"></path>',
 };
 function icone(c, tam){
   return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
@@ -127,6 +183,14 @@ function emData(iso){
 }
 /* P-0007 e apresentacao, nunca chave: a porta publica so abre por token */
 function numeroDe(p){ return 'P-' + String(p.id).padStart(4, '0'); }
+
+/* a hora de quando o aviso sai, quando a fila o segura (leva 46) */
+function emHora(iso){
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleTimeString(Idioma.escolhido(),
+    { hour:'2-digit', minute:'2-digit', timeZone:'America/Sao_Paulo' }); }
+  catch (e) { return ''; }
+}
 
 function diasAte(iso){
   if (!iso) return null;
@@ -389,6 +453,18 @@ async function abrir(id){
       botaoCopiar.textContent = copiou ? t('pl.copiado') : t('pl.copie_a_mao');
     });
   }
+
+  /* ★★★★★ O PAINEL DE FECHAMENTO SO APARECE ONDE HA O QUE FECHAR (leva 46):
+     proposta enviada, esperando o aceite, ou aceita, esperando o sinal.
+     Rascunho nao tem porta publica e substituida saiu de cena, entao as duas
+     nao tem cobranca possivel; recusada tambem nao. Desenhar o painel ali
+     seria oferecer um caminho que o servidor recusa, que e a armadilha do
+     formulario que aceita digitacao e recusa o envio (leva 44.1). */
+  el('fechamento').innerHTML = '';
+  Fechamento.parar();
+  if (p.estado === 'enviada' || p.estado === 'aceita') {
+    Fechamento.abrir(p.id);
+  }
 }
 
 async function baixarPdf(){
@@ -418,20 +494,322 @@ async function baixarPdf(){
   b.textContent = antes;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   FECHAR AGORA · o sinal na frente de quem esta na conversa (leva 46)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ O QUE ESTE PAINEL EXISTE PARA RESOLVER: ate a leva 45, a UNICA tela
+   que mostrava Pix era a do cliente, e a unica rota que emitia cobranca era a
+   da pagina publica. Na reuniao, o closer dependia de o cliente achar o link,
+   abrir no celular, escolher a forma e copiar o codigo, com a conversa
+   esperando. Agora o codigo aparece aqui, na tela de quem esta falando.
+
+   ★★★★★ ELE PERGUNTA, NAO E AVISADO. O Pix e pago dentro do aplicativo do
+   banco e nada no navegador sabe disso, exatamente como na pagina do cliente
+   desde a leva 3. Entao ele pergunta de cinco em cinco segundos enquanto
+   estiver aberto e o sinal nao estiver pago, e para de perguntar quando
+   acontece uma das duas coisas que encerram o assunto: o dinheiro entrou, ou
+   a gaveta fechou.
+
+   ★★★★ E ELE TEM TETO DE RODADAS. Gaveta esquecida aberta numa aba do
+   navegador faria uma chamada a cada cinco segundos pelo resto do dia. Depois
+   do teto o painel para sozinho e mostra o botao de atualizar: quem voltou
+   para a tela aperta uma vez.
+
+   ★★★★★ O QUE NAO CARREGOU DIZ QUE NAO CARREGOU, em vermelho, e nao afirma
+   nada sobre a conta. Licao da leva 44.1, que custou uma gaveta jurando "esta
+   conta ainda nao tem negocio aberto" quando a chamada tinha falhado. Chamada
+   que nao respondeu nao autoriza frase nenhuma sobre o estado da venda. */
+const TETO_DE_RODADAS = 180;   /* 180 x 5s = quinze minutos de conversa */
+
+/* ★★★★★ O `id` DE CADA BOTAO SE ESCREVE UMA VEZ, NUM AJUDANTE. Os dois
+   botoes abaixo aparecem em ramos diferentes do mesmo desenho, e so um esta
+   na tela de cada vez; o ARQUIVO, porem, teria o `id` duas vezes, e a
+   conferencia que cobra id repetido le o arquivo. Ela acusou esta leva, e
+   estava certa: e a mesma armadilha da leva 33, com o mesmo conserto. */
+function botaoAtualizar() {
+  return '<div class="fe-botoes"><button class="btn btn-secundario" id="feDeNovo">' +
+    esc(t('fe.atualizar')) + '</button></div>';
+}
+function botaoTrocarAForma() {
+  return '<button class="btn btn-fantasma" id="feTrocar">' +
+    esc(t('fe.outra_cobranca')) + '</button>';
+}
+
+const Fechamento = {
+  id: null,
+  relogio: null,
+  rodadas: 0,
+  parou: false,
+  ultimo: null,
+
+  /* ★★★★ PARAR E A PRIMEIRA COISA QUE TODO CAMINHO DE SAIDA FAZ. Relogio que
+     continua batendo depois de a gaveta fechar e sujeira de execucao: ele
+     escreveria numa gaveta fechada e, pior, continuaria perguntando por uma
+     proposta que ninguem esta mais olhando (licao da leva 32). */
+  parar() {
+    if (this.relogio) { clearTimeout(this.relogio); this.relogio = null; }
+    this.id = null;
+  },
+
+  async abrir(id) {
+    this.parar();
+    this.id = id;
+    this.rodadas = 0;
+    this.parou = false;
+    el('fechamento').innerHTML = '<div class="esqueleto" style="height:90px;margin-top:18px"></div>';
+    await this.perguntar();
+  },
+
+  async perguntar() {
+    const meu = this.id;
+    if (!meu) return;
+    let d = null;
+    try { d = await chamar('/propostas/' + meu + '/fechamento'); }
+    catch (e) {
+      /* ★★★ a gaveta pode ter trocado de proposta enquanto a resposta vinha:
+         escrever aqui poria o estado de uma proposta no lugar de outra. */
+      if (this.id !== meu) return;
+      el('fechamento').innerHTML = '<div class="fe"><div class="fe-corpo" style="padding-top:14px">' +
+        caixa('erro', t('fe.nao_carregou')) + botaoAtualizar() + '</div></div>';
+      const b = el('feDeNovo');
+      if (b) b.addEventListener('click', () => { this.rodadas = 0; this.abrir(meu); });
+      return;
+    }
+    if (this.id !== meu) return;
+    const f = (d && d.fechamento) || null;
+    if (!f) return;
+    /* o ultimo estado guardado serve a um caso so: trocar de forma de
+       pagamento sem falar com o servidor (ver `cobrar`) */
+    this.ultimo = f;
+    this.desenhar(f);
+    this.ligar(f);
+    this.marcarORelogio(f);
+  },
+
+  marcarORelogio(f) {
+    /* sinal pago encerra o assunto: nao ha mais nada para mudar nesta tela */
+    if (f.sinal && f.sinal.pago) return;
+    this.rodadas += 1;
+    if (this.rodadas > TETO_DE_RODADAS) { this.parou = true; return; }
+    const meu = this.id;
+    this.relogio = setTimeout(() => { if (this.id === meu) this.perguntar(); }, 5000);
+  },
+
+  desenhar(f) {
+    const aceitou = !!(f.aceite && f.aceite.aceita_em);
+    const pago = !!(f.sinal && f.sinal.pago);
+    const c = f.cobranca;
+
+    /* ── passo 1: o aceite, que e do cliente e nao se faz por ele ───────── */
+    let passos = '<div class="fe-passo">' +
+      '<div class="fe-marca ' + (aceitou ? 'certo' : 'espera') + '">' +
+        icone(aceitou ? ICO.certo : ICO.relogio, 13) +
+      '</div><div class="fe-texto">' +
+      (aceitou
+        ? '<div>' + esc(t('fe.aceito')) + '</div><div class="d">' +
+          esc(t('fe.aceito_por')
+                .replace('{{nome}}', f.aceite.nome || '')
+                .replace('{{dia}}', emData(f.aceite.aceita_em))) + '</div>'
+        : '<div>' + esc(t('fe.sem_aceite')) + '</div><div class="d">' +
+          esc(t('fe.sem_aceite_dica')) + '</div>') +
+      '</div></div>';
+
+    /* ── passo 2: o sinal ───────────────────────────────────────────────── */
+    let dentro = '';
+    if (!f.sinal) {
+      dentro = '<div class="d">' + esc(t('fe.sem_parcela')) + '</div>';
+    } else if (pago) {
+      dentro = '<div class="fe-pago">' + icone(ICO.certo, 16) + '<span>' +
+        esc(t('fe.pago_em').replace('{{dia}}', emData(f.sinal.pago_em))) + '</span></div>';
+    } else {
+      dentro = '<div><span class="v">' + dinheiro(f.sinal.valor_centavos) + '</span> ' +
+        '<span class="d" style="display:inline">' + esc(f.sinal.nome || '') + '</span></div>';
+
+      if (c && c.estado === 'aguardando' && c.forma === 'pix' && c.copia_e_cola) {
+        dentro += '<div class="fe-pix">' +
+          (c.qrcode ? '<img class="qr" alt="" src="data:image/png;base64,' + esc(c.qrcode) + '">' : '') +
+          '<div class="rotulo">' + esc(t('fe.pix_rotulo')) + '</div>' +
+          '<div class="codigo" id="feCodigo">' + esc(c.copia_e_cola) + '</div>' +
+          '</div>' +
+          '<div class="fe-botoes">' +
+            '<button class="btn btn-principal" id="feCopiar">' + esc(t('fe.copiar_codigo')) + '</button>' +
+            (f.pode_avisar
+              ? '<button class="btn btn-secundario" id="feMandar">' + icone(ICO.mandar, 14) + ' ' +
+                esc(t('fe.mandar')) + '</button>'
+              : '') +
+            botaoTrocarAForma() +
+          '</div>' +
+          '<div class="d" style="margin-top:8px">' +
+            esc(c.pedida_por
+                  ? t('fe.pedida_por').replace('{{nome}}', c.pedida_por)
+                  : t('fe.pedida_pelo_cliente')) +
+          '</div>';
+      } else if (c && c.estado === 'aguardando' && c.forma === 'cartao' && c.link_pagamento) {
+        dentro += '<div class="fe-botoes">' +
+            '<a class="btn btn-principal" href="' + esc(c.link_pagamento) + '" target="_blank" rel="noopener">' +
+              esc(t('fe.abrir_fatura')) + '</a>' +
+            botaoTrocarAForma() +
+          '</div>';
+      } else if (!aceitou) {
+        /* ★★★★★ BOTAO QUE ACENDE SEM PODER FUNCIONAR E A MESMA ARMADILHA DO
+           formulario que aceita digitacao e recusa o envio (leva 44.1). Sem o
+           aceite nao ha cobranca, e a tela diz por que, em vez de deixar
+           alguem clicar e levar uma recusa. */
+        dentro += '<div class="d" style="margin-top:9px">' + esc(t('fe.cobrar_depois_do_aceite')) + '</div>';
+      } else {
+        const formas = f.formas || {};
+        dentro += '<div class="fe-botoes">' +
+          (formas.pix
+            ? '<button class="btn btn-principal" id="fePix">' + esc(t('fe.cobrar_pix')) + '</button>'
+            : '') +
+          (formas.cartao
+            ? '<button class="btn btn-secundario" id="feCartao">' + esc(t('fe.cobrar_cartao')) + '</button>'
+            : '') +
+          '</div>';
+        /* ★★★ As duas fora do ar e um estado possivel e honesto: a tela diz
+           que nao da para cobrar por aqui agora, e nao desenha nada clicavel.
+           O motivo tecnico fica no log do servidor, nao na frente do cliente. */
+        if (!formas.pix && !formas.cartao) {
+          dentro += '<div class="d" style="margin-top:9px">' + esc(t('fe.sem_forma')) + '</div>';
+        }
+      }
+    }
+
+    passos += '<div class="fe-passo">' +
+      '<div class="fe-marca ' + (pago ? 'certo' : 'espera') + '">' +
+        icone(pago ? ICO.certo : ICO.relogio, 13) +
+      '</div><div class="fe-texto">' + dentro + '</div></div>';
+
+    const rodape = this.parou ? botaoAtualizar() : '';
+
+    el('fechamento').innerHTML =
+      '<div class="fe">' +
+        '<div class="fe-topo">' + icone(ICO.dinheiro, 14) + '<span>' + esc(t('fe.titulo')) + '</span></div>' +
+        '<div class="fe-corpo"><div id="feAviso"></div>' + passos + rodape + '</div>' +
+      '</div>';
+  },
+
+  ligar(f) {
+    const eu = this;
+    const seHouver = (id, fn) => { const b = el(id); if (b) b.addEventListener('click', fn); };
+
+    seHouver('feDeNovo', function () { eu.rodadas = 0; eu.abrir(f.proposta.id); });
+    seHouver('fePix', function () { eu.cobrar(this, 'pix'); });
+    seHouver('feCartao', function () { eu.cobrar(this, 'cartao'); });
+    seHouver('feTrocar', function () { eu.cobrar(this, null); });
+    seHouver('feCopiar', async function () {
+      const campo = el('feCodigo');
+      let copiou = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(campo.textContent);
+          copiou = true;
+        }
+      } catch (e) { copiou = false; }
+      this.textContent = copiou ? t('fe.copiado') : t('fe.copie_a_mao');
+    });
+    seHouver('feMandar', async function () {
+      const b = this;
+      const antes = b.innerHTML;
+      b.disabled = true;
+      b.textContent = t('fe.mandando');
+      el('feAviso').innerHTML = '';
+      try {
+        const r = await chamar('/propostas/' + f.proposta.id + '/cobranca/avisar', { method: 'POST' });
+        /* ★★★★ A FILA RESPONDE O QUE ACONTECEU, e a tela repassa em vez de
+           dizer "mandado" para tudo: cliente sem numero e aviso segurado sao
+           coisas diferentes, e quem esta na conversa decide o que fazer com
+           cada uma. */
+        const aviso = (r && r.aviso) || {};
+        const estado = aviso.estado || 'falhou';
+        /* ★★★★★ `na_fila` E O SUCESSO DESTA FILA, e `sai_as` diz se ela vai
+           sair AGORA. Os dois juntos sao a resposta honesta: entrou na fila e
+           sai na hora, ou entrou e esta segurada para tal hora. Tratar
+           `na_fila` como "mandado" sem olhar o `sai_as` faria a tela dizer
+           que o cliente recebeu um codigo que ainda nao saiu. */
+        if (estado === 'na_fila' && !aviso.sai_as) {
+          b.textContent = t('fe.mandado');
+        } else if (estado === 'na_fila') {
+          b.textContent = t('fe.mandar');
+          el('feAviso').innerHTML = caixa('atencao',
+            t('fe.aviso_segurado').replace('{{hora}}', emHora(aviso.sai_as)));
+          b.disabled = false;
+          b.innerHTML = antes;
+        } else {
+          /* ★★★★ A FRASE SAI DE UM MAPA, e nao de uma chave montada com o
+             estado dentro: chave que ninguem escreveu volta como ela mesma,
+             e o cliente veria "fe.aviso_sem_numero" escrito na tela. Estado
+             novo que a fila inventar cai no texto geral. */
+          const FRASES = {
+            sem_numero: 'fe.aviso_sem_numero',
+            sem_email: 'fe.aviso_sem_numero',
+            desligado: 'fe.aviso_desligado',
+            repetida: 'fe.aviso_repetida',
+            tarde_demais: 'fe.aviso_tarde',
+          };
+          el('feAviso').innerHTML = caixa('atencao', t(FRASES[estado] || 'fe.aviso_outro'));
+          b.disabled = false;
+          b.innerHTML = antes;
+        }
+      } catch (e) {
+        el('feAviso').innerHTML = caixa('erro', e.message);
+        b.disabled = false;
+        b.innerHTML = antes;
+      }
+    });
+  },
+
+  /* ★★★ `forma` nula quer dizer "trocar de forma": a tela volta aos botoes
+     sem falar com o servidor, porque emitir uma cobranca para desistir dela
+     deixaria uma linha cancelada no banco a cada clique de curiosidade. */
+  async cobrar(botao, forma) {
+    if (!forma) {
+      if (!this.ultimo) return;
+      const semCobranca = Object.assign({}, this.ultimo, { cobranca: null, pode_avisar: false });
+      this.desenhar(semCobranca);
+      this.ligar(semCobranca);
+      return;
+    }
+    const antes = botao.textContent;
+    botao.disabled = true;
+    botao.textContent = t('fe.gerando');
+    el('feAviso').innerHTML = '';
+    try {
+      await chamar('/propostas/' + this.id + '/cobrar', {
+        method: 'POST', body: JSON.stringify({ forma: forma }),
+      });
+      this.rodadas = 0;
+      await this.perguntar();
+    } catch (e) {
+      el('feAviso').innerHTML = caixa('erro', e.message);
+      botao.disabled = false;
+      botao.textContent = antes;
+    }
+  },
+};
+
 // ── de pe ──────────────────────────────────────────────────────────────────
 el('tituloTela').textContent = t('pl.titulo');
 el('btnFechar').textContent = t('pl.fechar');
 el('btnPdf').textContent = t('pl.pdf');
 
-el('btnFechar').addEventListener('click', function () {
+/* ★★★★★ TRES CAMINHOS FECHAM A GAVETA, E O RELOGIO DO PAINEL TEM DE PARAR NOS
+   TRES. Enquanto cada um fazia o seu `classList.remove`, acrescentar o painel
+   de fechamento criaria tres lugares para lembrar de parar o relogio, e o que
+   alguem esquecesse ficaria perguntando pelo resto do dia (licao da leva 32,
+   sujeira de execucao). Agora o fechar mora num lugar so. */
+function fecharAGaveta() {
+  Fechamento.parar();
   el('gavetaProposta').classList.remove('aberta');
-});
+}
+
+el('btnFechar').addEventListener('click', fecharAGaveta);
 el('btnPdf').addEventListener('click', baixarPdf);
 el('gavetaProposta').addEventListener('click', function (ev) {
-  if (ev.target === el('gavetaProposta')) el('gavetaProposta').classList.remove('aberta');
+  if (ev.target === el('gavetaProposta')) fecharAGaveta();
 });
 document.addEventListener('keydown', function (ev) {
-  if (ev.key === 'Escape') el('gavetaProposta').classList.remove('aberta');
+  if (ev.key === 'Escape') fecharAGaveta();
 });
 
 carregar();
