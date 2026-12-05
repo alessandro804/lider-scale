@@ -61,7 +61,8 @@
     <h2 id="gavetaTitulo"></h2>
     <div class="sub" id="gavetaSub"></div>
     <div id="gavetaAviso"></div>
-    <div class="campo">
+    <div id="semNegocio"></div>
+    <div class="campo" id="campoOport">
       <label for="oport" id="lblOport"></label>
       <select id="oport"></select>
     </div>
@@ -271,6 +272,19 @@ function abrirGaveta(){
   el('gavetaTitulo').textContent = t('ag.novo');
   el('gavetaSub').textContent = t('ag.novo_sub');
   el('gavetaAviso').innerHTML = '';
+  /* ★★★★ MESMO ESTADO VAZIO DA TELA DE REUNIOES (leva 42.3): compromisso
+     tambem pertence a um negocio, e sem nenhum aberto esta gaveta pedia uma
+     escolha que nao existia. Aqui o texto de abertura ja estava certo, em
+     chave propria; o que faltava era dizer o que fazer quando a lista
+     chega vazia. Ambar, nunca vermelho: nada falhou. */
+  const semNegocio = !oportunidades.length;
+  el('semNegocio').innerHTML = semNegocio
+    ? caixa('atencao', t('ag.sem_negocio')) +
+      '<a class="btn btn-secundario" href="../oportunidades/" style="margin-bottom:16px;display:inline-block">' +
+        esc(t('ag.ir_oportunidades')) + '</a>'
+    : '';
+  el('campoOport').style.display = semNegocio ? 'none' : '';
+  if (el('btnSalvar')) el('btnSalvar').disabled = semNegocio;
   el('oport').innerHTML = '<option value="">' + esc(t('ag.escolha')) + '</option>' +
     oportunidades.map(function(o){
       return '<option value="' + o.id + '">' + esc(o.cliente_empresa || o.titulo) + '</option>';

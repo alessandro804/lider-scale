@@ -158,7 +158,8 @@
     <h2 id="gavetaTitulo"></h2>
     <div class="sub" id="gavetaSub"></div>
     <div id="gavetaAviso"></div>
-    <div class="campo">
+    <div id="semNegocio"></div>
+    <div class="campo" id="campoOport">
       <label for="oport" id="lblOport"></label>
       <select id="oport"></select>
     </div>
@@ -871,7 +872,31 @@ function abrirGaveta(){
   el('nota').value = '';
   const agora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
   el('quando').value = agora.toISOString().slice(0, 16);
-  el('oport').innerHTML = '<option value="">' + esc(t('reu.falta_oport')) + '</option>' +
+  /* ★★★★★ SEM NEGOCIO NENHUM, A GAVETA NAO PEDE UMA ESCOLHA QUE NAO EXISTE.
+     Ele abriu esta tela em 05/12, na conta recem-criada da operacao, e viu
+     uma caixa VERMELHA dizendo "Escolha a oportunidade desta reuniao" em
+     cima de um seletor com uma linha so, que dizia a MESMA frase. A tela
+     exigia o impossivel e nao dizia como sair.
+
+     Eram dois defeitos somados. O primeiro: o texto de abertura do seletor
+     reaproveitava a chave do ERRO (`reu.falta_oport`), entao a instrucao e a
+     acusacao eram a mesma frase, e nem dava para distinguir uma da outra. A
+     agenda ja fazia certo, com duas chaves; aqui nao.
+
+     O segundo, maior: lista vazia nao tinha estado proprio. Agora ela tem, e
+     em AMBAR, nao em vermelho, pela regra dele de 02/11: nada falhou, o
+     sistema esta respondendo que ainda nao ha negocio. E abre pelo caminho,
+     com o botao que leva la, porque erro cujo conserto e do proprio usuario
+     vira passo a passo na tela. */
+  const semNegocio = !oportunidades.length;
+  el('semNegocio').innerHTML = semNegocio
+    ? caixa('atencao', t('reu.sem_negocio')) +
+      '<a class="btn btn-secundario" href="../oportunidades/" style="margin-bottom:16px;display:inline-block">' +
+        esc(t('reu.ir_oportunidades')) + '</a>'
+    : '';
+  el('campoOport').style.display = semNegocio ? 'none' : '';
+  el('btnSalvar').disabled = semNegocio;
+  el('oport').innerHTML = '<option value="">' + esc(t('reu.escolha')) + '</option>' +
     oportunidades.map((o) => '<option value="' + o.id + '">' +
       esc((o.cliente_empresa || o.cliente_nome || o.titulo)) + '</option>').join('');
   el('dicaNota').textContent = t('reu.nota_dica', {
