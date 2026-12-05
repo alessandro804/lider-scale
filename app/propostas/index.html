@@ -111,7 +111,7 @@ function icone(c, tam){
 }
 function caixa(tom, texto){
   return '<div class="aviso aviso-' + tom + '">' +
-    icone(tom === 'erro' || tom === 'atencao' ? ICO.alerta : ICO.certo, 17) +
+    icone(tom === 'certo' ? ICO.certo : ICO.alerta, 17) +
     '<span>' + esc(texto) + '</span></div>';
 }
 const mapaLang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };

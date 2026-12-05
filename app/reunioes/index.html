@@ -201,6 +201,12 @@
     <div class="sub" id="gavetaSub"></div>
     <div id="gavetaAviso"></div>
     <div id="semNegocio"></div>
+    <!-- ★★★ O mesmo campo da agenda (leva 44.1): registrar uma reuniao de um
+         negocio que ainda nao existe e o caso comum da primeira conversa. -->
+    <div class="campo" id="campoClienteNovo" style="display:none">
+      <label for="clienteNovo" id="lblClienteNovo"></label>
+      <input type="text" id="clienteNovo" maxlength="160">
+    </div>
     <div class="campo" id="campoOport">
       <label for="oport" id="lblOport"></label>
       <select id="oport"></select>
@@ -262,13 +268,17 @@ function icone(c, tam){
 }
 function caixa(tom, texto){
   return '<div class="aviso aviso-' + tom + '">' +
-    icone(tom === 'erro' ? ICO.alerta : ICO.certo, 17) + '<span>' + esc(texto) + '</span></div>';
+    icone(tom === 'certo' ? ICO.certo : ICO.alerta, 17) + '<span>' + esc(texto) + '</span></div>';
 }
 
 const ICO_DA_SUGESTAO = { compromisso: ICO.agenda, etapa: ICO.funil, follow_up: ICO.zap, anotacao: ICO.nota };
 
 let reunioes = [];
 let oportunidades = [];
+/* ★★★★ O mesmo de que a agenda precisou (leva 44.1): lista que nao
+   carregou nao e lista vazia, e sem esta variavel a gaveta afirma que a
+   conta nao tem negocio quando o que houve foi uma chamada recusada. */
+let erroDoFunil = '';
 let ia = { ligada: false, pronta: false, pode_mexer: false, minimo_caracteres: 120, teto_caracteres: 60000 };
 let abertas = {};          // reuniao_id -> { sugestoes }
 let ocupado = null;
@@ -322,7 +332,8 @@ async function carregar(){
   try {
     const f = await chamar('/oportunidades');
     oportunidades = f.oportunidades || [];
-  } catch (e) { oportunidades = []; }
+    erroDoFunil = '';
+  } catch (e) { oportunidades = []; erroDoFunil = e.message || 'sem resposta'; }
   /* ★★★★ Os dois, dentro de `try` proprio: a tela de reuniao existia antes da
      estimativa e continua servindo sem ela. Painel novo que derruba tela
      antiga e leva que piorou o sistema. */
@@ -1491,14 +1502,19 @@ function abrirGaveta(compromisso_id){
      sistema esta respondendo que ainda nao ha negocio. E abre pelo caminho,
      com o botao que leva la, porque erro cujo conserto e do proprio usuario
      vira passo a passo na tela. */
-  const semNegocio = !oportunidades.length;
-  el('semNegocio').innerHTML = semNegocio
-    ? caixa('atencao', t('reu.sem_negocio')) +
-      '<a class="btn btn-secundario" href="../oportunidades/" style="margin-bottom:16px;display:inline-block">' +
-        esc(t('reu.ir_oportunidades')) + '</a>'
-    : '';
-  el('campoOport').style.display = semNegocio ? 'none' : '';
-  el('btnSalvar').disabled = semNegocio;
+  const semNegocio = !oportunidades.length && !erroDoFunil;
+  el('semNegocio').innerHTML = erroDoFunil
+    ? caixa('erro', t('reu.funil_nao_veio'))
+    : (semNegocio
+        ? caixa('atencao', t('reu.sem_negocio_novo')) +
+          '<a class="btn btn-secundario" href="../oportunidades/" style="margin-bottom:16px;display:inline-block">' +
+            esc(t('reu.ir_oportunidades')) + '</a>'
+        : '');
+  el('campoOport').style.display = (semNegocio || erroDoFunil) ? 'none' : '';
+  el('campoClienteNovo').style.display = semNegocio ? '' : 'none';
+  el('lblClienteNovo').textContent = t('reu.cliente_novo');
+  el('clienteNovo').value = '';
+  el('btnSalvar').disabled = !!erroDoFunil;
   el('oport').innerHTML = '<option value="">' + esc(t('reu.escolha')) + '</option>' +
     oportunidades.map((o) => '<option value="' + o.id + '">' +
       esc((o.cliente_empresa || o.cliente_nome || o.titulo)) + '</option>').join('');
@@ -1510,10 +1526,15 @@ function abrirGaveta(compromisso_id){
 async function salvar(){
   if (salvando) return;
   el('gavetaAviso').innerHTML = '';
-  const oportunidade_id = el('oport').value;
+  const criandoNegocio = el('campoClienteNovo').style.display !== 'none';
+  const cliente = el('clienteNovo').value.trim();
   const titulo = el('titulo').value.trim();
   const nota = el('nota').value.trim();
-  if (!oportunidade_id) { el('gavetaAviso').innerHTML = caixa('erro', t('reu.falta_oport')); return; }
+  if (criandoNegocio) {
+    if (!cliente) { el('gavetaAviso').innerHTML = caixa('erro', t('reu.falta_cliente')); return; }
+  } else if (!el('oport').value) {
+    el('gavetaAviso').innerHTML = caixa('erro', t('reu.falta_oport')); return;
+  }
   if (!titulo) { el('gavetaAviso').innerHTML = caixa('erro', t('reu.falta_titulo')); return; }
   if (!nota) { el('gavetaAviso').innerHTML = caixa('erro', t('reu.falta_nota')); return; }
 
@@ -1521,8 +1542,18 @@ async function salvar(){
   el('btnSalvar').textContent = t('reu.salvando');
   el('btnSalvar').disabled = true;
   try {
+    /* ★★★ O negocio nasce antes, e fora da chamada da reuniao: o negocio sem
+       a reuniao aparece no kanban e a pessoa registra de novo; a reuniao sem
+       o negocio nao existiria em lugar nenhum. */
+    let oportunidade_id = Number(el('oport').value);
+    if (criandoNegocio) {
+      const novo = await chamar('/oportunidades', { method:'POST', body: JSON.stringify({
+        titulo: cliente, cliente_nome: cliente, origem: 'reuniao',
+      }) });
+      oportunidade_id = Number(novo.oportunidade.id);
+    }
     await chamar('/reunioes', { method:'POST', body: JSON.stringify({
-      oportunidade_id: Number(oportunidade_id), titulo: titulo, nota: nota,
+      oportunidade_id: oportunidade_id, titulo: titulo, nota: nota,
       participantes: el('participantes').value.trim() || null,
       aconteceu_em: el('quando').value ? new Date(el('quando').value).toISOString() : null,
       compromisso_id: deCompromisso,

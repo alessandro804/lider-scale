@@ -139,7 +139,7 @@ function icone(caminho, tam){
 }
 function caixa(tom, texto){
   return '<div class="aviso aviso-' + tom + '">' +
-    icone(tom === 'erro' || tom === 'atencao' ? ICO.alerta : ICO.certo, 17) + '<span>' + esc(texto) + '</span></div>';
+    icone(tom === 'certo' ? ICO.certo : ICO.alerta, 17) + '<span>' + esc(texto) + '</span></div>';
 }
 
 function daAba(x){

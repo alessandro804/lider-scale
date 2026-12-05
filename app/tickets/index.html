@@ -98,7 +98,7 @@ function caixa(tom, texto) {
   return '<div class="aviso aviso-' + tom + '">' +
     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
     'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
-    (tom === 'erro' ? ICO.alerta : ICO.certo) + '</svg><span>' + esc(texto) + '</span></div>';
+    (tom === 'certo' ? ICO.certo : ICO.alerta) + '</svg><span>' + esc(texto) + '</span></div>';
 }
 
 const MAPA_LINGUA = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };

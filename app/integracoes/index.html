@@ -127,7 +127,7 @@ const ICO = {
 
 function caixa(tom, titulo, texto) {
   return '<div class="aviso aviso-' + tom + '">' +
-    icone(tom === 'erro' ? ICO.alerta : (tom === 'certo' ? ICO.certo : ICO.alerta), 18) +
+    icone(tom === 'certo' ? ICO.certo : ICO.alerta, 18) +
     '<div>' + (titulo ? '<strong>' + esc(titulo) + '</strong><br>' : '') + esc(texto) + '</div></div>';
 }
 

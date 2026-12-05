@@ -123,6 +123,18 @@
     <div class="sub" id="gavetaSub"></div>
     <div id="gavetaAviso"></div>
     <div id="semNegocio"></div>
+    <!-- ★★★★★ O NEGOCIO NASCE AQUI QUANDO NAO EXISTE (leva 44.1). Ele marcou
+         "Apresentacao de negocio Software" com tudo preenchido e o botao
+         ficou cinza, porque a conta nao tinha nenhum negocio aberto. A tela
+         estava tecnicamente certa e na pratica errada: ela deixou ele
+         escrever titulo, tipo, dia, duracao e lugar para so entao recusar.
+         Mandar ele a outra tela, criar a oportunidade, voltar e redigitar
+         tudo e a friccao que este projeto existe para tirar. -->
+    <div class="campo" id="campoClienteNovo" style="display:none">
+      <label for="clienteNovo" id="lblClienteNovo"></label>
+      <input type="text" id="clienteNovo" maxlength="160">
+      <div class="ajuda" id="dicaClienteNovo"></div>
+    </div>
     <div class="campo" id="campoOport">
       <label for="oport" id="lblOport"></label>
       <select id="oport"></select>
@@ -211,6 +223,9 @@ const VISOES = ['dia','semana','mes'];
 let compromissos = [];
 let reunioes = [];
 let oportunidades = [];
+/* ★★★★ `erroDoFunil` existe para a tela parar de mentir: com ele, lista
+   que nao carregou deixa de parecer lista vazia. */
+let erroDoFunil = '';
 let erro = '';
 let recado = null;
 let ocupado = null;
@@ -237,7 +252,7 @@ function icone(c, tam){
 }
 function caixa(tom, texto){
   return '<div class="aviso aviso-' + tom + '">' +
-    icone(tom === 'erro' ? ICO.alerta : ICO.certo, 17) + '<span>' + esc(texto) + '</span></div>';
+    icone(tom === 'certo' ? ICO.certo : ICO.alerta, 17) + '<span>' + esc(texto) + '</span></div>';
 }
 
 const lang = () => Idioma.escolhido();
@@ -560,17 +575,47 @@ function abrirGaveta(){
   el('gavetaTitulo').textContent = t('ag.novo');
   el('gavetaSub').textContent = t('ag.novo_sub');
   el('gavetaAviso').innerHTML = '';
-  /* ★★★★ MESMO ESTADO VAZIO DA TELA DE REUNIOES (leva 42.3): compromisso
-     tambem pertence a um negocio, e sem nenhum aberto esta gaveta pedia uma
-     escolha que nao existia. Ambar, nunca vermelho: nada falhou. */
-  const semNegocio = !oportunidades.length;
-  el('semNegocio').innerHTML = semNegocio
-    ? caixa('atencao', t('ag.sem_negocio')) +
-      '<a class="btn btn-secundario" href="../oportunidades/" style="margin-bottom:16px;display:inline-block">' +
-        esc(t('ag.ir_oportunidades')) + '</a>'
-    : '';
-  el('campoOport').style.display = semNegocio ? 'none' : '';
-  if (el('btnSalvar')) el('btnSalvar').disabled = semNegocio;
+  /* ═══════════════════════════════════════════════════════════════════════
+     SEM NEGOCIO, A GAVETA OFERECE EM VEZ DE RECUSAR (leva 44.1)
+     ═══════════════════════════════════════════════════════════════════════
+     ★★★★★ A LEVA 42.3 POS AQUI UM ESTADO VAZIO QUE DESLIGAVA O BOTAO, e ele
+     achou o defeito em 05/12 do jeito que se acha defeito de tela: preencheu
+     titulo, tipo, dia, duracao e lugar, clicou, e nada aconteceu. A caixa
+     ambar estava la em cima e ele preencheu o formulario mesmo assim, porque
+     o formulario parecia utilizavel. **Formulario que aceita digitacao e
+     recusa o envio e pior que formulario que nao aparece.**
+
+     ★★★★★ E A RESPOSTA CERTA NAO ERA DESLIGAR OS CAMPOS, era deixar o negocio
+     nascer aqui. Ele estava marcando "Apresentacao de negocio Software": o
+     negocio E essa conversa, e ainda nao existe porque ela ainda nao
+     aconteceu. Manda-lo para Oportunidades, criar, voltar e redigitar cinco
+     campos e exatamente a friccao que a leva 43 tirou da agenda.
+
+     ★★★ O link para Oportunidades fica, para quem prefere o caminho completo
+     com valor, etapa e origem. O que some e a recusa. */
+  const semNegocio = !oportunidades.length && !erroDoFunil;
+  /* ★★★★★ LISTA QUE NAO CARREGOU NAO E LISTA VAZIA, e esta distincao e o
+     defeito mais serio dos tres que ele achou. O `catch` antigo fazia
+     `oportunidades = []` e a tela passava a AFIRMAR um fato sobre a conta
+     dele: "esta conta ainda nao tem nenhum negocio aberto". Com a chamada
+     recusada ou fora do ar, a frase e mentira, e a pessoa vai procurar na
+     tela de Oportunidades um negocio que esta la. */
+  el('semNegocio').innerHTML = erroDoFunil
+    ? caixa('erro', t('ag.funil_nao_veio'))
+    : (semNegocio
+        ? caixa('atencao', t('ag.sem_negocio_novo')) +
+          '<a class="btn btn-secundario" href="../oportunidades/" style="margin-bottom:16px;display:inline-block">' +
+            esc(t('ag.ir_oportunidades')) + '</a>'
+        : '');
+  el('campoOport').style.display = (semNegocio || erroDoFunil) ? 'none' : '';
+  el('campoClienteNovo').style.display = semNegocio ? '' : 'none';
+  el('lblClienteNovo').textContent = t('ag.cliente_novo');
+  el('dicaClienteNovo').textContent = t('ag.cliente_novo_dica');
+  el('clienteNovo').value = '';
+  /* ★★★ O botao so fica desligado quando NAO HA caminho: sem negocio ele
+     cria um, e com a lista fora do ar nao da para escolher nem criar com
+     seguranca, porque o negocio pode existir e viraria duplicado. */
+  if (el('btnSalvar')) el('btnSalvar').disabled = !!erroDoFunil;
   el('oport').innerHTML = '<option value="">' + esc(t('ag.escolha')) + '</option>' +
     oportunidades.map(function(o){
       return '<option value="' + o.id + '">' + esc(o.cliente_empresa || o.titulo) + '</option>';
@@ -597,17 +642,44 @@ function abrirGaveta(){
 
 async function salvar(){
   el('gavetaAviso').innerHTML = '';
-  const oportunidade_id = el('oport').value;
+  const criandoNegocio = el('campoClienteNovo').style.display !== 'none';
+  const cliente = el('clienteNovo').value.trim();
   const titulo = el('titulo').value.trim();
   const quando = el('quando').value;
-  if (!oportunidade_id) { el('gavetaAviso').innerHTML = caixa('erro', t('ag.falta_oport')); return; }
+
+  /* ★★★ A ordem das recusas segue a ordem dos campos na tela, de cima para
+     baixo: quem le o erro tem de achar o campo logo abaixo dele, e nao
+     procurar. */
+  if (criandoNegocio) {
+    if (!cliente) { el('gavetaAviso').innerHTML = caixa('erro', t('ag.falta_cliente')); return; }
+  } else if (!el('oport').value) {
+    el('gavetaAviso').innerHTML = caixa('erro', t('ag.falta_oport')); return;
+  }
   if (!titulo) { el('gavetaAviso').innerHTML = caixa('erro', t('ag.falta_titulo')); return; }
   if (!quando) { el('gavetaAviso').innerHTML = caixa('erro', t('ag.falta_quando')); return; }
 
   el('btnSalvar').disabled = true;
   try {
+    let oportunidade_id = Number(el('oport').value);
+    /* ★★★★★ O NEGOCIO NASCE PRIMEIRO, E FORA DA CHAMADA DO COMPROMISSO. Nao
+       da para fazer os dois numa transacao daqui, entao a ordem importa: o
+       negocio criado sem o compromisso aparece no kanban e a pessoa marca de
+       novo; o compromisso criado sem o negocio nao existiria em lugar nenhum.
+       Na duvida, sobra o que da para ver.
+
+       ★★★★ E o titulo do negocio e o nome do CLIENTE, nao o do compromisso:
+       "Apresentacao de negocio Software" e o nome de uma conversa, e no
+       kanban o cartao precisa dizer com quem se esta falando. */
+    if (criandoNegocio) {
+      const novo = await chamar('/oportunidades', { method:'POST', body: JSON.stringify({
+        titulo: cliente,
+        cliente_nome: cliente,
+        origem: 'agenda',
+      }) });
+      oportunidade_id = Number(novo.oportunidade.id);
+    }
     const r = await chamar('/agenda', { method:'POST', body: JSON.stringify({
-      oportunidade_id: Number(oportunidade_id),
+      oportunidade_id: oportunidade_id,
       titulo: titulo,
       tipo: el('tipo').value,
       comeca_em: new Date(quando).toISOString(),
@@ -656,7 +728,17 @@ async function carregar(mostrarErro){
       for (const e of (f.etapas || [])) {
         if (e.id !== 'ganho' && e.id !== 'perdido') oportunidades = oportunidades.concat(e.cartas);
       }
-    } catch (e) { oportunidades = []; }
+      erroDoFunil = '';
+    } catch (e) {
+      /* ★★★★★ O `catch` ANTIGO ESCREVIA `oportunidades = []` E PRONTO, e com
+         isso a gaveta afirmava "esta conta ainda nao tem nenhum negocio
+         aberto" toda vez que a chamada falhasse. Chamada que nao respondeu
+         nao autoriza nenhuma afirmacao sobre a conta: o calendario continua
+         desenhando, que e o trabalho principal desta tela, e a gaveta diz
+         que nao conseguiu perguntar. */
+      oportunidades = [];
+      erroDoFunil = e.message || 'sem resposta';
+    }
     desenhar();
   } catch (e) {
     if (mostrarErro !== false) { erro = e.message; desenhar(); }
