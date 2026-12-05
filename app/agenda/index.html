@@ -12,12 +12,36 @@
 <link rel="stylesheet" href="../assets/base.css">
 <link rel="stylesheet" href="../assets/painel.css">
 <style>
+/* ── a barra de navegacao do calendario ─────────────────────────────────── */
+.cal-barra{
+  display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+  margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid var(--borda);
+}
+.cal-nav{ display:flex; gap:6px; align-items:center; }
+.cal-nav button{
+  background:none; border:1px solid var(--borda); color: var(--texto-2);
+  border-radius: var(--raio-p); padding:7px 11px; cursor:pointer;
+  font-family:inherit; font-size:13px; transition: var(--transicao);
+}
+.cal-nav button:hover{ border-color: var(--violeta-800); color: var(--texto); }
+.cal-periodo{ font-size:15.5px; font-weight:700; min-width:190px; }
+.cal-visoes{ margin-left:auto; display:flex; gap:4px; background: var(--superficie); padding:4px; border-radius: var(--raio-p); }
+.cal-visoes button{
+  background:none; border:none; color: var(--texto-3); cursor:pointer;
+  font-family:inherit; font-size:13px; padding:7px 13px; border-radius: var(--raio-p);
+  transition: var(--transicao);
+}
+.cal-visoes button.ativa{ background: var(--violeta); color:#fff; font-weight:620; }
+
+/* ── a lista por dia (visao dia e semana) ───────────────────────────────── */
 .dia{ margin-bottom:22px; }
 .dia-titulo{
   font-size:12.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
   color: var(--texto-2); padding:0 2px 9px; border-bottom:2px solid var(--borda); margin-bottom:10px;
 }
 .dia-titulo .hoje{ color: var(--violeta-200); }
+.dia-vazio{ font-size:13px; color: var(--texto-3); padding:4px 2px 2px; }
+
 .comp{
   display:flex; gap:14px; padding:13px 15px; background: var(--superficie);
   border:1px solid var(--borda); border-radius: var(--raio); margin-bottom:8px;
@@ -25,6 +49,10 @@
 }
 .comp:hover{ border-color: var(--violeta-800); }
 .comp.passou{ opacity:.6; }
+/* ★★★ A reuniao registrada tem marca propria na lateral: numa linha do tempo
+   com as duas coisas juntas, a diferenca entre "vai acontecer" e "aconteceu"
+   tem de ser visivel sem ler. */
+.comp.feita{ border-left:3px solid var(--violeta); opacity:1; }
 .comp .hora{ flex:0 0 58px; font-size:14.5px; font-weight:700; }
 .comp .hora small{ display:block; font-size:11px; font-weight:500; color: var(--texto-3); margin-top:1px; }
 .comp .corpo{ flex:1; min-width:0; }
@@ -35,6 +63,34 @@
 .comp .btn{ padding:7px 12px; font-size:12.5px; }
 .comp .onde{ color: var(--violeta-200); text-decoration:none; word-break:break-all; }
 .comp .onde:hover{ text-decoration:underline; }
+
+/* ── a grade do mes ─────────────────────────────────────────────────────── */
+.mes-grade{ display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; }
+.mes-cab{
+  font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+  color: var(--texto-3); text-align:center; padding-bottom:6px;
+}
+.mes-cel{
+  min-height:108px; background: var(--superficie); border:1px solid var(--borda);
+  border-radius: var(--raio-p); padding:7px 8px; display:flex; flex-direction:column; gap:4px;
+}
+.mes-cel.fora{ opacity:.38; }
+.mes-cel.hoje{ border-color: var(--violeta); }
+.mes-dia{ font-size:12.5px; font-weight:700; color: var(--texto-2); }
+.mes-cel.hoje .mes-dia{ color: var(--violeta-200); }
+.mes-item{
+  font-size:11.5px; line-height:1.3; padding:3px 6px; border-radius:5px;
+  background: var(--superficie-2); color: var(--texto-2);
+  border-left:2px solid var(--borda-forte);
+  cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.mes-item:hover{ color: var(--texto); border-left-color: var(--violeta); }
+.mes-item.feita{ border-left-color: var(--violeta); }
+.mes-mais{ font-size:11px; color: var(--texto-3); padding:1px 6px; }
+@media (max-width: 760px){
+  .mes-cel{ min-height:74px; }
+  .mes-item{ font-size:10.5px; }
+}
 </style>
 </head>
 <body>
@@ -45,6 +101,11 @@
   <header class="topo">
     <h1 id="tituloTela"></h1>
     <div class="topo-dir">
+      <!-- ★★★ Reunioes saiu do menu na leva 43, e este link existe para que
+           sair do menu nao vire sumir: a lista inteira, com o painel da IA,
+           continua a um clique. Bloqueio novo pede a porta de saida na mesma
+           leva, que e a licao da 26. -->
+      <a class="btn btn-secundario" href="../reunioes/" id="linkReunioes"></a>
       <button class="btn btn-principal" id="btnNovo"></button>
     </div>
   </header>
@@ -100,13 +161,25 @@
 'use strict';
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   AGENDA · os compromissos, e o carimbo que eles produzem
+   AGENDA · uma linha do tempo so, do que vai acontecer e do que aconteceu
    ═══════════════════════════════════════════════════════════════════════════
-   ★★★★★ ESTA TELA EXISTE PARA UM BOTAO: "realizada". Ele carimba
-   `reuniao_realizada_em`, que e um dos seis marcos do Tempo ate o Dinheiro, e
-   ate agora esse carimbo dependia de alguem lembrar de marcar o marco a mao
-   depois da conversa. Ninguem lembra. Dar a reuniao por realizada e um gesto
-   que a pessoa faz naturalmente; o carimbo vem junto.
+   ★★★★★ ELE DISSE EM 05/12: *"agenda e reunioes e a mesma coisa, elas devem
+   estar unidas"*. Esta certo, e o banco sabia disso antes da tela: a migracao
+   017 nasceu com `reunioes.compromisso_id` e a 013 ja tinha
+   `compromissos.estado = 'realizado'`. Eram os dois lados do MESMO fato,
+   antes e depois, servidos por duas telas que nao se falavam e por duas
+   entradas de menu que obrigavam a pessoa a saber em qual das duas procurar.
+
+   ★★★★★ COMPROMISSO COM REUNIAO REGISTRADA APARECE UMA VEZ SO, e e por isso
+   que `compromisso_id` existe. Listar os dois lado a lado numa linha do
+   tempo mostraria a mesma conversa duas vezes, com horas diferentes, e a
+   pessoa teria de decidir qual das duas e a verdadeira. A reuniao ganha o
+   compromisso; o compromisso vira o caminho para ela.
+
+   ★★★★ ESTA TELA CONTINUA EXISTINDO PARA UM BOTAO: "realizada". Ele carimba
+   `reuniao_realizada_em`, um dos seis marcos do Tempo ate o Dinheiro, e sem
+   ele o carimbo dependeria de alguem lembrar de marcar o marco a mao depois
+   da conversa. Ninguem lembra.
 
    ★★★★ "NAO COMPARECEU" E UM BOTAO PROPRIO, ao lado de "realizada". Juntar os
    dois num "fechar" perderia exatamente a informacao que importa quando a
@@ -122,6 +195,7 @@ const esc = (s) => String(s == null ? '' : s)
 Menu.montar('agenda');
 el('tituloTela').textContent = t('ag.titulo');
 el('btnNovo').textContent = t('ag.novo');
+el('linkReunioes').textContent = t('ag.todas_reunioes');
 el('btnFechar').textContent = t('ag.cancelar');
 el('btnSalvar').textContent = t('ag.salvar');
 el('lblOport').textContent = t('ag.oportunidade');
@@ -132,17 +206,30 @@ el('lblMinutos').textContent = t('ag.minutos');
 el('lblOnde').textContent = t('ag.onde');
 
 const TIPOS = ['reuniao','call','mentoria','visita','outro'];
+const VISOES = ['dia','semana','mes'];
+
 let compromissos = [];
+let reunioes = [];
 let oportunidades = [];
 let erro = '';
 let recado = null;
 let ocupado = null;
+
+/* ★★★ A visao escolhida sobrevive ao F5, porque quem trabalha por semana nao
+   quer reescolher a semana toda vez que a tela recarrega. Em memoria apenas
+   se o navegador recusar o armazenamento: preferencia de tela nunca pode
+   derrubar a tela. */
+let visao = 'semana';
+try { const v = localStorage.getItem('scale_agenda_visao'); if (VISOES.indexOf(v) >= 0) visao = v; }
+catch (e) { /* navegador sem armazenamento: fica o padrao */ }
+let ancora = new Date();
 
 const ICO = {
   certo: '<path d="M20 6L9 17l-5-5"></path>',
   furo: '<path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>',
   sino: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path>',
   alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  nota: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M9 15h6"></path>',
 };
 function icone(c, tam){
   return '<svg width="' + (tam||14) + '" height="' + (tam||14) + '" viewBox="0 0 24 24" fill="none" ' +
@@ -173,34 +260,192 @@ function hora(iso){
   catch (e) { return ''; }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   A JANELA DE CADA VISAO
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★ A JANELA E CALCULADA AQUI E VAI PARA O SERVIDOR, em vez de a tela
+   pedir tudo e filtrar depois. A rota ja aceitava `de` e `ate` desde a leva
+   13; o que faltava era alguem usar. Pedir tudo e cortar no navegador
+   funcionaria hoje, com 136 compromissos, e deixaria de funcionar no ano em
+   que a conta tiver dez mil, sem nenhum aviso: o teto de 300 da rota cortaria
+   em silencio e a semana de dezembro simplesmente nao apareceria. */
+function comecoDoDia(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+function janela(){
+  const a = comecoDoDia(ancora);
+  if (visao === 'dia') {
+    const fim = new Date(a); fim.setDate(fim.getDate() + 1);
+    return { de: a, ate: fim, dias: [new Date(a)] };
+  }
+  if (visao === 'semana') {
+    /* ★★★ A semana comeca no DOMINGO, como o calendario brasileiro e como o
+       `getDay()` do JavaScript ja conta. */
+    const ini = new Date(a); ini.setDate(ini.getDate() - ini.getDay());
+    const fim = new Date(ini); fim.setDate(fim.getDate() + 7);
+    const dias = [];
+    for (let i = 0; i < 7; i++) { const x = new Date(ini); x.setDate(ini.getDate() + i); dias.push(x); }
+    return { de: ini, ate: fim, dias: dias };
+  }
+  /* mes: a grade mostra semanas inteiras, entao a janela passa do mes para os
+     dois lados, e e por isso que ela e calculada e nao suposta. */
+  const primeiro = new Date(a.getFullYear(), a.getMonth(), 1);
+  const ini = new Date(primeiro); ini.setDate(ini.getDate() - ini.getDay());
+  const ultimo = new Date(a.getFullYear(), a.getMonth() + 1, 0);
+  const fim = new Date(ultimo); fim.setDate(fim.getDate() + (6 - fim.getDay()) + 1);
+  const dias = [];
+  for (let x = new Date(ini); x < fim; x.setDate(x.getDate() + 1)) dias.push(new Date(x));
+  return { de: ini, ate: fim, dias: dias };
+}
+
+function rotuloDoPeriodo(){
+  const j = janela();
+  try {
+    if (visao === 'dia') {
+      return comecoDoDia(ancora).toLocaleDateString(lang(),
+        { weekday:'long', day:'2-digit', month:'long', timeZone:'America/Sao_Paulo' });
+    }
+    if (visao === 'semana') {
+      const a = j.dias[0], b = j.dias[6];
+      const f = (d) => d.toLocaleDateString(lang(), { day:'2-digit', month:'short', timeZone:'America/Sao_Paulo' });
+      return f(a) + ' – ' + f(b);
+    }
+    return comecoDoDia(ancora).toLocaleDateString(lang(), { month:'long', year:'numeric', timeZone:'America/Sao_Paulo' });
+  } catch (e) { return ''; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   OS ITENS DO DIA
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ O PAREAMENTO ACONTECE AQUI, e e a regra que faz as duas telas virarem
+   uma: a reuniao que aponta para um compromisso ABSORVE aquele compromisso.
+   Sem isso, marcar a reuniao de terca e depois registrar o que aconteceu
+   mostraria duas linhas para a mesma conversa. */
+function itensDoDia(dia){
+  const chave = diaDe(dia);
+  const absorvidos = {};
+  for (const r of reunioes) if (r.compromisso_id) absorvidos[r.compromisso_id] = true;
+
+  const itens = [];
+  for (const c of compromissos) {
+    if (diaDe(c.comeca_em) !== chave) continue;
+    if (absorvidos[c.id]) continue;
+    itens.push({ tipo:'compromisso', quando: c.comeca_em, dado: c });
+  }
+  for (const r of reunioes) {
+    if (diaDe(r.aconteceu_em) !== chave) continue;
+    itens.push({ tipo:'reuniao', quando: r.aconteceu_em, dado: r });
+  }
+  itens.sort((a, b) => new Date(a.quando) - new Date(b.quando));
+  return itens;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESENHO
+   ═══════════════════════════════════════════════════════════════════════════ */
+function barra(){
+  return '<div class="cal-barra">' +
+    '<div class="cal-nav">' +
+      '<button type="button" id="calAntes" aria-label="' + esc(t('ag.anterior')) + '">&#8249;</button>' +
+      '<button type="button" id="calHoje">' + esc(t('ag.hoje_btn')) + '</button>' +
+      '<button type="button" id="calDepois" aria-label="' + esc(t('ag.proximo')) + '">&#8250;</button>' +
+    '</div>' +
+    '<div class="cal-periodo">' + esc(rotuloDoPeriodo()) + '</div>' +
+    '<div class="cal-visoes">' +
+      VISOES.map(function(v){
+        return '<button type="button" class="' + (v === visao ? 'ativa' : '') + '" data-visao="' + v + '">' +
+          esc(t('ag.visao_' + v)) + '</button>';
+      }).join('') +
+    '</div>' +
+  '</div>';
+}
+
 function desenhar(){
   let html = '<div class="faixa-painel"><h2>' + t('ag.titulo') + '</h2><p>' + t('ag.sub') + '</p></div>';
   if (erro) html += caixa('erro', erro);
   if (recado) html += caixa(recado.tom, recado.texto);
+  html += barra();
 
-  if (!compromissos.length) {
-    html += '<div class="cartao"><div class="cartao-titulo">' + t('ag.vazia') + '</div>' +
-      '<div class="cartao-sub">' + t('ag.vazia_sub') + '</div></div>';
-    el('area').innerHTML = html;
-    return ligar();
-  }
-
-  /* agrupado por dia, porque e assim que se olha uma agenda */
-  const dias = [];
-  for (const c of compromissos) {
-    const d = diaDe(c.comeca_em);
-    let g = dias.find((x) => x.dia === d);
-    if (!g) { g = { dia: d, iso: c.comeca_em, itens: [] }; dias.push(g); }
-    g.itens.push(c);
-  }
-
-  html += dias.map(function(g){
-    return '<div class="dia"><div class="dia-titulo">' + rotuloDoDia(g.iso) + '</div>' +
-      g.itens.map(desenharComp).join('') + '</div>';
-  }).join('');
+  const j = janela();
+  html += visao === 'mes' ? desenharMes(j) : desenharDias(j);
 
   el('area').innerHTML = html;
   ligar();
+}
+
+function desenharDias(j){
+  /* ★★★ Na visao de DIA o dia vazio e dito com todas as letras; na de semana,
+     um dia sem nada tambem aparece, porque uma semana com buracos e a
+     informacao que o closer usa para escolher onde encaixar a proxima
+     conversa. */
+  return j.dias.map(function(d){
+    const itens = itensDoDia(d);
+    return '<div class="dia"><div class="dia-titulo">' + rotuloDoDia(d.toISOString()) + '</div>' +
+      (itens.length
+        ? itens.map(desenharItem).join('')
+        : '<div class="dia-vazio">' + esc(t('ag.dia_vazio')) + '</div>') +
+    '</div>';
+  }).join('');
+}
+
+function desenharMes(j){
+  const hoje = diaDe(new Date());
+  const mes = comecoDoDia(ancora).getMonth();
+  let cabecalho = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(j.dias[0]); d.setDate(d.getDate() + i);
+    let nome = '';
+    try { nome = d.toLocaleDateString(lang(), { weekday:'short', timeZone:'America/Sao_Paulo' }); } catch (e) { nome = ''; }
+    cabecalho += '<div class="mes-cab">' + esc(nome.replace('.', '')) + '</div>';
+  }
+  const celulas = j.dias.map(function(d){
+    const itens = itensDoDia(d);
+    /* ★★★ Tres itens e o teto do que cabe numa celula sem a grade crescer
+       sozinha; o resto vira "+N", e clicar no dia abre a visao de dia. A
+       janela do mes ja trouxe TUDO, entao o "+N" diz a verdade: ele nao
+       esconde o que o servidor cortou, esconde o que a celula nao coube. */
+    const visiveis = itens.slice(0, 3);
+    const sobra = itens.length - visiveis.length;
+    return '<div class="mes-cel' + (d.getMonth() !== mes ? ' fora' : '') +
+        (diaDe(d) === hoje ? ' hoje' : '') + '">' +
+      '<div class="mes-dia" data-dia="' + diaDe(d) + '" style="cursor:pointer">' + d.getDate() + '</div>' +
+      visiveis.map(function(it){
+        const feita = it.tipo === 'reuniao';
+        const rot = hora(it.quando) + ' ' + (it.dado.titulo || '');
+        return '<div class="mes-item' + (feita ? ' feita' : '') + '" title="' + esc(rot) + '"' +
+          (feita ? ' data-reuniao="' + it.dado.id + '"' : ' data-dia="' + diaDe(d) + '"') + '>' +
+          esc(rot) + '</div>';
+      }).join('') +
+      (sobra > 0 ? '<div class="mes-mais" data-dia="' + diaDe(d) + '" style="cursor:pointer">+' + sobra + '</div>' : '') +
+    '</div>';
+  }).join('');
+  return '<div class="mes-grade">' + cabecalho + celulas + '</div>';
+}
+
+function desenharItem(it){
+  return it.tipo === 'reuniao' ? desenharReuniao(it.dado) : desenharComp(it.dado);
+}
+
+/* ★★★★ A REUNIAO REGISTRADA LEVA PARA A PROPRIA TELA, com o id na URL. Ela
+   e quem tem a nota, o resumo da IA, a estimativa e o botao que leva para a
+   proposta: trazer tudo isso para dentro do calendario seria mudar de lugar
+   a peca mais delicada do sistema para ganhar um clique. */
+function desenharReuniao(r){
+  const pe = [];
+  if (r.participantes) pe.push(esc(r.participantes));
+  pe.push('<strong>' + esc(t('ag.aconteceu')) + '</strong>');
+  if (r.tem_resumo) pe.push(icone(ICO.nota, 12) + ' ' + esc(t('ag.com_resumo')));
+
+  return '<div class="comp feita">' +
+    '<div class="hora">' + hora(r.aconteceu_em) + '</div>' +
+    '<div class="corpo">' +
+      '<div class="oque">' + esc(r.titulo) + '</div>' +
+      '<div class="quem">' + esc(r.cliente_empresa || r.cliente_nome || t('ag.sem_cliente')) + '</div>' +
+      '<div class="pe">' + pe.join('<span style="opacity:.4">·</span>') + '</div>' +
+    '</div>' +
+    '<div class="dir">' +
+      '<a class="btn btn-secundario" href="../reunioes/?id=' + encodeURIComponent(r.id) + '">' +
+        esc(t('ag.abrir_reuniao')) + '</a>' +
+    '</div>' +
+  '</div>';
 }
 
 function desenharComp(c){
@@ -230,6 +475,15 @@ function desenharComp(c){
         icone(ICO.certo) + t('ag.realizada') + '</button>' +
       '<button type="button" class="btn btn-secundario" data-furo="' + c.id + '"' + (ocupado === c.id ? ' disabled' : '') + '>' +
         icone(ICO.furo) + t('ag.furou') + '</button>';
+  } else if (c.estado === 'realizado') {
+    /* ★★★★★ ACONTECEU E NINGUEM ESCREVEU O QUE FOI: este botao e o elo que
+       faltava entre as duas telas. Dar a reuniao por realizada carimba o
+       marco; o que foi combinado continuava morando na cabeca de quem
+       estava la ate alguem lembrar de abrir a outra tela e digitar de novo
+       cliente, data e titulo. Agora o compromisso vai junto, e a reuniao
+       nasce ligada a ele por `compromisso_id` (migracao 017). */
+    botoes = '<a class="btn btn-secundario" href="../reunioes/?compromisso=' + encodeURIComponent(c.id) + '">' +
+      icone(ICO.nota) + esc(t('ag.registrar_oque')) + '</a>';
   }
 
   return '<div class="comp' + (passou ? ' passou' : '') + '">' +
@@ -250,6 +504,40 @@ function ligar(){
   document.querySelectorAll('[data-furo]').forEach(function(b){
     b.addEventListener('click', function(){ mudar(Number(b.getAttribute('data-furo')), 'nao_compareceu'); });
   });
+  document.querySelectorAll('[data-visao]').forEach(function(b){
+    b.addEventListener('click', function(){
+      visao = b.getAttribute('data-visao');
+      try { localStorage.setItem('scale_agenda_visao', visao); } catch (e) { /* sem armazenamento */ }
+      carregar(false);
+    });
+  });
+  document.querySelectorAll('[data-reuniao]').forEach(function(b){
+    b.addEventListener('click', function(){
+      location.href = '../reunioes/?id=' + encodeURIComponent(b.getAttribute('data-reuniao'));
+    });
+  });
+  document.querySelectorAll('[data-dia]').forEach(function(b){
+    b.addEventListener('click', function(){
+      const partes = String(b.getAttribute('data-dia')).split('-');
+      ancora = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+      visao = 'dia';
+      try { localStorage.setItem('scale_agenda_visao', visao); } catch (e) { /* sem armazenamento */ }
+      carregar(false);
+    });
+  });
+  const antes = el('calAntes'), depois = el('calDepois'), hojeBtn = el('calHoje');
+  if (antes) antes.addEventListener('click', function(){ andar(-1); });
+  if (depois) depois.addEventListener('click', function(){ andar(1); });
+  if (hojeBtn) hojeBtn.addEventListener('click', function(){ ancora = new Date(); carregar(false); });
+}
+
+function andar(passo){
+  const a = new Date(ancora);
+  if (visao === 'dia') a.setDate(a.getDate() + passo);
+  else if (visao === 'semana') a.setDate(a.getDate() + 7 * passo);
+  else a.setMonth(a.getMonth() + passo, 1);
+  ancora = a;
+  carregar(false);
 }
 
 async function mudar(id, estado){
@@ -274,9 +562,7 @@ function abrirGaveta(){
   el('gavetaAviso').innerHTML = '';
   /* ★★★★ MESMO ESTADO VAZIO DA TELA DE REUNIOES (leva 42.3): compromisso
      tambem pertence a um negocio, e sem nenhum aberto esta gaveta pedia uma
-     escolha que nao existia. Aqui o texto de abertura ja estava certo, em
-     chave propria; o que faltava era dizer o que fazer quando a lista
-     chega vazia. Ambar, nunca vermelho: nada falhou. */
+     escolha que nao existia. Ambar, nunca vermelho: nada falhou. */
   const semNegocio = !oportunidades.length;
   el('semNegocio').innerHTML = semNegocio
     ? caixa('atencao', t('ag.sem_negocio')) +
@@ -295,8 +581,15 @@ function abrirGaveta(){
   el('titulo').value = '';
   el('onde').value = '';
   el('minutos').value = 60;
-  const d = new Date(Date.now() + 86400000);
-  d.setMinutes(0, 0, 0);
+  /* ★★★ O compromisso novo nasce no dia que a pessoa esta OLHANDO, e nao
+     sempre amanha: quem navegou ate a semana que vem para encaixar uma
+     conversa nao quer voltar o campo para amanha na mao. No dia de hoje o
+     padrao continua sendo amanha, porque marcar para daqui a pouco e o caso
+     raro. */
+  const base = comecoDoDia(ancora);
+  const hoje = comecoDoDia(new Date());
+  const d = base > hoje ? new Date(base) : new Date(Date.now() + 86400000);
+  d.setHours(9, 0, 0, 0);
   el('quando').value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' +
     String(d.getDate()).padStart(2,'0') + 'T' + String(d.getHours()).padStart(2,'0') + ':00';
   el('gaveta').classList.add('aberta');
@@ -325,6 +618,9 @@ async function salvar(){
     el('gaveta').classList.remove('aberta');
     recado = recadoDoLembrete(r.aviso);
     erro = '';
+    /* ★★★ A tela anda ate o dia do compromisso novo, senao marcar para a
+       semana que vem some da vista e parece que nao salvou. */
+    try { ancora = new Date(quando); } catch (e) { /* data invalida nao move nada */ }
     await carregar(false);
   } catch (e) {
     el('btnSalvar').disabled = false;
@@ -349,8 +645,11 @@ function recadoDoLembrete(aviso){
 
 async function carregar(mostrarErro){
   try {
-    const r = await chamar('/agenda');
+    const j = janela();
+    const r = await chamar('/agenda?de=' + encodeURIComponent(j.de.toISOString()) +
+      '&ate=' + encodeURIComponent(j.ate.toISOString()) + '&estado=todos');
     compromissos = r.compromissos || [];
+    reunioes = r.reunioes || [];
     try {
       const f = await chamar('/oportunidades/funil');
       oportunidades = [];

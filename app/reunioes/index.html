@@ -287,6 +287,51 @@ async function carregar(){
     tabela = pp.tabela || null;
   } catch (e) { tabela = null; }
   desenhar();
+  atenderPedidoDaUrl();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O QUE A AGENDA PEDIU PELA URL (leva 43)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ A AGENDA E A PORTA, e esta tela virou o detalhe dela. Ele disse em
+   05/12 que *"agenda e reunioes e a mesma coisa"*, e a uniao so e verdade se
+   os dois caminhos existirem: `?id=` abre a reuniao que a linha do tempo
+   mostrou, e `?compromisso=` abre a gaveta JA LIGADA ao compromisso que
+   acabou de ser dado por realizado.
+
+   ★★★★★ E O `compromisso_id` VIAJA JUNTO, que e o que impede a conversa de
+   aparecer duas vezes no calendario. Sem ele a reuniao nasceria solta, a
+   agenda mostraria o compromisso realizado E a reuniao, e a pessoa teria de
+   decidir qual das duas linhas e a verdadeira. A coluna existe desde a
+   migracao 017 e ate aqui ninguem a preenchia.
+
+   ★★★ Id que nao existe nao estoura e nao mente: a tela abre normal, porque
+   link velho em favorito e caso comum, e uma tela em branco com erro
+   vermelho ensinaria a pessoa a desconfiar do calendario. */
+function atenderPedidoDaUrl(){
+  let p;
+  try { p = new URLSearchParams(location.search); } catch (e) { return; }
+
+  const idPedido = Number(p.get('id'));
+  if (idPedido) {
+    /* ★★★ A tela ja desenha TODAS as reunioes, entao abrir uma e leva-la a
+       vista, nao expandi-la. Inventei um `abertos` que nao existe aqui na
+       primeira versao disto; o que a tela tem e `data-reu` em cada cartao. */
+    const alvo = document.querySelector('[data-reu="' + idPedido + '"]');
+    if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ block: 'center' });
+    return;
+  }
+
+  const compPedido = Number(p.get('compromisso'));
+  if (compPedido) {
+    const ja = reunioes.find(function (r) { return Number(r.compromisso_id) === compPedido; });
+    if (ja) {
+      const alvo = document.querySelector('[data-reu="' + ja.id + '"]');
+      if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ block: 'center' });
+      return;
+    }
+    abrirGaveta(compPedido);
+  }
 }
 
 function desenhar(){
@@ -863,7 +908,12 @@ async function decidir(reuniao_id, sugestao_id, oque){
 }
 
 // ── a gaveta ───────────────────────────────────────────────────────────────
-function abrirGaveta(){
+/* ★★★★ `deCompromisso` e o id que a agenda mandou pela URL, e ele viaja ate
+   o `salvar()`: e assim que a reuniao nasce ligada ao compromisso, em vez de
+   solta. Sem o vinculo, o calendario mostraria as duas. */
+let deCompromisso = null;
+function abrirGaveta(compromisso_id){
+  deCompromisso = Number(compromisso_id) || null;
   el('gavetaTitulo').textContent = t('reu.nova');
   el('gavetaSub').textContent = t('reu.sub');
   el('gavetaAviso').innerHTML = '';
@@ -922,7 +972,9 @@ async function salvar(){
       oportunidade_id: Number(oportunidade_id), titulo: titulo, nota: nota,
       participantes: el('participantes').value.trim() || null,
       aconteceu_em: el('quando').value ? new Date(el('quando').value).toISOString() : null,
+      compromisso_id: deCompromisso,
     }) });
+    deCompromisso = null;
     el('gaveta').classList.remove('aberta');
     await carregar();
   } catch (e) {

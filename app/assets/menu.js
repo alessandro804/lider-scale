@@ -20,11 +20,17 @@ const MENU = [
   // ★★★ A Central fica em COMERCIAL e nao em PLATAFORMA: ela e do time que
   //   vende e entrega, nao do dono do sistema.
   { id:'central',       papeis:'*' },
+  // ★★★★★ UM ITEM SO, desde a leva 43. Reunioes tinha entrada propria ao lado
+  //   da Agenda, com a razao escrita de que "a agenda e o que vai acontecer e
+  //   a reuniao e o que aconteceu". A razao estava certa e a conclusao nao:
+  //   sao o mesmo fato em dois momentos, e duas entradas obrigavam a pessoa a
+  //   saber em qual das duas procurar antes de procurar. Ele disse em 05/12:
+  //   *"agenda e reunioes e a mesma coisa, elas devem estar unidas"*.
+  //
+  //   A tela de Reunioes continua existindo e continua sendo onde a IA
+  //   trabalha: ela virou o DETALHE da agenda, aberta pelo calendario com
+  //   `?id=` ou `?compromisso=`. Sair do menu nao e sumir.
   { id:'agenda',        papeis:'*' },
-  // ★★★ Reunioes fica logo depois da agenda de proposito: a agenda e o que
-  //   vai acontecer, a reuniao e o que aconteceu, e quem acabou de sair de
-  //   uma conversa procura a segunda ao lado da primeira.
-  { id:'reunioes',      papeis:'*' },
   { id:'propostas',     papeis:'*' },
   // ★★★ Contratos vem depois de propostas porque e o passo seguinte do
   //   caminho do dinheiro: proposta aceita, contrato assinado, sinal pago.
