@@ -102,6 +102,7 @@ body{
   letter-spacing:.04em; text-transform:uppercase; vertical-align:1px;
 }
 .parcela .v{ font-size:14.5px; font-weight:680; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.parcela .quando{ font-size:12px; color: var(--tinta-3); margin-top:2px; font-weight:450; }
 
 .obs-caixa{
   background: var(--papel-2); border-left:3px solid var(--violeta);
@@ -307,6 +308,9 @@ const FRASES = {
     de: 'Proposta de', aos_cuidados: 'Aos cuidados de', versao: 'Versao',
     incluido: 'O que esta incluido', total: 'Total', unidades: 'unidades',
     cobranca: 'cobranca', pagamento: 'Como fica o pagamento', entrada: 'entrada',
+    na_assinatura: 'na assinatura', em_semanas: 'em {{n}} semanas', em_uma_semana: 'em 1 semana',
+    prazo_entrega: 'Prazo de entrega', prazo_semanas: '{{n}} semanas a partir da assinatura',
+    prazo_uma_semana: '1 semana a partir da assinatura', prazo_assinatura: 'na assinatura',
     observacoes: 'Observacoes',
     vale_ate: 'Esta proposta vale ate', venceu_em: 'Esta proposta venceu em',
     venceu_fale: 'Fale com quem enviou para receber uma atualizada.',
@@ -351,6 +355,9 @@ const FRASES = {
     de: 'Proposal from', aos_cuidados: 'Attn:', versao: 'Version',
     incluido: "What's included", total: 'Total', unidades: 'units',
     cobranca: 'billed', pagamento: 'Payment schedule', entrada: 'deposit',
+    na_assinatura: 'on signing', em_semanas: 'in {{n}} weeks', em_uma_semana: 'in 1 week',
+    prazo_entrega: 'Delivery timeline', prazo_semanas: '{{n}} weeks from signing',
+    prazo_uma_semana: '1 week from signing', prazo_assinatura: 'on signing',
     observacoes: 'Notes',
     vale_ate: 'This proposal is valid until', venceu_em: 'This proposal expired on',
     venceu_fale: 'Contact whoever sent it to get an updated one.',
@@ -395,6 +402,9 @@ const FRASES = {
     de: 'Propuesta de', aos_cuidados: 'A la atencion de', versao: 'Version',
     incluido: 'Que incluye', total: 'Total', unidades: 'unidades',
     cobranca: 'cobro', pagamento: 'Como queda el pago', entrada: 'anticipo',
+    na_assinatura: 'en la firma', em_semanas: 'en {{n}} semanas', em_uma_semana: 'en 1 semana',
+    prazo_entrega: 'Plazo de entrega', prazo_semanas: '{{n}} semanas desde la firma',
+    prazo_uma_semana: '1 semana desde la firma', prazo_assinatura: 'en la firma',
     observacoes: 'Observaciones',
     vale_ate: 'Esta propuesta vale hasta', venceu_em: 'Esta propuesta vencio el',
     venceu_fale: 'Habla con quien la envio para recibir una actualizada.',
@@ -842,11 +852,36 @@ function desenhar(p){
            '</div><div class="valor">' + texto(i.valor) + '</div></div>';
   }).join('');
 
+  /* ★★★★ O PRAZO DE CADA PARCELA, EM SEMANAS (leva 44). Relativo e nao em
+     data, porque e isso que o cliente pode aceitar: a data depende do dia em
+     que ele assinar, e ele ainda nao assinou. Parcela sem prazo nao mostra
+     nada, em vez de mostrar "em 0 semanas", que seria uma informacao inventada
+     sobre uma parcela que ninguem datou. */
+  const quando = function (x) {
+    if (x.previsao_semanas === null || x.previsao_semanas === undefined) return '';
+    const n = Number(x.previsao_semanas);
+    if (n === 0) return f('na_assinatura');
+    if (n === 1) return f('em_uma_semana');
+    return f('em_semanas').replace('{{n}}', String(n));
+  };
   const parcelas = p.parcelas.map(function (x) {
+    const q = quando(x);
     return '<div class="parcela' + (x.eh_sinal ? ' sinal' : '') + '">' +
-      '<div class="q">' + texto(x.nome) + (x.eh_sinal ? '<span class="marca">' + f('entrada') + '</span>' : '') + '</div>' +
+      '<div class="q">' + texto(x.nome) + (x.eh_sinal ? '<span class="marca">' + f('entrada') + '</span>' : '') +
+        (q ? '<div class="quando">' + texto(q) + '</div>' : '') + '</div>' +
       '<div class="v">' + texto(x.valor) + '</div></div>';
   }).join('');
+
+  /* ★★★ O prazo do projeto inteiro aparece como SECAO propria, e nao como
+     linha no meio das parcelas: ele e do projeto, nao de um pagamento. */
+  const prazoDoProjeto = (function () {
+    const n = p.prazo_semanas;
+    if (n === null || n === undefined) return '';
+    const frase = Number(n) === 0 ? f('prazo_assinatura')
+      : (Number(n) === 1 ? f('prazo_uma_semana') : f('prazo_semanas').replace('{{n}}', String(n)));
+    return '<div class="secao"><div class="rotulo">' + f('prazo_entrega') + '</div>' +
+      '<div class="obs-caixa">' + texto(frase) + '</div></div>';
+  })();
 
   const obs = p.observacao
     ? '<div class="secao"><div class="rotulo">' + f('observacoes') + '</div><div class="obs-caixa">' + texto(p.observacao) + '</div></div>'
@@ -891,6 +926,7 @@ function desenhar(p){
             : '') +
         '</div>' +
         '<div class="secao"><div class="rotulo">' + f('pagamento') + '</div>' + parcelas + '</div>' +
+        prazoDoProjeto +
         obs +
       '</div>' +
       '<div class="rodape">' + prazo + aceita + botaoDeBaixar() + seletorIdioma() + '</div>' +

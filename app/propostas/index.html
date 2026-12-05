@@ -151,6 +151,51 @@ async function carregar(){
     return;
   }
   desenhar();
+  atenderPedidoDaUrl();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O QUE A REUNIAO PEDIU PELA URL (leva 44)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ESTA TELA NAO LIA A URL, E ISSO ERA UM BECO DESDE A LEVA 41. O painel
+   da estimativa tinha um botao "virar proposta" apontando para
+   `../propostas/?oportunidade=N&estimativa=M`, e nenhum dos dois parametros
+   era lido: nao havia um `URLSearchParams` no arquivo. O closer saia da
+   reuniao e caia nesta lista, que na base de prova tem 4.025 propostas, para
+   procurar a dele. Medido em 05/12: UMA proposta em quatro mil tinha
+   `estimativa_id`, que e mais ou menos a definicao de caminho que ninguem
+   consegue usar.
+
+   ★★★★ `?id=` ABRE A FICHA, e e o caminho que a proposta ao vivo usa depois de
+   montar. A gaveta precisa da proposta na LISTA, porque `abrir()` le dela, e
+   proposta recem montada e rascunho: a aba padrao e "enviada". Entao a aba
+   troca para a do estado dela antes de abrir, senao o clique abriria nada e
+   pareceria defeito.
+
+   ★★★ `?oportunidade=` sem `?id=` filtra pela busca, que e o que o botao antigo
+   queria dizer. Id que nao existe nao estoura e nao mente: a tela abre normal,
+   porque link velho em favorito e caso comum. */
+function atenderPedidoDaUrl(){
+  let q;
+  try { q = new URLSearchParams(location.search); } catch (e) { return; }
+
+  const idPedido = Number(q.get('id'));
+  if (idPedido) {
+    const alvo = propostas.find(function (x) { return Number(x.id) === idPedido; });
+    if (alvo) {
+      if (alvo.classe && alvo.classe !== aba) { aba = alvo.classe; desenhar(); }
+      abrir(idPedido);
+    }
+    return;
+  }
+
+  const empresa = q.get('empresa');
+  if (empresa) {
+    busca = String(empresa).slice(0, 80);
+    const campo = el('campoBusca');
+    if (campo) campo.value = busca;
+    carregar();
+  }
 }
 
 /* o selo que a pessoa le, calculado do estado e da validade */

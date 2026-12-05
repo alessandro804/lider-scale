@@ -133,6 +133,48 @@
 .preco-final strong{ font-size:26px; font-variant-numeric:tabular-nums; }
 
 .escada{ margin-top:4px; border:1px solid var(--borda); border-radius:10px; overflow:hidden; }
+
+/* ── a proposta ao vivo (leva 44) ──────────────────────────────────────── */
+.pv-linhas{ display:flex; flex-direction:column; gap:8px; }
+.pv-vazio{ font-size:13px; color: var(--texto-3); padding:10px 2px; }
+.pv-linha{
+  background: var(--superficie-2); border:1px solid var(--borda);
+  border-radius: var(--raio-p); padding:11px 13px;
+}
+.pv-nome{
+  font-size:14px; font-weight:620; margin-bottom:9px;
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+/* ★★★ `.tirar` virou classe solta na leva 42.2 justamente por isto: ela era
+   estilizada so dentro de `.marco`, e qualquer outro lugar que a usasse
+   ganhava botao cinza do navegador. */
+.pv-campos{ display:flex; gap:10px; flex-wrap:wrap; }
+.pv-campo{ display:flex; flex-direction:column; gap:4px; flex:1 1 150px; min-width:0; }
+.pv-campo > span{ font-size:11.5px; color: var(--texto-3); font-weight:600; }
+.pv-curto{ flex:0 0 110px; }
+.pv-por{ display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+.pv-por select{ flex:1 1 200px; }
+.pv-total{
+  display:flex; justify-content:space-between; align-items:baseline;
+  margin-top:14px; padding-top:12px; border-top:1px solid var(--borda);
+  font-size:14px;
+}
+.pv-total strong{ font-size:19px; }
+.pv-feito{ margin-top:4px; display:flex; flex-direction:column; gap:6px; }
+.pv-feito-linha{ display:flex; justify-content:space-between; font-size:13.5px; }
+.pv-parcelas{
+  margin-top:12px; border:1px solid var(--borda); border-radius: var(--raio-p); overflow:hidden;
+}
+.pv-parcela{
+  display:flex; align-items:center; gap:10px; padding:9px 12px; font-size:13px;
+  border-bottom:1px solid var(--borda);
+}
+.pv-parcela:last-child{ border-bottom:none; }
+.pv-parcela > span:first-child{ flex:1; min-width:0; }
+.pv-prazo{ color: var(--texto-3); font-size:12px; flex:0 0 auto; }
+@media (max-width: 680px){
+  .pv-curto{ flex:1 1 110px; }
+}
 </style>
 </head>
 <body>
@@ -208,6 +250,11 @@ const ICO = {
   funil: '<path d="M3 5h18l-7 8v6l-4-2v-4z"></path>',
   zap: '<path d="M21 11.5a8.5 8.5 0 1 1-4.2-7.3L21 3l-1.2 4.2a8.4 8.4 0 0 1 1.2 4.3z"></path>',
   nota: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path>',
+  // ★★★ Os dois da proposta ao vivo (leva 44). Nome do icone escrito na
+  //   origem, como manda o padrao de tela: `icone(ICO.dinheiro)` com a chave
+  //   faltando desenha um svg VAZIO, sem erro nenhum, e o botao sai sem icone.
+  dinheiro: '<rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle>',
+  fechar: '<path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>',
 };
 function icone(c, tam){
   return '<svg width="' + (tam||14) + '" height="' + (tam||14) + '" viewBox="0 0 24 24" fill="none" ' +
@@ -231,6 +278,7 @@ let salvando = false;
    a estimativa de uma reuniao, rolar, abrir outra, e as duas precisam lembrar
    o que ja calcularam. */
 let estimando = {};        // reuniao_id -> { escopo, produto_id, resultado, aviso, erro }
+let propondo = {};         // reuniao_id -> { itens, prazo_semanas, estimativa_id, resultado, erro }
 let produtos = [];
 let tabela = null;
 
@@ -428,6 +476,7 @@ function cartaoDaReuniao(r){
   }
 
   html += painelDaEstimativa(r);
+  html += painelDaProposta(r);
 
   html += '<div class="pe">';
   if (ia.ligada && ia.pronta && r.sugestoes_abertas !== undefined) {
@@ -447,6 +496,18 @@ function cartaoDaReuniao(r){
     const est = estimando[r.id];
     html += '<button class="btn btn-secundario" data-estimar="' + r.id + '">' +
       icone(ICO.faisca, 13) + t(est ? 'est.fechar' : 'est.abrir') + '</button>';
+  }
+  /* ★★★★★ A PROPOSTA AO VIVO NAO DEPENDE DA IA, e e por isso que a condicao
+     dela e menor que a da estimativa logo acima: montar proposta e escolher
+     produto, preco e prazo, e nada disso precisa de token. Prender o botao a
+     `ia.ligada` faria o caminho principal de fechamento depender de uma chave
+     que nasce desligada em toda conta, e o padrao do projeto e o caminho que
+     nao gasta token. Oportunidade, sim: proposta sem negocio nao tem onde
+     morar, e a rota recusaria. */
+  if (r.oportunidade_id) {
+    const pp = propondo[r.id];
+    html += '<button class="btn ' + (pp ? 'btn-secundario' : 'btn-principal') + '" data-propor="' + r.id + '">' +
+      icone(ICO.dinheiro, 13) + t(pp ? 'pv.fechar' : 'pv.abrir') + '</button>';
   }
   html += '</div></div>';
   return html;
@@ -508,6 +569,269 @@ function painelDaEstimativa(r){
 
   if (est.resultado) html += resultadoDaEstimativa(r, est.resultado);
   return html + '</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   A PROPOSTA AO VIVO · montada na reuniao, editavel na frente do cliente
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE PEDIU EM 05/12: *"aqui deve ter o botao de criar uma proposta, para
+   o Closer clicar e ja abrir as opcoes, ele selecionar Criacao de Software por
+   exemplo e colocar os dados do cliente e assim gerar o plano da criacao do
+   sistema dele, com os valores, prazos, e tudo editavel para poder acrescentar
+   e tirar coisas ao vivo"*.
+
+   ★★★★★ O CAMINHO JA EXISTIA E NAO LEVAVA A NADA. O painel da estimativa tinha
+   um botao "virar proposta" apontando para `../propostas/?oportunidade=N&
+   estimativa=M`, e a tela de propostas NAO LE A URL: nenhum `URLSearchParams`
+   no arquivo. Medido em 05/12: 4.025 propostas na base, UMA com
+   `estimativa_id`. O closer saia da reuniao, caia numa lista de quatro mil
+   propostas e redigitava tudo, no meio da conversa.
+
+   ★★★★★ E O LUGAR CERTO E AQUI, nao lá. A proposta que se monta ao vivo e a
+   continuacao da conversa: o cliente esta ouvindo, pede para tirar um modulo,
+   pergunta se da para parcelar diferente. Mandar o closer para outra tela e
+   mandar ele dizer "um minuto" na hora em que o cliente esta decidindo.
+
+   ★★★★ O QUE E EDITAVEL E O QUE ELE PEDIU: item (acrescentar e tirar), versao,
+   quantidade, preco e prazo. A ESCADA DE PARCELAS NAO E EDITAVEL linha a
+   linha, de proposito: ela e o rateio do preco pelos marcos do produto, com a
+   ultima parcela absorvendo o arredondamento, e deixar a mao faria a soma das
+   parcelas divergir do total. O que muda a escada e o preco e o prazo, que sao
+   editaveis.
+
+   ★★★★ O TOTAL SOMA AS LINHAS AQUI, e isto nao e a conta duplicada. A regra
+   que nao pode viver em dois lugares e o rateio pelos marcos, o piso da tabela
+   e o percentual do acompanhamento: nenhuma delas e calculada nesta tela. O
+   acompanhamento aparece sem numero antes de o servidor responder, justamente
+   porque o percentual dele e regra. */
+function painelDaProposta(r){
+  const pp = propondo[r.id];
+  if (!pp) return '';
+
+  let html = '<div class="cartao" style="margin-top:16px;margin-bottom:0">' +
+    '<div class="cartao-titulo">' + t('pv.titulo') + '</div>' +
+    '<div class="cartao-sub">' + t('pv.sub') + '</div>';
+
+  if (pp.erro) html += caixa('erro', pp.erro);
+
+  /* ★★★★ CATALOGO VAZIO E DITO ANTES DE QUALQUER CAMPO, com o caminho: sem
+     produto ativo nao ha proposta nenhuma para montar, e descobrir isso depois
+     de digitar o prazo na frente do cliente e o tipo de surpresa que esta
+     tela existe para evitar. Ambar, nunca vermelho: nada falhou. */
+  if (!produtos.length) {
+    html += caixa('atencao', t('pv.sem_catalogo')) +
+      '<a class="btn btn-secundario" href="../catalogo/" style="display:inline-block">' +
+        esc(t('pv.ir_catalogo')) + '</a></div>';
+    return html;
+  }
+
+  /* ── o que ja foi montado: a proposta existe, a tela mostra o que fazer ── */
+  if (pp.resultado) return html + resultadoDaProposta(r, pp.resultado) + '</div>';
+
+  /* ── as linhas ────────────────────────────────────────────────────────── */
+  html += '<div class="pv-linhas">';
+  if (!pp.itens.length) {
+    html += '<div class="pv-vazio">' + esc(t('pv.nenhum_item')) + '</div>';
+  }
+  pp.itens.forEach(function (it, i) {
+    const prod = produtos.find(function (p) { return Number(p.id) === Number(it.produto_id); });
+    if (!prod) return;
+    const versoes = Array.isArray(prod.versoes) ? prod.versoes : [];
+    const mens = Array.isArray(prod.mensalidades) ? prod.mensalidades.filter(function (m) { return m.ativo; }) : [];
+
+    html += '<div class="pv-linha">' +
+      '<div class="pv-nome">' + esc(prod.nome) +
+        '<button type="button" class="tirar" data-pv-tirar="' + r.id + '" data-i="' + i + '" ' +
+          'aria-label="' + esc(t('pv.tirar')) + '">' + icone(ICO.fechar, 13) + '</button>' +
+      '</div>' +
+      '<div class="pv-campos">';
+
+    /* ★★★ A versao e obrigatoria quando o produto tem versoes (leva 42): sem
+       escolher, o item sairia no preco "a partir de" sem ninguem notar. A tela
+       nao oferece a opcao vazia por isso. */
+    if (versoes.length) {
+      html += '<label class="pv-campo"><span>' + esc(t('pv.versao')) + '</span>' +
+        '<select data-pv-versao="' + r.id + '" data-i="' + i + '">' +
+          versoes.map(function (v) {
+            return '<option value="' + v.id + '"' + (Number(it.versao_id) === Number(v.id) ? ' selected' : '') +
+              '>' + esc(v.nome) + ' · ' + emReais(v.preco_centavos) + '</option>';
+          }).join('') +
+        '</select></label>';
+    }
+
+    html += '<label class="pv-campo pv-curto"><span>' + esc(t('pv.quantidade')) + '</span>' +
+        '<input type="number" min="1" step="1" value="' + (Number(it.quantidade) || 1) + '" ' +
+          'data-pv-qtd="' + r.id + '" data-i="' + i + '"></label>' +
+      '<label class="pv-campo pv-curto"><span>' + esc(t('pv.preco')) + '</span>' +
+        '<input type="text" inputmode="decimal" value="' + esc(it.preco_reais || '') + '" ' +
+          'placeholder="' + esc(precoDePartida(prod, it)) + '" ' +
+          'data-pv-preco="' + r.id + '" data-i="' + i + '"></label>';
+
+    if (mens.length) {
+      html += '<label class="pv-campo"><span>' + esc(t('pv.acompanhamento')) + '</span>' +
+        '<select data-pv-mens="' + r.id + '" data-i="' + i + '">' +
+          '<option value="">' + esc(t('pv.acompanhamento_nenhum')) + '</option>' +
+          mens.map(function (m) {
+            return '<option value="' + m.id + '"' + (Number(it.mensalidade_id) === Number(m.id) ? ' selected' : '') +
+              '>' + esc(m.nome) + '</option>';
+          }).join('') +
+        '</select></label>';
+    }
+    html += '</div></div>';
+  });
+  html += '</div>';
+
+  /* ── acrescentar ──────────────────────────────────────────────────────── */
+  html += '<div class="pv-por" style="margin-top:12px">' +
+    '<select data-pv-escolher="' + r.id + '">' +
+      '<option value="">' + esc(t('pv.escolher')) + '</option>' +
+      produtos.map(function (p) {
+        return '<option value="' + p.id + '">' + esc(p.nome) + '</option>';
+      }).join('') +
+    '</select>' +
+    '<button type="button" class="btn btn-secundario" data-pv-por="' + r.id + '">' +
+      esc(t('pv.acrescentar')) + '</button>' +
+  '</div>';
+
+  /* ── o prazo, que e o que esta leva faz chegar na parcela ────────────── */
+  html += '<div class="pv-por" style="margin-top:14px">' +
+    '<label class="pv-campo pv-curto"><span>' + esc(t('pv.prazo')) + '</span>' +
+      '<input type="number" min="0" max="520" step="1" value="' + esc(pp.prazo_semanas === null ? '' : pp.prazo_semanas) + '" ' +
+        'data-pv-prazo="' + r.id + '"></label>' +
+    '<div class="ajuda" style="flex:1">' + esc(t('pv.prazo_dica')) + '</div>' +
+  '</div>';
+
+  /* ── o total das linhas ───────────────────────────────────────────────── */
+  const soma = somaDasLinhas(pp);
+  html += '<div class="pv-total">' +
+    '<span>' + esc(t('pv.total')) + '</span>' +
+    '<strong>' + emReais(soma.centavos) + '</strong>' +
+  '</div>';
+  if (soma.comAcompanhamento) {
+    html += '<div class="ajuda" style="text-align:right">' + esc(t('pv.total_dica')) + '</div>';
+  }
+
+  const montando = ocupado === 'pv-' + r.id;
+  html += '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">' +
+    '<button class="btn btn-principal" data-pv-montar="' + r.id + '"' +
+      (montando || !pp.itens.length ? ' disabled' : '') + '>' +
+      (montando ? esc(t('pv.montando')) : esc(t('pv.montar'))) + '</button>' +
+  '</div>';
+
+  return html + '</div>';
+}
+
+/* ★★★ O preco de partida e o da VERSAO escolhida quando ha versao, e o do
+   produto quando nao ha. Ele vai no `placeholder`, nao no valor: campo
+   preenchido faria o closer achar que digitou, e digitar o mesmo numero de
+   novo e pior que ver de onde ele vem. */
+function precoDePartida(prod, it){
+  const versoes = Array.isArray(prod.versoes) ? prod.versoes : [];
+  if (versoes.length) {
+    const v = versoes.find(function (x) { return Number(x.id) === Number(it.versao_id); }) || versoes[0];
+    return emReais(v.preco_centavos);
+  }
+  return emReais(prod.preco_centavos);
+}
+
+/* ★★★★ A soma das linhas e ADICAO, nao regra de negocio, e por isso pode
+   morar aqui: `preco x quantidade`, a mesma coisa que o servidor faz com
+   `total += preco * qtd`. O que NAO e calculado aqui e o percentual do
+   acompanhamento, o rateio pelos marcos e o piso da tabela: esses sao regra,
+   moram num lugar so, e e por isso que o acompanhamento entra na conta sem
+   numero, com o aviso ao lado. */
+function somaDasLinhas(pp){
+  let centavos = 0;
+  let comAcompanhamento = false;
+  pp.itens.forEach(function (it) {
+    const prod = produtos.find(function (p) { return Number(p.id) === Number(it.produto_id); });
+    if (!prod) return;
+    const qtd = Math.max(1, Math.round(Number(it.quantidade) || 1));
+    let unit = Number(prod.preco_centavos) || 0;
+    const versoes = Array.isArray(prod.versoes) ? prod.versoes : [];
+    if (versoes.length) {
+      const v = versoes.find(function (x) { return Number(x.id) === Number(it.versao_id); }) || versoes[0];
+      unit = Number(v.preco_centavos) || 0;
+    }
+    if (it.preco_reais !== undefined && String(it.preco_reais).trim() !== '') {
+      const digitado = emCentavosDaTela(it.preco_reais);
+      if (digitado !== null) unit = digitado;
+    }
+    centavos += unit * qtd;
+    if (it.mensalidade_id) comAcompanhamento = true;
+  });
+  return { centavos: centavos, comAcompanhamento: comAcompanhamento };
+}
+
+/* ★★★ A tela fala reais e a API fala centavos, e a conversao mora aqui, num
+   lugar so, como na tela de Planos (leva 28). Aceita "11900", "11900,00" e
+   "11.900,00", que e o que o teclado brasileiro produz. */
+function emCentavosDaTela(texto){
+  const limpo = String(texto == null ? '' : texto).trim().replace(/\s/g, '').replace(/R\$/i, '');
+  if (!limpo) return null;
+  const normal = limpo.indexOf(',') >= 0
+    ? limpo.replace(/\./g, '').replace(',', '.')
+    : limpo;
+  const n = Number(normal);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O QUE APARECE DEPOIS DE MONTADA
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ A PROPOSTA NASCE RASCUNHO, e enviar e um segundo clique de proposito:
+   ela acabou de ser montada na frente do cliente, e o closer pode querer ler
+   em voz alta antes de o link sair. Carimbo de "proposta enviada" nao se
+   calcula para tras, e mandar sozinho roubaria dele a chance de conferir.
+
+   ★★★★ AS PARCELAS APARECEM COM O PRAZO EM SEMANAS, nao com data: a data so e
+   conhecida no aceite, porque o projeto comeca quando o cliente assina.
+   Mostrar data aqui seria mostrar um cronograma que muda se o cliente demorar
+   dois dias para decidir. */
+function resultadoDaProposta(r, p){
+  let html = caixa('certo', t('pv.pronta').replace('{{versao}}', String(p.versao || 1)));
+
+  html += '<div class="pv-feito">' +
+    '<div class="pv-feito-linha"><span>' + esc(t('pv.feito_total')) + '</span>' +
+      '<strong>' + emReais(p.total_centavos) + '</strong></div>';
+  if (Number(p.recorrente_centavos) > 0) {
+    html += '<div class="pv-feito-linha"><span>' + esc(t('pv.feito_recorrente')) + '</span>' +
+      '<strong>' + emReais(p.recorrente_centavos) + '</strong></div>';
+  }
+  if (p.prazo_semanas !== null && p.prazo_semanas !== undefined) {
+    html += '<div class="pv-feito-linha"><span>' + esc(t('pv.feito_prazo')) + '</span>' +
+      '<strong>' + String(p.prazo_semanas) + ' ' + esc(t('pv.semanas')) + '</strong></div>';
+  }
+  html += '</div>';
+
+  if (Array.isArray(p.parcelas) && p.parcelas.length) {
+    html += '<div class="pv-parcelas">';
+    p.parcelas.forEach(function (x) {
+      html += '<div class="pv-parcela">' +
+        '<span>' + esc(x.nome) + '</span>' +
+        '<span class="pv-prazo">' + (x.previsao_semanas === null || x.previsao_semanas === undefined
+          ? esc(t('pv.sem_prazo'))
+          : (Number(x.previsao_semanas) === 0
+              ? esc(t('pv.na_assinatura'))
+              : esc(t('pv.em_semanas')).replace('{{n}}', String(x.previsao_semanas)))) + '</span>' +
+        '<strong>' + emReais(x.valor_centavos) + '</strong>' +
+      '</div>';
+    });
+    html += '</div>';
+  }
+
+  const enviando = ocupado === 'pvenv-' + r.id;
+  html += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
+    '<a class="btn btn-secundario" href="../propostas/?id=' + encodeURIComponent(p.id) + '">' +
+      esc(t('pv.abrir_proposta')) + '</a>' +
+    '<button class="btn btn-principal" data-pv-enviar="' + r.id + '"' + (enviando ? ' disabled' : '') + '>' +
+      (enviando ? esc(t('pv.enviando')) : esc(t('pv.enviar'))) + '</button>' +
+  '</div>';
+  if (p.enviada) {
+    html += caixa('certo', t('pv.enviada'));
+  }
+  return html;
 }
 
 function resultadoDaEstimativa(r, e){
@@ -626,14 +950,25 @@ function resultadoDaEstimativa(r, e){
       '<ul class="ponto-lista">' + lista.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
   });
 
-  /* ★★★★ O BOTAO LEVA PARA A PROPOSTA, e nao cria proposta daqui: a tela de
-     proposta e quem sabe montar item, validade e observacao, e duplicar isso
-     aqui criaria dois caminhos para o mesmo documento. O preco e a estimativa
-     viajam na URL, e a tela de la monta o resto. */
+  /* ★★★★★ O BOTAO ABRE A PROPOSTA AQUI, e nao manda para outra tela. Ate a
+     leva 43 ele era um link para `../propostas/?oportunidade=N&estimativa=M`,
+     com a razao escrita de que "a tela de proposta e quem sabe montar item,
+     validade e observacao, e duplicar isso aqui criaria dois caminhos para o
+     mesmo documento".
+
+     A razao estava certa e o link nao funcionava: a tela de propostas NAO LIA
+     a URL, entao os dois parametros eram jogados fora e o closer caia numa
+     lista de 4.025 propostas no meio da reuniao. Medido em 05/12: uma
+     proposta em quatro mil tinha `estimativa_id`.
+
+     E o perigo de duplicar continua respeitado, porque o painel ao vivo nao
+     monta documento nenhum: ele junta o pedido e chama a MESMA rota
+     `POST /propostas` que a outra tela chama. Um caminho de dados, duas portas
+     de entrada. */
   if (e.produto_id && e.preco_centavos > 0) {
     html += '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap">' +
-      '<a class="btn btn-principal" href="../propostas/?oportunidade=' + encodeURIComponent(r.oportunidade_id) +
-        '&estimativa=' + encodeURIComponent(e.id) + '">' + t('est.virar_proposta') + '</a>' +
+      '<button type="button" class="btn btn-principal" data-pv-daqui="' + r.id + '">' +
+        esc(t('est.virar_proposta')) + '</button>' +
     '</div>';
   }
 
@@ -808,6 +1143,183 @@ async function refazerConta(id){
 }
 
 // ── os botoes ──────────────────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════════════════════════════
+   AS ACOES DA PROPOSTA AO VIVO
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ O ESTADO E POR REUNIAO, como o da estimativa: o closer pode abrir a
+   proposta de uma reuniao, rolar a tela, abrir outra, e as duas precisam
+   lembrar o que ele digitou. Estado da TELA perderia o trabalho no meio da
+   conversa.
+
+   ★★★★★ E A TELA NAO SE REDESENHA A CADA TECLA. Cada campo escreve no estado
+   no `input` e NAO chama `desenhar()`: redesenhar o cartao tiraria o foco do
+   campo e o cursor voltaria para o inicio a cada caractere, que e o defeito
+   classico de formulario em HTML montado por string. O redesenho acontece nas
+   acoes que mudam a FORMA da lista: acrescentar, tirar e trocar a versao. */
+function lerCampoDaProposta(ev){
+  const alvo = ev.target;
+  const reu = Number(alvo.getAttribute('data-pv-qtd') || alvo.getAttribute('data-pv-preco') ||
+                     alvo.getAttribute('data-pv-prazo') || alvo.getAttribute('data-pv-mens') || 0);
+  if (!reu || !propondo[reu]) return;
+  const pp = propondo[reu];
+
+  if (alvo.hasAttribute('data-pv-prazo')) {
+    const v = String(alvo.value).trim();
+    pp.prazo_semanas = v === '' ? null : Math.max(0, Math.min(520, Math.round(Number(v) || 0)));
+    return;
+  }
+  const i = Number(alvo.getAttribute('data-i'));
+  const it = pp.itens[i];
+  if (!it) return;
+  if (alvo.hasAttribute('data-pv-qtd')) it.quantidade = Math.max(1, Math.round(Number(alvo.value) || 1));
+  if (alvo.hasAttribute('data-pv-preco')) it.preco_reais = alvo.value;
+  if (alvo.hasAttribute('data-pv-mens')) it.mensalidade_id = alvo.value ? Number(alvo.value) : null;
+}
+
+function abrirProposta(id){
+  const r = reunioes.find(function (x) { return Number(x.id) === Number(id); });
+  if (!r) return;
+  /* ★★★★ O PRAZO NASCE PREENCHIDO COM O DA ESTIMATIVA quando ela existe nesta
+     reuniao, e e esse o elo que esta leva fecha: a conta que o closer acabou
+     de mostrar ao cliente ("oito semanas") vira o prazo da proposta sem ele
+     redigitar, e dai vira a previsao de cada parcela no aceite. */
+  const est = estimando[id];
+  const resultado = est && est.resultado ? est.resultado : null;
+  propondo[id] = {
+    itens: [],
+    prazo_semanas: resultado && resultado.semanas != null ? Number(resultado.semanas) : null,
+    estimativa_id: resultado ? resultado.id : null,
+    resultado: null,
+    erro: '',
+  };
+  /* ★★★ E o produto da estimativa entra como a primeira linha, porque e dele
+     que o preco e o prazo sairam: comecar com a lista vazia faria o closer
+     escolher de novo o que acabou de escolher. */
+  if (resultado && resultado.produto_id) {
+    const prod = produtos.find(function (p) { return Number(p.id) === Number(resultado.produto_id); });
+    if (prod) propondo[id].itens.push(linhaNova(prod, resultado.preco_centavos));
+  }
+  desenhar();
+}
+
+function linhaNova(prod, precoCentavos){
+  const versoes = Array.isArray(prod.versoes) ? prod.versoes : [];
+  return {
+    produto_id: prod.id,
+    versao_id: versoes.length ? versoes[0].id : null,
+    mensalidade_id: null,
+    quantidade: 1,
+    /* ★★★ Preco vazio quer dizer "o do catalogo", e o servidor decide. So vem
+       preenchido quando a estimativa calculou um numero, porque ai o numero e
+       o resultado da conversa e nao o do catalogo. */
+    preco_reais: precoCentavos ? String((Number(precoCentavos) / 100).toFixed(2)).replace('.', ',') : '',
+  };
+}
+
+function porItemNaProposta(id){
+  const pp = propondo[id];
+  if (!pp) return;
+  const sel = document.querySelector('[data-pv-escolher="' + id + '"]');
+  const escolhido = sel ? Number(sel.value) : 0;
+  if (!escolhido) { pp.erro = t('pv.escolha_primeiro'); desenhar(); return; }
+  const prod = produtos.find(function (p) { return Number(p.id) === Number(escolhido); });
+  if (!prod) return;
+  pp.erro = '';
+  pp.itens.push(linhaNova(prod, null));
+  desenhar();
+}
+
+function tirarItemDaProposta(id, i){
+  const pp = propondo[id];
+  if (!pp) return;
+  pp.itens.splice(i, 1);
+  pp.erro = '';
+  desenhar();
+}
+
+function trocarVersao(id, i, versao_id){
+  const pp = propondo[id];
+  if (!pp || !pp.itens[i]) return;
+  pp.itens[i].versao_id = Number(versao_id) || null;
+  /* ★★★★ Trocar a versao LIMPA o preco digitado, e isto e decisao e nao
+     descuido: o closer escolheu "mais robusto", e manter o numero da versao
+     simples venderia o produto caro no preco do barato. O campo volta a
+     mostrar o preco de partida da versao nova no `placeholder`. */
+  pp.itens[i].preco_reais = '';
+  desenhar();
+}
+
+async function montarProposta(id){
+  const pp = propondo[id];
+  const r = reunioes.find(function (x) { return Number(x.id) === Number(id); });
+  if (!pp || !r) return;
+  if (!r.oportunidade_id) { pp.erro = t('pv.sem_negocio'); desenhar(); return; }
+  if (!pp.itens.length) { pp.erro = t('pv.nenhum_item'); desenhar(); return; }
+
+  /* ★★★ Preco digitado invalido e dito com o nome do produto, antes de sair da
+     tela: "O valor de Site institucional nao parece um numero" diz o que
+     consertar, e 400 do servidor diria que a proposta falhou. */
+  const itens = [];
+  for (let i = 0; i < pp.itens.length; i++) {
+    const it = pp.itens[i];
+    const prod = produtos.find(function (p) { return Number(p.id) === Number(it.produto_id); });
+    if (!prod) continue;
+    const pedido = { produto_id: prod.id, quantidade: Math.max(1, Math.round(Number(it.quantidade) || 1)) };
+    if (it.versao_id) pedido.versao_id = Number(it.versao_id);
+    if (it.mensalidade_id) pedido.mensalidade_id = Number(it.mensalidade_id);
+    if (String(it.preco_reais || '').trim() !== '') {
+      const centavos = emCentavosDaTela(it.preco_reais);
+      if (centavos === null) {
+        pp.erro = t('pv.preco_invalido').replace('{{produto}}', prod.nome);
+        desenhar();
+        return;
+      }
+      pedido.preco_centavos = centavos;
+    }
+    itens.push(pedido);
+  }
+
+  pp.erro = '';
+  ocupado = 'pv-' + id;
+  desenhar();
+  try {
+    const corpo = { oportunidade_id: r.oportunidade_id, itens: itens };
+    if (pp.prazo_semanas !== null) corpo.prazo_semanas = pp.prazo_semanas;
+    if (pp.estimativa_id) corpo.estimativa_id = pp.estimativa_id;
+    const feito = await chamar('/propostas', { method: 'POST', body: JSON.stringify(corpo) });
+    /* ★★★★ A tela le a proposta de volta pela rota de detalhe, em vez de
+       confiar no que o POST devolveu: as PARCELAS nascem dentro da transacao
+       da criacao e nao vem na resposta dela, e e justamente a escada que o
+       closer precisa ler em voz alta para o cliente. */
+    const det = await chamar('/propostas/' + feito.proposta.id);
+    ocupado = null;
+    propondo[id].resultado = Object.assign({}, det.proposta, { parcelas: det.parcelas || [] });
+    desenhar();
+  } catch (e) {
+    ocupado = null;
+    pp.erro = e.message;
+    desenhar();
+  }
+}
+
+async function enviarPropostaDaReuniao(id){
+  const pp = propondo[id];
+  if (!pp || !pp.resultado) return;
+  ocupado = 'pvenv-' + id;
+  pp.erro = '';
+  desenhar();
+  try {
+    await chamar('/propostas/' + pp.resultado.id + '/enviar', { method: 'POST', body: JSON.stringify({}) });
+    ocupado = null;
+    pp.resultado.enviada = true;
+    desenhar();
+  } catch (e) {
+    ocupado = null;
+    pp.erro = e.message;
+    desenhar();
+  }
+}
+
 function ligarBotoes(){
   document.querySelectorAll('[data-acrescentar]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -833,6 +1345,47 @@ function ligarBotoes(){
   });
   document.querySelectorAll('[data-calcular]').forEach(function (b) {
     b.addEventListener('click', function () { calcular(Number(b.getAttribute('data-calcular'))); });
+  });
+
+  /* ── a proposta ao vivo ────────────────────────────────────────────────── */
+  document.querySelectorAll('[data-propor]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const id = Number(b.getAttribute('data-propor'));
+      if (propondo[id]) { delete propondo[id]; desenhar(); return; }
+      abrirProposta(id);
+    });
+  });
+  document.querySelectorAll('[data-pv-daqui]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirProposta(Number(b.getAttribute('data-pv-daqui'))); });
+  });
+  document.querySelectorAll('[data-pv-por]').forEach(function (b) {
+    b.addEventListener('click', function () { porItemNaProposta(Number(b.getAttribute('data-pv-por'))); });
+  });
+  document.querySelectorAll('[data-pv-tirar]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      tirarItemDaProposta(Number(b.getAttribute('data-pv-tirar')), Number(b.getAttribute('data-i')));
+    });
+  });
+  document.querySelectorAll('[data-pv-versao]').forEach(function (b) {
+    b.addEventListener('change', function () {
+      trocarVersao(Number(b.getAttribute('data-pv-versao')), Number(b.getAttribute('data-i')), b.value);
+    });
+  });
+  /* ★★★★ `input` ESCREVE NO ESTADO E NAO REDESENHA, e `change` tambem nao:
+     redesenhar o cartao a cada tecla tiraria o foco do campo e levaria o
+     cursor para o inicio. O que o estado precisa e estar certo na hora de
+     montar, e nao a cada caractere. */
+  document.querySelectorAll('[data-pv-qtd], [data-pv-preco], [data-pv-prazo]').forEach(function (b) {
+    b.addEventListener('input', lerCampoDaProposta);
+  });
+  document.querySelectorAll('[data-pv-mens]').forEach(function (b) {
+    b.addEventListener('change', lerCampoDaProposta);
+  });
+  document.querySelectorAll('[data-pv-montar]').forEach(function (b) {
+    b.addEventListener('click', function () { montarProposta(Number(b.getAttribute('data-pv-montar'))); });
+  });
+  document.querySelectorAll('[data-pv-enviar]').forEach(function (b) {
+    b.addEventListener('click', function () { enviarPropostaDaReuniao(Number(b.getAttribute('data-pv-enviar'))); });
   });
   const ligar = el('btnLigarIa');
   if (ligar) ligar.addEventListener('click', () => mexerNaIa(true));
