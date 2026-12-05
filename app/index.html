@@ -290,9 +290,28 @@ async function desenhar(){
       '<div class="cartao">' +
         '<div class="cartao-titulo">' + t('inicio.comecar') + '</div>' +
         '<div class="cartao-sub">' + t('inicio.comecar_sub') + '</div>' +
-        passo(1, true, t('inicio.passo1'), t('inicio.passo1_sub')) +
-        passo(2, false, t('inicio.passo2'), t('inicio.passo2_sub')) +
-        passo(3, false, t('inicio.passo3'), t('inicio.passo3_sub')) +
+        /* ★★★★★ OS TRES PASSOS OLHAM O SISTEMA, e ate a leva 42.2 nao
+           olhavam: estavam escritos aqui como `true, false, false`, entao a
+           conta com seis produtos e uma equipe inteira continuava lendo
+           "Monte seu catalogo" por fazer. Ele viu isso em 05/12, minutos
+           depois de copiar o catalogo para a conta nova.
+
+           Quem responde agora e o servidor, em `d.comecar`. O `!== false`
+           nao e descuido: painel antigo em cache nao manda o bloco, e nesse
+           caso o passo aparece como feito em vez de acusar falta que pode
+           nao existir. Caixa que mente para menos tambem mente. */
+        passo(1, (d.comecar || {}).conta !== false,
+              t('inicio.passo1'), t('inicio.passo1_sub')) +
+        passo(2, !!(d.comecar || {}).catalogo,
+              t('inicio.passo2'), t('inicio.passo2_sub')) +
+        passo(3, !!(d.comecar || {}).equipe,
+              t('inicio.passo3'), t('inicio.passo3_sub')) +
+        /* ★★★★ O QUARTO PASSO E SEMPRE O PENDENTE, e nao e enfeite: este
+           cartao so aparece quando a conta NAO tem lead nenhum, entao abrir
+           o primeiro negocio e, por definicao, o que falta. Sem ele, a conta
+           que ja montou catalogo e equipe leria tres certinhos e nenhuma
+           instrucao: um cartao chamado "Para comecar" dizendo que acabou. */
+        passo(4, false, t('inicio.passo4'), t('inicio.passo4_sub')) +
       '</div>';
     return;
   }
