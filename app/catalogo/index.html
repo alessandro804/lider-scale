@@ -191,6 +191,7 @@ function paraCampo(centavos){
 
 let produtos = [];
 let acoes = [];
+let servicos = [];
 let podeMexer = false;
 let verArquivados = false;
 let erro = '';
@@ -215,6 +216,9 @@ async function carregar(){
     const r = await chamar('/catalogo?todos=1');
     produtos = r.produtos || [];
     acoes = r.acoes || [];
+    /* ★★★ a lista vem do proprio catalogo: servico que existe e servico que
+       ja tem faixa cadastrada. Nao ha tela nova para manter. */
+    servicos = r.servicos || [];
     podeMexer = !!r.pode_mexer;
   } catch (e) {
     el('area').innerHTML = caixa('erro', e.message);
@@ -552,6 +556,23 @@ function abrir(id){
 
          ★★★★ E MORA JUNTO DO DINHEIRO, logo abaixo do preco e da hora, e nao
          depois da acao de pos-venda. Ele procurou duas vezes e nao achou. */
+      /* ★★★★★ O SERVICO VEM ANTES DA FAIXA (leva 67), porque e ele que diz
+         de que trabalho estas faixas sao: site tem as suas, sistema tem as
+         dele. Depois da faixa, a pessoa escolheria "simples" sem saber
+         simples de que. */
+      '<div class="campo" id="campoServicoBloco" style="display:' +
+          (p.faixa ? '' : 'none') + ';margin-top:14px">' +
+        '<label for="campoServico">' + t('cat.servico') + '</label>' +
+        '<input id="campoServico" list="servicosJaUsados" maxlength="60" value="' +
+          esc(p.servico || '') + '" placeholder="' + esc(t('cat.servico_ph')) + '">' +
+        /* ★★★ a lista do que ja existe evita que "Site" e "site" virem dois
+           servicos na tela do closer. O indice do banco ja barra o conflito,
+           mas barrar depois de digitar e pior do que oferecer antes. */
+        '<datalist id="servicosJaUsados">' +
+          (servicos || []).map(function (sv) {
+            return '<option value="' + esc(sv) + '">';
+          }).join('') + '</datalist>' +
+        '<div class="ajuda">' + t('cat.servico_dica') + '</div></div>' +
       '<div class="par">' +
         '<div class="campo"><label for="campoFaixa">' + t('cat.faixa') + '</label>' +
           '<select id="campoFaixa">' +
@@ -641,8 +662,11 @@ function abrir(id){
      campo que alguem preenche errado. */
   if (el('campoFaixa')) {
     el('campoFaixa').addEventListener('change', function () {
+      const tem = !!el('campoFaixa').value;
       const b = el('campoPisoFaixaBloco');
-      if (b) b.style.display = el('campoFaixa').value ? '' : 'none';
+      if (b) b.style.display = tem ? '' : 'none';
+      const sv = el('campoServicoBloco');
+      if (sv) sv.style.display = tem ? '' : 'none';
     });
   }
   el('campoPersonalizavel').addEventListener('change', function () {
@@ -910,6 +934,7 @@ function oQueFoiEditado(){
        impossivel pela tela. */
     valor_hora: el('campoValorHora') ? el('campoValorHora').value : undefined,
     faixa: el('campoFaixa') ? el('campoFaixa').value : undefined,
+    servico: el('campoServico') ? el('campoServico').value : undefined,
     piso_faixa: el('campoPisoFaixa') ? el('campoPisoFaixa').value : undefined,
     piso: el('campoPiso') ? el('campoPiso').value : undefined,
     briefing_ia: el('campoBriefingIa') ? el('campoBriefingIa').value : undefined,

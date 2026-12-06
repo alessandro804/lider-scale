@@ -204,6 +204,8 @@ let salvando = 0;
 let salvoEm = null;
 let falhouSalvar = '';
 let estimativa = null;
+let servicos = [];
+let servicoEscolhido = '';
 let estimando = false;
 let perguntasQueFaltam = null;
 let erroDaEstimativa = '';
@@ -301,6 +303,14 @@ async function carregar(){
   } catch (e) {
     erro = e.message;
   }
+  /* ★★★★ a lista de servicos sai do catalogo, e falhar aqui NAO derruba o
+     levantamento: sem ela o closer perde o seletor, nao a reuniao. Com um
+     servico so, ele nem apareceria. */
+  try {
+    const c = await chamar('/catalogo');
+    servicos = c.servicos || [];
+    if (servicos.length && !servicoEscolhido) servicoEscolhido = servicos[0];
+  } catch (e) { servicos = []; }
   desenhar();
 }
 
@@ -430,6 +440,22 @@ function rodape(){
       ? '<a class="btn btn-fantasma" href="../propostas/?oportunidade=' + OPORTUNIDADE +
         '&estimativa=' + estimativa.id + '">' + esc(t('lv.montar_proposta')) + '</a>'
       : '') +
+    /* ★★★★★ O SERVICO E ESCOLHA DO CLOSER (leva 67): ele marca o tipo de
+       trabalho e a IA so diz se e simples, robusto ou complexo dentro dele.
+       Deixar a IA adivinhar o servico seria dar a ela a decisao que mais
+       mexe no preco, com base numa conversa que ela nao ouviu.
+
+       ★★★★★ COM UM SERVICO SO, A TELA NAO PERGUNTA. Hoje a Lider Commerce
+       vende so desenvolvimento de software: um seletor de uma alternativa
+       so, na frente do cliente, e atrito que nos inventamos. O servidor o
+       escolhe sozinho nesse caso. */
+    (servicos.length > 1
+      ? '<select id="campoServico" style="max-width:260px">' +
+          servicos.map(function (sv) {
+            return '<option value="' + esc(sv) + '"' +
+              (servicoEscolhido === sv ? ' selected' : '') + '>' + esc(sv) + '</option>';
+          }).join('') + '</select>'
+      : '') +
     '<button type="button" class="btn btn-principal" id="btnEstimar"' +
       (estimando ? ' disabled' : '') + '>' +
       icone(ICO.ia, 14) + ' ' +
@@ -535,6 +561,10 @@ async function estimar(){
   try {
     const corpo = { oportunidade_id: OPORTUNIDADE };
     if (REUNIAO) corpo.reuniao_id = REUNIAO;
+    /* ★★★ so vai quando ha mais de um para escolher; com um so, o servidor
+       resolve e a tela nao precisa saber qual e. */
+    const sel = el('campoServico');
+    if (sel && sel.value) { corpo.servico = sel.value; servicoEscolhido = sel.value; }
     const r = await chamar('/estimativas', { method:'POST', body: JSON.stringify(corpo) });
     if (r.sem_modulos) {
       perguntasQueFaltam = r.perguntas || [];
