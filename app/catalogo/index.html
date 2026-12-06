@@ -523,6 +523,38 @@ function abrir(id){
             '" placeholder="5.000,00">' +
           '<div class="ajuda">' + t('cat.piso_dica') + '</div></div>' +
       '</div>' +
+
+      /* ═══════════════════════════════════════════════════════════════════
+         A FAIXA, QUE ATE A LEVA 66 NAO TINHA ONDE SER MARCADA
+         ═══════════════════════════════════════════════════════════════════
+         ★★★★★ A COLUNA EXISTIA DESDE A LEVA 55, A ROTA GRAVAVA DESDE A 63, E
+         A TELA NUNCA TEVE O CAMPO. Dava para marcar a faixa de um produto
+         so pela API: a leva inteira que faz a IA enquadrar o projeto em
+         simples, robusto ou complexo dependia de um cadastro que ninguem
+         conseguia fazer. As suites passavam porque batiam na rota, e nao na
+         tela. Achado em 06/12, com ele procurando o campo na gaveta.
+
+         ★★★★ E MORA JUNTO DO DINHEIRO, logo abaixo do preco e da hora, e nao
+         depois da acao de pos-venda. Ele procurou duas vezes e nao achou. */
+      '<div class="par">' +
+        '<div class="campo"><label for="campoFaixa">' + t('cat.faixa') + '</label>' +
+          '<select id="campoFaixa">' +
+            ['', 'simples', 'robusto', 'complexo'].map(function (f) {
+              return '<option value="' + f + '"' + ((p.faixa || '') === f ? ' selected' : '') + '>' +
+                t(f ? 'cat.faixa.' + f : 'cat.faixa.nenhuma') + '</option>';
+            }).join('') + '</select>' +
+          '<div class="ajuda">' + t('cat.faixa_dica') + '</div></div>' +
+        /* ★★★★★ O PISO DA FAIXA E O QUE DEIXA O PRECO DESCER AO VIVO (leva
+           66). Vazio quer dizer preco fixo: o cliente tira funcionalidade e
+           o valor nao se mexe. Com piso, ele desce ate aqui e para. */
+        '<div class="campo" id="campoPisoFaixaBloco" style="display:' +
+            (p.faixa ? '' : 'none') + '">' +
+          '<label for="campoPisoFaixa">' + t('cat.piso_faixa') + '</label>' +
+          '<input id="campoPisoFaixa" type="text" inputmode="decimal" value="' +
+            esc(p.piso_faixa_centavos == null ? '' : paraCampo(p.piso_faixa_centavos)) +
+            '" placeholder="20.000,00">' +
+          '<div class="ajuda">' + t('cat.piso_faixa_dica') + '</div></div>' +
+      '</div>' +
       '<div class="campo"><label for="campoBriefingIa">' + t('cat.briefing_ia') + '</label>' +
         '<textarea id="campoBriefingIa" rows="5" placeholder="' + esc(t('cat.briefing_ia_exemplo')) + '">' +
           esc(p.briefing_ia || '') + '</textarea>' +
@@ -588,6 +620,15 @@ function abrir(id){
   /* ★★★ mostrar e esconder, e nao redesenhar a gaveta: redesenhar perderia o
      que ja esta digitado nos outros campos, e quem marca esta caixa costuma
      marcar depois de ja ter escrito o nome e a descricao. */
+  /* ★★★ o piso da faixa so faz sentido com uma faixa escolhida, e aparece no
+     mesmo clique: campo de dinheiro a vista sem saber a que se refere e
+     campo que alguem preenche errado. */
+  if (el('campoFaixa')) {
+    el('campoFaixa').addEventListener('change', function () {
+      const b = el('campoPisoFaixaBloco');
+      if (b) b.style.display = el('campoFaixa').value ? '' : 'none';
+    });
+  }
   el('campoPersonalizavel').addEventListener('change', function () {
     el('blocoSobMedida').style.display = el('campoPersonalizavel').checked ? '' : 'none';
   });
@@ -850,6 +891,8 @@ function oQueFoiEditado(){
        faria o servidor nao mexer na coluna, e apagar um valor da hora seria
        impossivel pela tela. */
     valor_hora: el('campoValorHora') ? el('campoValorHora').value : undefined,
+    faixa: el('campoFaixa') ? el('campoFaixa').value : undefined,
+    piso_faixa: el('campoPisoFaixa') ? el('campoPisoFaixa').value : undefined,
     piso: el('campoPiso') ? el('campoPiso').value : undefined,
     briefing_ia: el('campoBriefingIa') ? el('campoBriefingIa').value : undefined,
     recorrente: recorrente,

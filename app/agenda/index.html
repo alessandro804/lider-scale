@@ -221,6 +221,7 @@ const TIPOS = ['reuniao','call','mentoria','visita','outro'];
 const VISOES = ['dia','semana','mes'];
 
 let compromissos = [];
+let cortada = false;
 let reunioes = [];
 let oportunidades = [];
 /* ★★★★ `erroDoFunil` existe para a tela parar de mentir: com ele, lista
@@ -377,6 +378,9 @@ function desenhar(){
   let html = '<div class="faixa-painel"><h2>' + t('ag.titulo') + '</h2><p>' + t('ag.sub') + '</p></div>';
   if (erro) html += caixa('erro', erro);
   if (recado) html += caixa(recado.tom, recado.texto);
+  /* ★★★★ CAIXA PROPRIA, E DEPOIS DO ERRO: aviso informativo nunca gruda com
+     erro no mesmo texto, e o erro vem primeiro. */
+  if (cortada) html += caixa('atencao', t('ag.cortada'));
   html += barra();
 
   const j = janela();
@@ -739,6 +743,11 @@ async function carregar(mostrarErro){
       '&ate=' + encodeURIComponent(j.ate.toISOString()) + '&estado=todos');
     compromissos = r.compromissos || [];
     reunioes = r.reunioes || [];
+    /* ★★★★★ A LISTA CORTADA DIZ QUE CORTOU (leva 66). Os `limit 300` do
+       servidor cortam o FIM da janela, entao a agenda cheia perdia o fim do
+       mes em silencio. Aviso informativo, nao erro: nada deu errado, so nao
+       coube tudo na tela, e a saida e aproximar as datas. */
+    cortada = !!r.cortada;
     try {
       const f = await chamar('/oportunidades/funil');
       oportunidades = [];
