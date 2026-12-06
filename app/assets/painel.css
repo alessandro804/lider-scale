@@ -114,11 +114,56 @@ body{ display:flex; min-height:100vh; }
 .passo .tit{ font-size:14.5px; font-weight:600; margin-bottom:3px; }
 .passo .sub{ font-size:13px; color: var(--texto-2); line-height:1.5; }
 
+/* ═══ A NAVEGACAO NO CELULAR (leva 55) ═══════════════════════════════════
+   ★★★★★ ATE A LEVA 54 NAO HAVIA NAVEGACAO NENHUMA NO CELULAR, e o defeito
+   estava escrito aqui mesmo: a regra abaixo joga a lateral para fora da tela
+   em `translateX(-100%)` e a devolve com `.sidebar.aberta`, mas NENHUMA LINHA
+   do front inteiro punha essa classe. Nao havia botao. Eram 26 telas em que,
+   do celular, so se chegava digitando o endereco.
+
+   Ninguem viu porque a classe existia: ler o CSS dava a impressao de um menu
+   que abre, e nenhuma suite conferia quem o abria. Ele achou usando.
+
+   ★★★★ A BARRA DE BAIXO E MONTADA PELO `menu.js`, no `body`, e por isso
+   nenhuma das 26 telas precisou mudar. Tela nova ganha a barra sem ninguem
+   lembrar de nada, que e a mesma razao de a lateral morar la. */
+.barra-pe{ display:none; }
+.sb-fundo{ display:none; }
+
 @media (max-width: 900px){
   .sidebar{ transform: translateX(-100%); transition: var(--transicao); }
   .sidebar.aberta{ transform:none; }
   .conteudo{ margin-left:0; }
-  .area{ padding:18px; }
+  /* ★★★ o pe da area reserva a altura da barra MAIS a faixa do aparelho:
+     sem o `env()`, no iPhone a ultima linha da lista fica atras da barra de
+     gestos e nao da para tocar nela. */
+  .area{ padding:18px; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+
+  .sb-fundo.aberto{
+    display:block; position:fixed; inset:0; z-index:19;
+    background: rgba(8,6,16,.66); backdrop-filter: blur(2px);
+  }
+  .barra-pe{
+    display:flex; position:fixed; left:0; right:0; bottom:0; z-index:30;
+    background: rgba(10,6,18,.97); backdrop-filter: blur(10px);
+    border-top:1px solid var(--borda);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .pe-item{
+    flex:1 1 0; min-width:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:3px;
+    padding:9px 2px 8px; background:none; border:0; cursor:pointer;
+    color: var(--texto-3); font-family:inherit; text-decoration:none;
+    /* ★★★ alvo de toque de 48px: a recomendacao de acessibilidade, e tambem
+       o que evita errar o item vizinho com o polegar. */
+    min-height:48px;
+  }
+  .pe-item .pe-txt{
+    font-size:10px; font-weight:600; letter-spacing:.01em;
+    max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .pe-item.ativo{ color: var(--violeta-200); }
+  .pe-item:focus-visible{ outline:none; box-shadow: var(--brilho); border-radius: var(--raio-p); }
 }
 
 /* ── a pessoa, no pe da barra lateral ───────────────────────────────────── */

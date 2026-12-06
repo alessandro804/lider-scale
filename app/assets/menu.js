@@ -312,6 +312,93 @@ const Menu = {
       '</div>';
 
     // ═══════════════════════════════════════════════════════════════════
+    // A BARRA DE BAIXO, NO CELULAR (leva 55)
+    // ═══════════════════════════════════════════════════════════════════
+    // ★★★★★ ELA SAI DA MESMA LISTA, e isso nao e economia de codigo: uma
+    //   segunda lista com os itens do celular divergiria da lateral no dia
+    //   em que uma tela nova entrasse numa e nao na outra, e a pessoa teria
+    //   dois menus diferentes no mesmo sistema conforme o tamanho da tela.
+    //   Aqui sao os QUATRO PRIMEIROS itens que esta pessoa ve, e o quinto
+    //   lugar e o "Mais", que abre a lateral inteira.
+    //
+    // ★★★★ Quatro, e nao cinco ou seis: num aparelho de 390px cada lugar
+    //   fica com 78px, e o rotulo de tres deles ja e justo nesse espaco. O
+    //   quinto item empurraria todos para 65px e cortaria o texto.
+    //
+    // ★★★ A ORDEM E A DO MENU, que ja foi decidida uma vez e esta escrita la
+    //   em cima: o caminho do dinheiro, procurar, conversar, propor, fechar.
+    //   Os quatro primeiros do comercial sao Inicio, Radar, Oportunidades e
+    //   Central, e e com eles que o dia comeca.
+    const curto = function (id) {
+      const k = 'menu.pe.' + id;
+      const v = t(k);
+      return v === k ? t('menu.' + id) : v;
+    };
+    const iconeDe = function (id, tam) {
+      return '<svg width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        (ICONES[id] || '') + '</svg>';
+    };
+    // ★★★ item que ainda nao existe NAO entra: um lugar da barra de baixo que
+    //   nao leva a lugar nenhum custa um quinto da navegacao do celular.
+    const noPe = lista.filter(function (it) {
+      if (it.grupo || it.pronto === false) return false;
+      if (it.papeis !== '*' && it.papeis.indexOf(papel) < 0) return false;
+      if (it.se && !it.se(Sessao.usuario() || {})) return false;
+      return true;
+    }).slice(0, 4);
+
+    let pe = '';
+    for (const it of noPe) {
+      const destino = it.id === 'inicio' ? base : base + it.id + '/';
+      pe += '<a href="' + destino + '" class="pe-item' + (it.id === atual ? ' ativo' : '') + '">' +
+        iconeDe(it.id, 20) + '<span class="pe-txt">' + curto(it.id) + '</span></a>';
+    }
+    pe += '<button class="pe-item" id="btnMais" aria-label="' + t('menu.mais') + '">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path></svg>' +
+      '<span class="pe-txt">' + t('menu.mais') + '</span></button>';
+
+    let barraPe = document.querySelector('.barra-pe');
+    if (!barraPe) {
+      barraPe = document.createElement('nav');
+      barraPe.className = 'barra-pe';
+      document.body.appendChild(barraPe);
+    }
+    barraPe.innerHTML = pe;
+
+    let fundo = document.querySelector('.sb-fundo');
+    if (!fundo) {
+      fundo = document.createElement('div');
+      fundo.className = 'sb-fundo';
+      document.body.appendChild(fundo);
+    }
+
+    /* ★★★★ ABRIR E FECHAR MEXEM NOS DOIS JUNTOS, numa funcao so: enquanto
+       eram duas linhas soltas, dava para a lateral ficar aberta com o fundo
+       apagado, e o toque fora nao fechava mais nada. */
+    const lateral = document.getElementById('sidebar');
+    const mostrarMenu = function (abrir) {
+      lateral.classList.toggle('aberta', abrir);
+      fundo.classList.toggle('aberto', abrir);
+    };
+    document.getElementById('btnMais').addEventListener('click', function (e) {
+      e.stopPropagation();
+      mostrarMenu(!lateral.classList.contains('aberta'));
+    });
+    fundo.addEventListener('click', function () { mostrarMenu(false); });
+    /* ★★★ tocar num item da lateral fecha: na tela que ja esta aberta o link
+       nao navega para lugar nenhum, e sem isto a lateral ficaria por cima do
+       que a pessoa queria ver. */
+    lateral.querySelectorAll('a').forEach(function (a) {
+      a.addEventListener('click', function () { mostrarMenu(false); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') mostrarMenu(false);
+    });
+
+    // ═══════════════════════════════════════════════════════════════════
     // O CANTO SUPERIOR DIREITO · globo e pessoa, como no Lider 10
     // ═══════════════════════════════════════════════════════════════════
     // ★★★★ O MESMO CANTO EM TODA TELA. Controle que muda de lugar conforme

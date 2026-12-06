@@ -168,6 +168,9 @@ const TEXTOS = {
     // ── a tela de integracoes, so do super ADM ──────────────────────────
     'menu.integracoes': 'Integracoes',
     'menu.central': 'Central de Acao',
+    'menu.mais': 'Mais',
+    'menu.pe.central': 'Central',
+    'menu.pe.oportunidades': 'Negocios',
     'menu.agenda': 'Agenda',
     'menu.reunioes': 'Reunioes',
     'reu.titulo': 'Reunioes',
@@ -1812,6 +1815,9 @@ const TEXTOS = {
     // ── the integrations screen, super admin only ───────────────────────
     'menu.integracoes': 'Integrations',
     'menu.central': 'Action Centre',
+    'menu.mais': 'More',
+    'menu.pe.central': 'Actions',
+    'menu.pe.oportunidades': 'Deals',
     'menu.agenda': 'Calendar',
     'menu.reunioes': 'Meetings',
     'reu.titulo': 'Meetings',
@@ -3455,6 +3461,9 @@ const TEXTOS = {
     // ── la pantalla de integraciones, solo del super admin ──────────────
     'menu.integracoes': 'Integraciones',
     'menu.central': 'Central de Accion',
+    'menu.mais': 'Mas',
+    'menu.pe.central': 'Central',
+    'menu.pe.oportunidades': 'Negocios',
     'menu.agenda': 'Agenda',
     'menu.reunioes': 'Reuniones',
     'reu.titulo': 'Reuniones',
