@@ -152,6 +152,9 @@
 .pv-campo{ display:flex; flex-direction:column; gap:4px; flex:1 1 150px; min-width:0; }
 .pv-campo > span{ font-size:11.5px; color: var(--texto-3); font-weight:600; }
 .pv-curto{ flex:0 0 110px; }
+.painel-lev{ margin-top:14px; }
+/* ★★★ o modulo traz o proprio estilo; aqui so o espaco entre ele e o resto
+   do card. */
 .pv-por{ display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
 .pv-por select{ flex:1 1 200px; }
 .pv-total{
@@ -174,6 +177,14 @@
 .pv-prazo{ color: var(--texto-3); font-size:12px; flex:0 0 auto; }
 @media (max-width: 680px){
   .pv-curto{ flex:1 1 110px; }
+  /* ★★★★★ NO CELULAR A LINHA EMPILHA. `.pv-por` e um flex com `flex-wrap`,
+     e numa tela de 390px o campo do prazo e a frase de ajuda dividiam a
+     largura ao meio: a frase virava uma coluna de uma palavra por linha, e o
+     `align-items:flex-end` empurrava o campo para o fundo dela, deixando um
+     bloco vazio enorme ao lado. Era a cara de tela quebrada, na tela que o
+     closer abre na frente do cliente. */
+  .pv-por{ flex-direction:column; align-items:stretch; }
+  .pv-por select{ flex:1 1 auto; }
 }
 </style>
 </head>
@@ -238,6 +249,7 @@
 <script src="../assets/idioma.js"></script>
 <script src="../assets/sessao.js"></script>
 <script src="../assets/menu.js"></script>
+<script src="../assets/levantamento.js"></script>
 <script>
 'use strict';
 if (!Sessao.exigir()) throw new Error('sem sessao');
@@ -261,6 +273,11 @@ const ICO = {
   //   faltando desenha um svg VAZIO, sem erro nenhum, e o botao sai sem icone.
   dinheiro: '<rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle>',
   fechar: '<path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>',
+  // ★★★ `lista`, do levantamento (leva 68). Nome escrito aqui na origem,
+  //   como o padrao manda: chave faltando desenha um svg vazio, sem erro, e
+  //   o botao sai sem icone em vez de a tela quebrar.
+  lista: '<path d="M8 6h13"></path><path d="M8 12h13"></path><path d="M8 18h13"></path>' +
+         '<path d="M3 6h.01"></path><path d="M3 12h.01"></path><path d="M3 18h.01"></path>',
 };
 function icone(c, tam){
   return '<svg width="' + (tam||14) + '" height="' + (tam||14) + '" viewBox="0 0 24 24" fill="none" ' +
@@ -288,6 +305,10 @@ let salvando = false;
    a estimativa de uma reuniao, rolar, abrir outra, e as duas precisam lembrar
    o que ja calcularam. */
 let estimando = {};        // reuniao_id -> { escopo, produto_id, resultado, aviso, erro }
+/* ★★★★ UM LEVANTAMENTO ABERTO POR VEZ (leva 68): o modulo guarda o estado de
+   uma reuniao so, e abrir a segunda troca a primeira. So existe um cliente
+   na frente do closer. */
+let levantando = null;
 let propondo = {};         // reuniao_id -> { itens, prazo_semanas, estimativa_id, resultado, erro }
 let produtos = [];
 let tabela = null;
@@ -406,6 +427,8 @@ function desenhar(){
   }
   el('area').innerHTML = html;
   ligarBotoes();
+  /* ★★★ depois do `innerHTML`, senao o modulo nao acha onde montar. */
+  montarOLevantamento();
 }
 
 /* ★★★★★ A FAIXA DA IA DIZ TRES COISAS DIFERENTES, porque sao tres situacoes
@@ -486,6 +509,11 @@ function cartaoDaReuniao(r){
       entrada: aberta.custo.entrada, saida: aberta.custo.saida }) + '</div>';
   }
 
+  /* ★★★★★ O LEVANTAMENTO VEM ANTES DA PROPOSTA (leva 68), e a ordem e a da
+     reuniao: primeiro o closer pergunta e anota, depois monta o preco. Pela
+     ordem inversa ele abriria a proposta sem ter o que botar nela, que e
+     exatamente a tela vazia que ele viu em 06/12. */
+  html += painelDoLevantamento(r);
   html += painelDaEstimativa(r);
   html += painelDaProposta(r);
 
@@ -499,6 +527,17 @@ function cartaoDaReuniao(r){
   if (Number(r.sugestoes_abertas) > 0 && !aberta) {
     html += '<button class="btn btn-secundario" data-abrir="' + r.id + '">' +
       t('reu.sugestoes') + ' (' + r.sugestoes_abertas + ')</button>';
+  }
+  /* ★★★★★ O LEVANTAMENTO E O CAMINHO PRINCIPAL, e por isso o botao e
+     `btn-principal` e vem primeiro. Ele nao depende da IA: perguntar e
+     anotar o que o cliente diz nao gasta token, e so a estimativa gasta.
+     Prender esta porta a `ia.ligada` deixaria o closer sem onde escrever em
+     toda conta que ainda nao ligou a chave, que e como toda conta nasce. */
+  if (r.oportunidade_id) {
+    const aberto = levantando === r.id;
+    html += '<button class="btn ' + (aberto ? 'btn-secundario' : 'btn-principal') +
+      '" data-levantar="' + r.id + '">' +
+      icone(ICO.lista, 13) + t(aberto ? 'reu.lev_fechar' : 'reu.lev_abrir') + '</button>';
   }
   /* ★★★★★ O BOTAO SO APARECE PARA REUNIAO COM OPORTUNIDADE, porque estimativa
      sem oportunidade nao tem onde morar, e a rota recusaria. Botao que existe
@@ -538,6 +577,46 @@ function cartaoDaReuniao(r){
    o preco para a IA: o closer precisa poder justificar o numero quando o
    cliente perguntar de onde ele saiu, ainda na reuniao. Preco sem conta e
    preco que ninguem defende. */
+/* ═══════════════════════════════════════════════════════════════════════
+   O LEVANTAMENTO DENTRO DO CARD (leva 68)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE OLHOU ESTA TELA COM O CLIENTE NA FRENTE E PERGUNTOU: *"cade os
+   dados para preencher e assim gerar a apresentacao PDF? O Closer vai
+   colocar os dados onde que ele vai perguntando ao cliente"*. As 16
+   perguntas existiam desde a leva 58, mas moravam numa tela que so a Agenda
+   linkava. Quem estava NA reuniao nao chegava nelas.
+
+   ★★★★ O PAINEL E SO A CASCA. Quem desenha as perguntas, salva sozinho,
+   estima e baixa o PDF e o modulo `assets/levantamento.js`, o mesmo que a
+   tela /app/levantamento/ usa. Aqui so existe o lugar onde ele monta. */
+function painelDoLevantamento(r){
+  if (levantando !== r.id) return '';
+  return '<div class="painel-lev" id="lev' + r.id + '">' +
+    '<div class="esqueleto" style="height:220px"></div></div>';
+}
+
+/* ★★★★★ A MONTAGEM E DEPOIS DO `innerHTML`, e nao junto dele: o modulo
+   precisa do elemento existindo no documento para escrever dentro. Chamada
+   antes, ele nao acharia nada e o card ficaria no esqueleto para sempre.
+
+   ★★★★ E SO MONTA UMA VEZ POR ABERTURA. `desenhar()` roda a cada tecla em
+   outros campos do card; remontar ali dentro apagaria o que o closer esta
+   digitando, na frente do cliente. */
+let levMontadoEm = null;
+function montarOLevantamento(){
+  if (levantando === null) { levMontadoEm = null; return; }
+  if (levMontadoEm === levantando) return;
+  const alvo = el('lev' + levantando);
+  if (!alvo || typeof Levantamento === 'undefined') return;
+  const reuniao = reunioes.find(function (x) { return Number(x.id) === Number(levantando); });
+  if (!reuniao || !reuniao.oportunidade_id) return;
+  levMontadoEm = levantando;
+  Levantamento.montar(alvo, {
+    oportunidade_id: reuniao.oportunidade_id,
+    reuniao_id: reuniao.id,
+  });
+}
+
 function painelDaEstimativa(r){
   const est = estimando[r.id];
   if (!est) return '';
@@ -1345,6 +1424,17 @@ function ligarBotoes(){
   document.querySelectorAll('[data-refazer]').forEach(function (b) {
     b.addEventListener('click', function () {
       refazerConta(Number(b.getAttribute('data-refazer')));
+    });
+  });
+  /* ★★★★ ABRIR UM FECHA O OUTRO: duas reunioes abertas ao mesmo tempo
+     fariam o modulo, que guarda o estado de uma so, mostrar as respostas de
+     um cliente dentro do card do outro. */
+  document.querySelectorAll('[data-levantar]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const id = Number(b.getAttribute('data-levantar'));
+      levantando = (levantando === id) ? null : id;
+      if (levantando === null) levMontadoEm = null;
+      desenhar();
     });
   });
   document.querySelectorAll('[data-estimar]').forEach(function (b) {
