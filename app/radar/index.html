@@ -168,6 +168,12 @@
 
 .comprar{ border-top:1px solid var(--borda); padding-top:14px; margin-top:14px }
 .comprar .dizer{ margin-bottom:12px }
+
+/* os selos da leva 50. O de contador e AMBAR, nunca vermelho: nao ha erro
+   nenhum numa empresa cujo e-mail e do escritorio, e vermelho e so para erro. */
+.selo.filial{ border-color:rgba(122,162,255,.4); color:#BFD2FF }
+.selo.celular{ border-color:rgba(47,214,127,.35); color:#A5EFC8 }
+.selo.contador{ border-color:rgba(255,176,46,.35); color:#FFDFA8; cursor:help }
 .selecao{
   position:sticky; top:8px; z-index:5;
   background: var(--violeta-900); border:1px solid var(--violeta-400);
@@ -347,6 +353,9 @@ let pagina = 1;
 let porPagina = 50;
 let ordem = 'fila';
 let disparo = '';
+let telefone = '';
+let estabelecimento = '';
+let emailContador = '';
 let selecionados = new Set();
 
 /* ★★★★★ O SALDO E LIDO UMA VEZ E RELIDO DEPOIS DE CADA ARQUIVO, nunca a cada
@@ -420,6 +429,13 @@ function enderecoDaLista(qual){
   if (termo) e += '&termo=' + encodeURIComponent(termo);
   if (ordem && ordem !== 'fila') e += '&ordem=' + encodeURIComponent(ordem);
   if (disparo) e += '&disparo=' + encodeURIComponent(disparo);
+  /* ★★★★ OS TRES NOVOS ENTRAM AQUI, e e por isso que a lista, o arquivo e o
+     orcamento das moedas pegam os mesmos: os tres chamam esta funcao. Um
+     filtro que valesse na tela e nao no arquivo faria a pessoa pagar por
+     contatos que ela tinha acabado de filtrar fora. */
+  if (telefone) e += '&telefone=' + encodeURIComponent(telefone);
+  if (estabelecimento) e += '&estabelecimento=' + encodeURIComponent(estabelecimento);
+  if (emailContador) e += '&email_contador=' + encodeURIComponent(emailContador);
   return e;
 }
 
@@ -453,6 +469,9 @@ async function trocarLista(mudanca){
   Object.keys(mudanca).forEach(function (k) {
     if (k === 'ordem') ordem = mudanca[k];
     if (k === 'disparo') disparo = mudanca[k];
+    if (k === 'telefone') telefone = mudanca[k];
+    if (k === 'estabelecimento') estabelecimento = mudanca[k];
+    if (k === 'emailContador') emailContador = mudanca[k];
     if (k === 'porPagina') porPagina = Number(mudanca[k]) || 50;
     if (k === 'pagina') pagina = Math.max(1, Number(mudanca[k]) || 1);
   });
@@ -586,7 +605,7 @@ function ferramentas(){
   };
   return '<div class="ferramentas">' +
     '<select id="campoOrdem" aria-label="' + esc(t('rd.ordem')) + '">' +
-      ['fila', 'alfabetica', 'porte', 'novos'].map(function (x) {
+      ['fila', 'alfabetica', 'porte', 'novos', 'antigas', 'novas'].map(function (x) {
         return op(x, ordem, t('rd.ordem_' + x));
       }).join('') +
     '</select>' +
@@ -595,6 +614,25 @@ function ferramentas(){
        ['whatsapp_sim', 'rd.disparo_zap_sim'], ['email_nao', 'rd.disparo_email_nao'],
        ['email_sim', 'rd.disparo_email_sim']].map(function (par) {
         return op(par[0], disparo, t(par[1]));
+      }).join('') +
+    '</select>' +
+    '<select id="campoTelefone" aria-label="' + esc(t('rd.telefone_filtro')) + '">' +
+      [['', 'rd.tel_todos'], ['celular', 'rd.tel_celular'], ['fixo', 'rd.tel_fixo'],
+       ['tem', 'rd.tel_tem'], ['sem', 'rd.tel_sem'],
+       ['indefinido', 'rd.tel_indefinido']].map(function (par) {
+        return op(par[0], telefone, t(par[1]));
+      }).join('') +
+    '</select>' +
+    '<select id="campoEstabelecimento" aria-label="' + esc(t('rd.estab_filtro')) + '">' +
+      [['', 'rd.estab_todos'], ['matriz', 'rd.estab_matriz'],
+       ['filial', 'rd.estab_filial']].map(function (par) {
+        return op(par[0], estabelecimento, t(par[1]));
+      }).join('') +
+    '</select>' +
+    '<select id="campoContador" aria-label="' + esc(t('rd.contador_filtro')) + '">' +
+      [['', 'rd.contador_todos'], ['nao', 'rd.contador_nao'],
+       ['sim', 'rd.contador_sim']].map(function (par) {
+        return op(par[0], emailContador, t(par[1]));
       }).join('') +
     '</select>' +
     '<select id="campoPorPagina" aria-label="' + esc(t('rd.por_pagina')) + '">' +
@@ -671,6 +709,23 @@ function cartao(l){
   }
   if (l.estado === 'virou_oportunidade') {
     selos += '<span class="selo ganho">' + t('rd.viraram') + '</span>';
+  }
+
+  /* ★★★★★ AS TRES ETIQUETAS DA LEVA 50 VEM DO SERVIDOR, prontas. A tela nao
+     recalcula nada: se ela decidisse aqui o que e celular, teriamos duas
+     regras, e o filtro "so celular" poderia nao trazer um cartao marcado
+     como celular sem dar erro nenhum. */
+  if (l.e_filial) selos += '<span class="selo filial">' + t('rd.e_filial') + '</span>';
+  if (l.tipo_telefone === 'celular') {
+    selos += '<span class="selo celular">' + t('rd.e_celular') + '</span>';
+  }
+  /* ★★★★ "PROVAVEL", e a palavra esta no texto da etiqueta, nao so no meu
+     comentario. Isto e peneira de palavras e de dominio, nao e campo da
+     Receita: quem descartar empresa so por causa dela vai perder empresa
+     boa, e a etiqueta tem de avisar isso sozinha. */
+  if (l.parece_contador) {
+    selos += '<span class="selo contador" title="' + esc(t('rd.contador_dica')) + '">' +
+      t('rd.parece_contador') + '</span>';
   }
 
   let contato = '<div class="contato">';
@@ -801,6 +856,9 @@ function ligar(){
   };
   aoTrocar('campoOrdem', 'ordem');
   aoTrocar('campoDisparo', 'disparo');
+  aoTrocar('campoTelefone', 'telefone');
+  aoTrocar('campoEstabelecimento', 'estabelecimento');
+  aoTrocar('campoContador', 'emailContador');
   aoTrocar('campoPorPagina', 'porPagina');
 
   const anterior = el('btnAnterior');
