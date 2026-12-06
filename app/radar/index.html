@@ -835,6 +835,11 @@ async function emLote(acao, extra){
     if (d.sem_telefone) partes.push(t('rd.zap_sem_telefone').replace('{{n}}', d.sem_telefone));
     if (d.teto) partes.push(t('rd.zap_teto').replace('{{n}}', extras.teto_dia_whatsapp));
     if (d.numero) partes.push(t('rd.zap_sem_numero'));
+    /* ★★★★★ As duas da 50.1. Sem elas, um lote cujos numeros ainda nao foram
+       conferidos aparecia como erro, e nenhuma das duas e erro: uma e
+       informacao definitiva e util, a outra resolve sozinha. */
+    if (d.sem_whatsapp) partes.push(t('rd.zap_sem_whatsapp').replace('{{n}}', d.sem_whatsapp));
+    if (d.a_conferir) partes.push(t('rd.zap_a_conferir').replace('{{n}}', d.a_conferir));
     if (d.nao_tentados) partes.push(t('rd.zap_nao_tentados').replace('{{n}}', d.nao_tentados));
     avisar(partes.join(' '));
   } else {
