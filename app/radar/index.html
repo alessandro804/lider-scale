@@ -169,6 +169,15 @@
 .comprar{ border-top:1px solid var(--borda); padding-top:14px; margin-top:14px }
 .comprar .dizer{ margin-bottom:12px }
 
+/* o que a conta ja tem, dentro do resumo da busca */
+.ja-tenho{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin:10px 0 2px; padding:9px 12px; border-radius:var(--raio);
+  background:var(--superficie-2); border:1px solid var(--borda);
+  font-size:12.5px; color:var(--texto-2);
+}
+.ja-tenho b{ color:var(--violeta-300); white-space:nowrap; font-variant-numeric:tabular-nums }
+
 /* os selos da leva 50. O de contador e AMBAR, nunca vermelho: nao ha erro
    nenhum numa empresa cujo e-mail e do escritorio, e vermelho e so para erro. */
 .selo.filial{ border-color:rgba(122,162,255,.4); color:#BFD2FF }
@@ -1753,9 +1762,32 @@ function desenharResumo(){
     ? t('rd.mais_de').replace('{{n}}', resumo.teto_contagem.toLocaleString(lingua))
     : resumo.quantas.toLocaleString(lingua);
 
+  /* ★★★★★ O QUE ELE JA TEM APARECE ANTES DE ELE PEDIR, e e o pedido de
+     06/12: pesquisar Nova Serrana hoje e de novo daqui a um ano, com o
+     mesmo filtro. A lista nunca duplicou, porque a gravacao pula o que ja
+     existe, mas a tela nao dizia isso: mostrava "20.000 empresas" e a
+     pessoa nao tinha como saber que 1.369 delas ja estavam na mao dela.
+
+     ★★★★ A LINHA SO APARECE QUANDO HA O QUE DIZER. Escrever "voce ja tem 0"
+     numa busca nova e ruido: a pessoa le, processa e descobre que nao era
+     nada. */
+  const jaTenho = Number(resumo.ja_tenho || 0);
+  const linhaJaTenho = jaTenho > 0
+    ? '<div class="ja-tenho">' +
+        '<span>' + esc(t('rd.ja_tenho').replace('{{n}}', jaTenho.toLocaleString(lingua))) + '</span>' +
+        /* ★★★ com a contagem da base no teto, `novas` e um piso e nao um
+           numero: dizer "19.692 novas" quando o total e "mais de 20.000"
+           seria inventar precisao que ninguem tem. */
+        '<b>' + esc(resumo.passou_do_teto
+          ? t('rd.novas_mais_de').replace('{{n}}', Number(resumo.novas || 0).toLocaleString(lingua))
+          : t('rd.novas').replace('{{n}}', Number(resumo.novas || 0).toLocaleString(lingua))) + '</b>' +
+      '</div>'
+    : '';
+
   onde.innerHTML = '<div class="resumo-busca">' +
     '<div class="quantas">' + esc(quantas) + '</div>' +
     '<div class="dizer">' + esc(resumo.passou_do_teto ? t('rd.resumo_muitas') : t('rd.resumo_achou')) + '</div>' +
+    linhaJaTenho +
     '<div class="campo"><label for="campoTeto">' + t('rd.teto') + '</label>' +
       '<input id="campoTeto" type="number" min="1" max="' + extras.teto_maximo + '" value="' +
       Math.min(extras.teto_padrao, resumo.passou_do_teto ? extras.teto_maximo : resumo.quantas) + '">' +
