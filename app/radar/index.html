@@ -98,6 +98,25 @@
 .sugestoes .codigo{ color: var(--texto-3); font-size:11.5px; margin-left:6px; }
 
 .par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+/* ── o lugar, e o resumo antes de gerar (leva 47) ───────────────────── */
+.sugestoes .tipo{
+  display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.05em;
+  text-transform:uppercase; color: var(--violeta-200); background: var(--violeta-900);
+  border-radius:99px; padding:2px 7px; margin-right:8px; min-width:58px; text-align:center;
+}
+.escolhido .tipo{
+  font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+  opacity:.75; margin-right:2px;
+}
+.resumo-busca{
+  background: var(--superficie-2); border:1px solid var(--borda);
+  border-left:2px solid var(--violeta); border-radius: var(--raio-p);
+  padding:14px 16px; margin-top:16px;
+}
+.resumo-busca .quantas{ font-size:22px; font-weight:750; font-variant-numeric: tabular-nums; }
+.resumo-busca .dizer{ font-size:13px; color: var(--texto-2); line-height:1.5; margin-top:3px; }
+.resumo-busca .campo{ margin-top:14px; margin-bottom:0; }
 @media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
 
 /* ── o historico do lead ──────────────────────────────────────────────── */
@@ -239,7 +258,9 @@ let termo = '';
 let erro = '';
 
 // a lista sendo montada na gaveta
-let escolha = { ramos: [], cidades: [] };
+let escolha = { ramos: [], lugares: [] };
+/* o que a previa achou, e a razao de o botao de criar existir (leva 47) */
+let resumo = null;
 let relogioRamo = null;
 let relogioCidade = null;
 
@@ -313,6 +334,15 @@ function desenhar(){
   html += '<div class="busca-linha">' +
     '<input id="campoTermo" type="search" placeholder="' + esc(t('rd.procurar')) + '" value="' + esc(termo) + '">' +
     '</div>';
+  /* ★★★★★ A LISTA DIZ QUANDO CORTOU, e isto so entrou na leva 47, depois de
+     a Central ja ter pago a mesma licao duas vezes. A fila sempre teve teto e
+     nunca avisou: com 260 leads, 60 sumiam, e aqui some o FIM da fila, que e
+     justamente quem ninguem viu ainda. */
+  if (fila.existem > fila.couberam) {
+    html += caixa('atencao', t('rd.fila_cortada')
+      .replace('{{n}}', Number(fila.couberam).toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR'))
+      .replace('{{total}}', Number(fila.existem).toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR')));
+  }
   html += fila.leads.length
     ? fila.leads.map(cartao).join('')
     : '<div class="cartao" style="text-align:center;padding:34px 20px">' +
@@ -840,7 +870,8 @@ function fechar(){
 // A GAVETA DA LISTA NOVA
 // ═══════════════════════════════════════════════════════════════════════════
 function abrirLista(){
-  escolha = { ramos: [], cidades: [] };
+  escolha = { ramos: [], lugares: [] };
+  resumo = null;
   el('listaTitulo').textContent = t('rd.nova_lista');
   el('listaSub').textContent = t('rd.sub');
   el('listaAviso').innerHTML = '';
@@ -848,40 +879,43 @@ function abrirLista(){
     '<div class="campo"><label>' + t('rd.nome_da_lista') + '</label>' +
       '<input id="campoNome" type="text" value="">' +
       '<div class="ajuda">' + t('rd.nome_da_lista_dica') + '</div></div>' +
+    /* ★★★★★ O LUGAR VEM PRIMEIRO, E ELE E OBRIGATORIO. Ate a leva 46 a
+       primeira pergunta era o ramo, e o lugar vinha depois, em DOIS campos.
+       Ele disse em 05/12 que isso confundia: *"fica confuso para o usuario
+       colocar a cidade e deixar o campo estado em branco"*. Agora a pergunta
+       e uma, e a resposta pode ser uma cidade, um estado, uma regiao ou o
+       Brasil inteiro, tudo na mesma lista. */
+    '<div class="campo"><label>' + t('rd.onde') + '</label>' +
+      '<input id="campoLugar" type="text" autocomplete="off" placeholder="' + esc(t('rd.onde_exemplo')) + '">' +
+      '<div class="ajuda">' + t('rd.onde_dica') + '</div>' +
+      '<div class="escolhidos" id="escolhidosLugar"></div>' +
+      '<div id="sugereLugar"></div>' +
+    '</div>' +
+    /* ★★★★ O RAMO PASSOU A SER OPCIONAL, com "todos" como padrao VISIVEL:
+       ele pediu em 05/12 que "por padrao esteja selecionado todos, e ja pre
+       preenchido". Campo vazio que significa "todos" nao se adivinha; a
+       ficha escrita na tela diz o que vai acontecer. */
     '<div class="campo"><label>' + t('rd.ramo') + '</label>' +
       '<input id="campoRamo" type="text" autocomplete="off">' +
-      '<div class="ajuda">' + t('rd.ramo_dica') + '</div>' +
+      '<div class="ajuda">' + t('rd.ramo_dica_todos') + '</div>' +
       '<div class="escolhidos" id="escolhidosRamo"></div>' +
       '<div id="sugereRamo"></div>' +
     '</div>' +
-    '<div class="campo"><label>' + t('rd.cidade') + '</label>' +
-      '<input id="campoCidade" type="text" autocomplete="off">' +
-      '<div class="ajuda">' + t('rd.cidade_dica') + '</div>' +
-      '<div class="escolhidos" id="escolhidosCidade"></div>' +
-      '<div id="sugereCidade"></div>' +
-    '</div>' +
-    '<div class="par">' +
-      '<div class="campo"><label>' + t('rd.uf') + '</label>' +
-        '<input id="campoUf" type="text" maxlength="2" placeholder="MG">' +
-        '<div class="ajuda">' + t('rd.uf_dica') + '</div></div>' +
-      '<div class="campo"><label>' + t('rd.porte') + '</label>' +
-        '<select id="campoPorte"><option value="">' + t('rd.qualquer_porte') + '</option>' +
-        Object.keys(extras.portes).map(function (k) {
-          return '<option value="' + k + '">' + esc(extras.portes[k]) + '</option>';
-        }).join('') + '</select></div>' +
-    '</div>' +
-    '<div class="campo"><label>' + t('rd.teto') + '</label>' +
-      '<input id="campoTeto" type="number" min="1" max="' + extras.teto_maximo + '" value="' +
-      extras.teto_padrao + '">' +
-      '<div class="ajuda">' + t('rd.teto_dica') + '</div></div>' +
+    '<div class="campo"><label>' + t('rd.porte') + '</label>' +
+      '<select id="campoPorte"><option value="">' + t('rd.qualquer_porte') + '</option>' +
+      Object.keys(extras.portes).map(function (k) {
+        return '<option value="' + k + '">' + esc(extras.portes[k]) + '</option>';
+      }).join('') + '</select></div>' +
     '<label class="marcar"><input type="checkbox" id="campoComTelefone" checked>' +
       '<span>' + t('rd.com_telefone') + '</span></label>' +
     '<label class="marcar"><input type="checkbox" id="campoComEmail">' +
-      '<span>' + t('rd.com_email') + '</span></label>';
+      '<span>' + t('rd.com_email') + '</span></label>' +
+    '<div id="resumoBusca"></div>';
 
   el('gavetaLista').classList.add('aberta');
   ligarEscolha();
   desenharEscolhidos();
+  desenharBotoes();
 }
 
 function ligarEscolha(){
@@ -889,10 +923,25 @@ function ligarEscolha(){
     clearTimeout(relogioRamo);
     relogioRamo = setTimeout(function () { sugerir('ramos', el('campoRamo').value, 'sugereRamo'); }, 350);
   });
-  el('campoCidade').addEventListener('input', function () {
+  el('campoLugar').addEventListener('input', function () {
     clearTimeout(relogioCidade);
-    relogioCidade = setTimeout(function () { sugerir('cidades', el('campoCidade').value, 'sugereCidade'); }, 350);
+    relogioCidade = setTimeout(function () { sugerir('lugares', el('campoLugar').value, 'sugereLugar'); }, 350);
   });
+  /* ★★★★ QUALQUER MUDANCA APAGA O RESUMO, e isto nao e zelo: o resumo diz
+     "a busca encontra 8.000", e o botao de criar nasce dele. Mexer no filtro
+     depois de conferir e antes de criar produziria uma tela afirmando um
+     numero e um botao criando outra coisa. Sem resumo, nao ha botao. */
+  ['campoPorte', 'campoComTelefone', 'campoComEmail'].forEach(function (id) {
+    const c = el(id);
+    if (c) c.addEventListener('change', limparResumo);
+  });
+}
+
+function limparResumo(){
+  resumo = null;
+  const onde = el('resumoBusca');
+  if (onde) onde.innerHTML = '';
+  desenharBotoes();
 }
 
 /* ★★★★ A ESCOLHA E DE LISTA, E NAO DIGITADA. O criterio gravado e o codigo, e
@@ -911,22 +960,43 @@ async function sugerir(qual, texto, onde){
     return;
   }
   if (!lista.length) { alvo.innerHTML = ''; return; }
+
+  /* ★★★ O lugar mostra o TIPO antes do nome, e e isso que responde a duvida
+     dele: "Sao Paulo" aparece duas vezes, uma como estado e outra como
+     cidade, e quem escolhe le a diferenca em vez de adivinhar. O ramo
+     continua mostrando o codigo, que e o que o distingue. */
   alvo.innerHTML = '<div class="sugestoes">' + lista.map(function (x) {
-    return '<button type="button" data-escolher="' + qual + '" data-codigo="' + esc(x.codigo) +
-      '" data-nome="' + esc(x.nome) + '">' + esc(x.nome) +
-      '<span class="codigo">' + esc(x.codigo) + '</span></button>';
+    const codigo = qual === 'lugares' ? x.chave : x.codigo;
+    const lado = qual === 'lugares'
+      ? '<span class="tipo">' + esc(t('rd.tipo_' + x.tipo)) + '</span>'
+      : '';
+    const fim = qual === 'lugares'
+      ? '<span class="codigo">' + esc(x.detalhe || '') + '</span>'
+      : '<span class="codigo">' + esc(x.codigo) + '</span>';
+    return '<button type="button" data-escolher="' + qual + '" data-codigo="' + esc(codigo) +
+      '" data-nome="' + esc(x.nome) + '" data-tipo="' + esc(x.tipo || '') + '">' +
+      lado + esc(x.nome) + fim + '</button>';
   }).join('') + '</div>';
 
   alvo.querySelectorAll('[data-escolher]').forEach(function (b) {
     b.addEventListener('click', function () {
-      const chave = qual === 'ramos' ? 'ramos' : 'cidades';
+      const chave = qual === 'ramos' ? 'ramos' : 'lugares';
       const codigo = b.getAttribute('data-codigo');
+      const tipo = b.getAttribute('data-tipo');
+      /* ★★★★★ ESCOLHER O BRASIL LIMPA O RESTO, e o servidor faz o mesmo:
+         "Brasil e tambem o Parana" nao quer dizer nada, e deixar as duas
+         fichas na tela faria o usuario ler um recorte e receber outro. */
+      if (chave === 'lugares' && tipo === 'brasil') escolha.lugares = [];
+      if (chave === 'lugares' && escolha.lugares.some(function (x) { return x.codigo === 'brasil'; })) {
+        escolha.lugares = [];
+      }
       if (!escolha[chave].some(function (x) { return x.codigo === codigo; })) {
-        escolha[chave].push({ codigo: codigo, nome: b.getAttribute('data-nome') });
+        escolha[chave].push({ codigo: codigo, nome: b.getAttribute('data-nome'), tipo: tipo });
       }
       alvo.innerHTML = '';
-      el(qual === 'ramos' ? 'campoRamo' : 'campoCidade').value = '';
+      el(qual === 'ramos' ? 'campoRamo' : 'campoLugar').value = '';
       desenharEscolhidos();
+      limparResumo();
     });
   });
 }
@@ -934,71 +1004,152 @@ async function sugerir(qual, texto, onde){
 function desenharEscolhidos(){
   const desenha = function (chave, onde) {
     el(onde).innerHTML = escolha[chave].map(function (x) {
-      return '<span class="escolhido">' + esc(x.nome) +
+      const tipo = x.tipo ? '<span class="tipo">' + esc(t('rd.tipo_' + x.tipo)) + '</span>' : '';
+      return '<span class="escolhido">' + tipo + esc(x.nome) +
         '<button type="button" data-tirar="' + chave + '" data-codigo="' + esc(x.codigo) + '">' +
         icone(ICO.x, 12) + '</button></span>';
     }).join('');
   };
   desenha('ramos', 'escolhidosRamo');
-  desenha('cidades', 'escolhidosCidade');
+  desenha('lugares', 'escolhidosLugar');
+
+  /* ★★★★ O RAMO VAZIO MOSTRA A FICHA "TODOS OS RAMOS", e ela nao tem botao
+     de tirar: ela nao e uma escolha que se desfaz, e a descricao do que vai
+     acontecer se ninguem escolher nada. Sem ela, campo vazio e silencio, e
+     silencio nao diz se traz tudo ou se nao traz nada. */
+  if (!escolha.ramos.length) {
+    el('escolhidosRamo').innerHTML =
+      '<span class="escolhido" style="opacity:.75">' + esc(t('rd.todos_os_ramos')) + '</span>';
+  }
+
   document.querySelectorAll('[data-tirar]').forEach(function (b) {
     b.addEventListener('click', function () {
       const chave = b.getAttribute('data-tirar');
       escolha[chave] = escolha[chave].filter(function (x) { return x.codigo !== b.getAttribute('data-codigo'); });
       desenharEscolhidos();
+      limparResumo();
     });
   });
 }
 
 function criteriosDaTela(){
-  const uf = String((el('campoUf') || {}).value || '').trim().toUpperCase();
   const porte = String((el('campoPorte') || {}).value || '');
   return {
+    /* lista vazia quer dizer TODOS os ramos, e a ficha na tela diz isso */
     cnaes: escolha.ramos.map(function (x) { return x.codigo; }),
-    municipios: escolha.cidades.map(function (x) { return x.codigo; }),
-    ufs: uf ? [uf] : [],
+    /* ★★★ um campo so, e o servidor desdobra: regiao vira os estados dela,
+       Brasil vira a ausencia de recorte, cidade vira o codigo da Receita */
+    lugares: escolha.lugares.map(function (x) { return x.codigo; }),
     portes: porte ? [porte] : [],
     com_telefone: !!(el('campoComTelefone') || {}).checked,
     com_email: !!(el('campoComEmail') || {}).checked,
-    teto: Number((el('campoTeto') || {}).value || extras.teto_padrao),
+    teto: quantasPedidas(),
   };
 }
 
+/* ★★★★ O NUMERO MORA NO RESUMO, e nao no formulario, desde a leva 47: a
+   pergunta "quantas trazer" so faz sentido depois de a pessoa saber quantas
+   existem. Antes do resumo ele vale o padrao, para o criterio da previa ser
+   um criterio valido. */
+function quantasPedidas(){
+  const c = el('campoTeto');
+  const n = Number((c || {}).value || 0);
+  if (!c || !Number.isFinite(n) || n < 1) return extras.teto_padrao;
+  return Math.min(extras.teto_maximo, Math.round(n));
+}
+
+function temLugar(){ return escolha.lugares.length > 0; }
+
+/* ★★★★★ O BOTAO DE CRIAR SO EXISTE DEPOIS DO RESUMO. Ele pediu em 05/12:
+   *"antes de gerar sempre quero que gere o resumo, para o usuario ver a
+   quantidade antes de realmente gerar"*. Esconder o botao e mais forte do
+   que avisar: enquanto nao houver numero na tela, nao ha o que clicar. */
+function desenharBotoes(){
+  const criar = el('btnCriar');
+  const previa = el('btnPrevia');
+  if (!criar || !previa) return;
+  const pode = !!(resumo && resumo.quantas > 0);
+  criar.style.display = pode ? '' : 'none';
+  criar.textContent = pode
+    ? t('rd.criar_com').replace('{{n}}', quantasPedidas().toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR'))
+    : t('rd.criar');
+  previa.textContent = resumo ? t('rd.conferir_de_novo') : t('rd.previa');
+}
+
 async function previa(){
-  const cri = criteriosDaTela();
-  if (!cri.cnaes.length && !cri.municipios.length && !cri.ufs.length) {
-    el('listaAviso').innerHTML = caixa('erro', t('rd.escolha_algo'));
+  if (!temLugar()) {
+    el('listaAviso').innerHTML = caixa('erro', t('rd.escolha_lugar'));
     return;
   }
+  const cri = criteriosDaTela();
   const botao = el('btnPrevia');
   botao.disabled = true;
   botao.textContent = t('rd.conferindo');
   el('listaAviso').innerHTML = '';
   try {
     const r = await chamar('/radar/previa', { method: 'POST', body: JSON.stringify({ criterios: cri }) });
-    el('listaAviso').innerHTML = caixa(
-      r.quantas ? 'neutro' : 'atencao',
-      r.passou_do_teto
-        ? t('rd.previa_muitas').replace('{{n}}', r.teto_contagem)
-        : (r.quantas
-            ? t('rd.previa_achou').replace('{{n}}', r.quantas)
-            : t('rd.previa_nenhuma')));
+    resumo = {
+      quantas: Number(r.quantas || 0),
+      passou_do_teto: !!r.passou_do_teto,
+      teto_contagem: Number(r.teto_contagem || 0),
+    };
   } catch (e) {
+    resumo = null;
     el('listaAviso').innerHTML = caixa('erro', e.message);
   }
   botao.disabled = false;
-  botao.textContent = t('rd.previa');
+  desenharResumo();
+  desenharBotoes();
+}
+
+/* ★★★★★ O RESUMO E UM BLOCO, E NAO UMA CAIXA DE AVISO. Ele responde duas
+   coisas de uma vez: quantas existem e quantas vao entrar na lista. A
+   segunda e uma pergunta, com campo, e por isso ela nao cabe numa frase de
+   aviso: ele pediu que o usuario escolha, nao que leia. */
+function desenharResumo(){
+  const onde = el('resumoBusca');
+  if (!onde) return;
+  if (!resumo) { onde.innerHTML = ''; return; }
+
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  if (!resumo.quantas) {
+    onde.innerHTML = '<div class="resumo-busca">' +
+      '<div class="dizer">' + esc(t('rd.previa_nenhuma')) + '</div></div>';
+    return;
+  }
+
+  const quantas = resumo.passou_do_teto
+    ? t('rd.mais_de').replace('{{n}}', resumo.teto_contagem.toLocaleString(lingua))
+    : resumo.quantas.toLocaleString(lingua);
+
+  onde.innerHTML = '<div class="resumo-busca">' +
+    '<div class="quantas">' + esc(quantas) + '</div>' +
+    '<div class="dizer">' + esc(resumo.passou_do_teto ? t('rd.resumo_muitas') : t('rd.resumo_achou')) + '</div>' +
+    '<div class="campo"><label for="campoTeto">' + t('rd.teto') + '</label>' +
+      '<input id="campoTeto" type="number" min="1" max="' + extras.teto_maximo + '" value="' +
+      Math.min(extras.teto_padrao, resumo.passou_do_teto ? extras.teto_maximo : resumo.quantas) + '">' +
+      '<div class="ajuda">' + t('rd.teto_dica') + '</div></div>' +
+    '</div>';
+
+  /* ★★★ mexer no numero so muda o rotulo do botao: ele nao invalida o
+     resumo, porque o total encontrado continua o mesmo. O que invalida e
+     mexer no FILTRO, e isso quem trata e o `limparResumo`. */
+  const campo = el('campoTeto');
+  if (campo) campo.addEventListener('input', desenharBotoes);
 }
 
 async function criar(){
+  /* ★★★ a trava de verdade e o botao nao existir sem resumo; esta aqui e a
+     rede de baixo, para o dia em que alguem chamar isto de outro lugar. */
+  if (!resumo || !resumo.quantas) { desenharBotoes(); return; }
   const cri = criteriosDaTela();
-  if (!cri.cnaes.length && !cri.municipios.length && !cri.ufs.length) {
-    el('listaAviso').innerHTML = caixa('erro', t('rd.escolha_algo'));
+  if (!temLugar()) {
+    el('listaAviso').innerHTML = caixa('erro', t('rd.escolha_lugar'));
     return;
   }
   const nome = String((el('campoNome') || {}).value || '').trim() ||
-    (escolha.ramos[0] ? escolha.ramos[0].nome : '') +
-    (escolha.cidades[0] ? ' · ' + escolha.cidades[0].nome : '');
+    [(escolha.ramos[0] ? escolha.ramos[0].nome : t('rd.todos_os_ramos')),
+     (escolha.lugares[0] ? escolha.lugares[0].nome : '')].filter(Boolean).join(' · ');
 
   const botao = el('btnCriar');
   botao.disabled = true;
@@ -1018,7 +1169,7 @@ async function criar(){
     el('listaAviso').innerHTML = caixa('erro', e.message);
   }
   botao.disabled = false;
-  botao.textContent = t('rd.criar');
+  desenharBotoes();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
