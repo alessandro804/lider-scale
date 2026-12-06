@@ -160,6 +160,11 @@
   .ferramentas{ display:grid; grid-template-columns:1fr 1fr; align-items:stretch; }
   .ferramentas .espaco{ display:none; }
   .ferramentas > .btn, .ferramentas > .saldo{ width:100%; justify-content:center; }
+  /* ★★★ Baixar ocupa a linha inteira: ele e a unica acao da barra, e meia
+     largura com o resto da linha vazia se le como layout inacabado. Os
+     outros dois sao estado (o que esta filtrado, quanto sobra de moeda) e
+     cabem lado a lado. */
+  .ferramentas > #btnBaixar{ grid-column:1 / -1; }
 }
 
 /* os campos da gaveta de filtros. O que esta fora do padrao se marca, para
