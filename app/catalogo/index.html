@@ -504,9 +504,25 @@ function abrir(id){
        de prateleira nao tem hora, nem piso, nem prompt: deixa-los a vista
        sempre encheria a gaveta de perguntas que nao sao daquele produto,
        que e o oposto do que ele pediu. */
+    /* ★★★★★ SECAO COM TITULO, E NAO UMA CAIXINHA PERDIDA NA GAVETA. Ele
+       procurou o campo da hora TRES VEZES e nao achou: ficava atras de uma
+       linha de texto no meio de uma gaveta longa, e so abria depois de um
+       clique que ninguem sabia que precisava dar. O dono do produto nao
+       encontrar o campo e defeito de desenho, nao distracao dele.
+
+       ★★★★ O MOLDE E O DE "ACOMPANHAMENTO OPCIONAL", que ele achou sozinho:
+       titulo em negrito, uma frase explicando, e uma linha dizendo o estado
+       de agora quando esta fechado. Secao que se enxerga fechada e secao que
+       se encontra. */
+    '<div class="cartao-titulo" style="margin:22px 0 4px">' + t('cat.sob_medida') + '</div>' +
+    '<div class="cartao-sub" style="margin-bottom:10px">' + t('cat.sob_medida_dica') + '</div>' +
     '<label class="marcar"><input type="checkbox" id="campoPersonalizavel"' +
       (p.personalizavel ? ' checked' : '') + '><span>' + t('cat.personalizavel') + '</span></label>' +
     '<div class="ajuda" style="margin:4px 0 0 27px">' + t('cat.personalizavel_dica') + '</div>' +
+    /* ★★★ fechado, a secao DIZ que esta fechada, em vez de nao mostrar nada:
+       espaco em branco nao conta a ninguem que ha campos ali dentro. */
+    '<div id="sobMedidaFechado" class="ajuda" style="margin-top:10px;display:' +
+      (p.personalizavel ? 'none' : '') + '">' + t('cat.sob_medida_fechado') + '</div>' +
     '<div id="blocoSobMedida" style="display:' + (p.personalizavel ? '' : 'none') + '">' +
       '<div class="par" style="margin-top:14px">' +
         '<div class="campo"><label for="campoValorHora">' + t('cat.valor_hora') + '</label>' +
@@ -630,7 +646,9 @@ function abrir(id){
     });
   }
   el('campoPersonalizavel').addEventListener('change', function () {
-    el('blocoSobMedida').style.display = el('campoPersonalizavel').checked ? '' : 'none';
+    const aberto = el('campoPersonalizavel').checked;
+    el('blocoSobMedida').style.display = aberto ? '' : 'none';
+    if (el('sobMedidaFechado')) el('sobMedidaFechado').style.display = aberto ? 'none' : '';
   });
 
   desenharVersoes();
