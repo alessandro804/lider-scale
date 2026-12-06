@@ -141,6 +141,33 @@
 }
 .ferramentas select{ width:auto; min-width:150px; padding:8px 11px; font-size:12.5px; }
 .ferramentas .espaco{ flex:1 1 auto; }
+
+/* o saldo na barra: informacao, nao botao, entao nao parece clicavel */
+.saldo{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:6px 11px; border-radius:999px; font-size:12.5px; font-weight:600;
+  color:var(--texto-2); border:1px solid var(--borda); background:var(--superficie-2);
+  white-space:nowrap;
+}
+.saldo svg{ opacity:.8 }
+/* ★★★ saldo zerado fica em AMBAR, nunca em vermelho: nao ha erro nenhum em
+   ter gastado o bonus do mes. Vermelho e so para erro, pela regra de tela. */
+.saldo.magro{ color:#FFDFA8; border-color:rgba(255,176,46,.3); background:var(--ambar-leve); }
+
+/* o orcamento do arquivo */
+.orc{ border:1px solid var(--borda); border-radius:var(--raio); overflow:hidden; margin:4px 0 14px }
+.orc-linha{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:11px 14px; font-size:13.5px; border-bottom:1px solid var(--borda);
+}
+.orc-linha:last-child{ border-bottom:0 }
+.orc-linha b{ font-variant-numeric:tabular-nums; white-space:nowrap }
+.orc-linha.fraca{ color:var(--texto-3); font-size:12.5px }
+.orc-linha.forte{ background:var(--superficie-2); font-weight:600 }
+.orc-linha.forte b{ color:var(--violeta-300) }
+
+.comprar{ border-top:1px solid var(--borda); padding-top:14px; margin-top:14px }
+.comprar .dizer{ margin-bottom:12px }
 .selecao{
   position:sticky; top:8px; z-index:5;
   background: var(--violeta-900); border:1px solid var(--violeta-400);
@@ -202,6 +229,20 @@
   </div>
 </div>
 
+<!-- o arquivo e as moedas -->
+<div class="gaveta" id="gavetaArquivo">
+  <div class="gaveta-folha">
+    <h2 id="arqTitulo"></h2>
+    <div class="sub" id="arqSub"></div>
+    <div id="arqAviso"></div>
+    <div id="arqCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFecharArq"></button>
+      <button class="btn btn-principal" id="btnConfirmarArq"></button>
+    </div>
+  </div>
+</div>
+
 <!-- o lead -->
 <div class="gaveta" id="gavetaLead">
   <div class="gaveta-folha">
@@ -230,6 +271,8 @@ const usuario = Sessao.usuario();
 Menu.montar('radar');
 
 const ICO = {
+  /* moeda: o saldo do Radar, na barra e na gaveta do arquivo */
+  moeda: '<circle cx="12" cy="12" r="9"></circle><path d="M14.5 9.5a2.5 2.5 0 00-2.5-1.5c-1.4 0-2.5.9-2.5 2s1.1 2 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2a2.5 2.5 0 01-2.5-1.5"></path><path d="M12 6.5v11"></path>',
   /* baixar: o botao que leva a lista para fora do sistema */
   baixar: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path>',
   alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
@@ -253,6 +296,15 @@ function caixa(tom, texto){
 }
 
 const mapaLang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+
+/* ★★★ A MOEDA E SEMPRE REAL, mesmo com a tela em ingles ou espanhol: quem
+   paga paga em real, e trocar o simbolo pela lingua escolhida faria a pessoa
+   ler "$0.94" numa cobranca de noventa e quatro centavos de real. O que a
+   lingua muda e o separador, nao a moeda. */
+function dinheiro(centavos){
+  return (Number(centavos || 0) / 100).toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { style: 'currency', currency: 'BRL' });
+}
 function emData(iso){
   if (!iso) return '';
   return new Date(iso).toLocaleDateString(mapaLang[Idioma.escolhido()] || 'pt-BR',
@@ -297,6 +349,14 @@ let ordem = 'fila';
 let disparo = '';
 let selecionados = new Set();
 
+/* ★★★★★ O SALDO E LIDO UMA VEZ E RELIDO DEPOIS DE CADA ARQUIVO, nunca a cada
+   desenho da lista: mostrar o saldo e informacao, e transformar isso numa
+   consulta por rolagem de pagina seria pagar banco para enfeitar tela.
+   Quem muda o saldo e baixar e comprar, e os dois releem. */
+let saldo = null;
+let orcamento = null;
+let compra = null;
+
 // a lista sendo montada na gaveta
 let escolha = { ramos: [], lugares: [] };
 /* o que a previa achou, e a razao de o botao de criar existir (leva 47) */
@@ -317,7 +377,14 @@ const RECORTES = ['fila', 'nunca', 'agendados', 'viraram', 'descartados'];
 // ═══════════════════════════════════════════════════════════════════════════
 async function carregar(){
   try {
-    const [b, l] = await Promise.all([chamar('/radar/base'), chamar('/radar/buscas')]);
+    /* ★★★ o saldo entra na mesma ida, e a falha dele nao pode derrubar a
+       tela: Radar sem saldo visivel ainda e Radar, e `null` faz a ficha
+       simplesmente nao aparecer. */
+    const [b, l, m] = await Promise.all([
+      chamar('/radar/base'), chamar('/radar/buscas'),
+      chamar('/radar/moedas').catch(function () { return null; }),
+    ]);
+    saldo = m && m.saldo ? m.saldo : null;
     base = b.base || { pronta: false, tem: {} };
     extras = Object.assign(extras, {
       faltam: b.faltam || [],
@@ -536,6 +603,7 @@ function ferramentas(){
       }).join('') +
     '</select>' +
     '<span class="espaco"></span>' +
+    fichaDoSaldo() +
     /* ★★★ o botao fica no canto direito, como ele pediu, e some quando nao ha
        nada para baixar: botao que baixa arquivo vazio e uma ida e volta
        para descobrir que nao havia nada. */
@@ -740,7 +808,7 @@ function ligar(){
   const proxima = el('btnProxima');
   if (proxima) proxima.addEventListener('click', function () { trocarLista({ pagina: pagina + 1 }); });
   const baixar = el('btnBaixar');
-  if (baixar) baixar.addEventListener('click', baixarALista);
+  if (baixar) baixar.addEventListener('click', abrirOArquivo);
 
   /* ★★★★ marcar NAO redesenha a lista: so a classe do cartao e a barra. */
   document.querySelectorAll('[data-marcar]').forEach(function (c) {
@@ -869,6 +937,186 @@ function ligarSelecao(){
    filtros, a busca e a ordem vao na URL. Baixar "a lista" e receber outra
    coisa seria a pior surpresa possivel num arquivo que vai ser usado fora do
    sistema, onde nao da para conferir contra nada. */
+/* ★★★★★ O SALDO FICA A VISTA, E NAO SO NA HORA DE PAGAR. Numero que
+   aparece pela primeira vez na tela de cobranca e surpresa: quem viu 894 a
+   manha inteira sabe que 900 contatos nao cabem, e afina o filtro antes de
+   pedir. Quem nao viu descobre depois de montar a lista.
+
+   ★★★★ E E UM NUMERO SO, somando os dois bolsos, porque "bonus" e "comprado"
+   e conversa nossa: para quem usa, o que importa e quantos contatos ele pode
+   levar hoje. A divisao aparece na gaveta, para quem quiser conferir. */
+function fichaDoSaldo(){
+  if (!saldo) return '';
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const magro = saldo.total <= 0;
+  return '<span class="saldo' + (magro ? ' magro' : '') + '" title="' +
+    esc(t('rd.saldo_dica')) + '">' +
+    icone(ICO.moeda, 13) + ' ' +
+    esc(t('rd.saldo_tem').replace('{{n}}', saldo.total.toLocaleString(lingua))) +
+    '</span>';
+}
+
+/* ★★★★★ ELE PEDIU O RESUMO ANTES DE GERAR, e aqui o botao de baixar NAO baixa:
+   ele pergunta o preco e mostra. Baixar direto e cobrar depois existia na
+   leva 48, quando nada custava; com moeda no caminho, um clique sem resumo
+   gastaria credito sem a pessoa ter visto quanto.
+
+   ★★★★ E O RESUMO FALA DOS TRES GRUPOS, porque "1.240 empresas" nao diz nada a
+   quem vai pagar: quantas custam, quantas ja foram pagas antes e quantas saem
+   de graca por nao ter telefone nem e-mail. */
+async function abrirOArquivo(){
+  const b = el('btnBaixar');
+  const antes = b.innerHTML;
+  b.disabled = true;
+  b.textContent = t('rd.calculando');
+  compra = null;
+  try {
+    const r = await chamar(enderecoDaLista('fila.orcamento'));
+    orcamento = r.orcamento || null;
+    saldo = orcamento && orcamento.saldo ? orcamento.saldo : saldo;
+    desenharOArquivo();
+    el('gavetaArquivo').classList.add('aberta');
+  } catch (e) {
+    erro = e.message;
+    desenhar();
+  }
+  b.disabled = false;
+  b.innerHTML = antes;
+}
+
+function desenharOArquivo(){
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const n = function (v) { return Number(v || 0).toLocaleString(lingua); };
+  const o = orcamento;
+  el('arqTitulo').textContent = t('rd.arq_titulo');
+  el('arqSub').textContent = t('rd.arq_sub');
+  el('arqAviso').innerHTML = '';
+
+  if (!o || !o.linhas) {
+    el('arqCorpo').innerHTML = '<div class="dizer">' + esc(t('rd.arq_vazio')) + '</div>';
+    el('btnConfirmarArq').style.display = 'none';
+    el('btnFecharArq').textContent = t('rd.fechar');
+    return;
+  }
+
+  /* ★★★ as linhas que saem de graca aparecem mesmo valendo zero: sem elas a
+     pessoa ve "1.240 empresas, 430 moedas" e acha que perdeu 810. */
+  let linhas = '<div class="orc">' +
+    '<div class="orc-linha"><span>' + esc(t('rd.arq_no_recorte')) + '</span>' +
+      '<b>' + esc(n(o.linhas)) + '</b></div>' +
+    /* ★★★★★ A LINHA DAS REPETIDAS SO APARECE QUANDO HA REPETIDAS, e ela existe
+       porque a tela mostra matriz e filial como empresas diferentes, com
+       CNPJ diferente, e a cobranca as trata como uma empresa so. Sem esta
+       linha, "312 no recorte" e "104 moedas" nao fecham e a pessoa fica
+       achando que foi cobrada por algo que nao entende. */
+    (o.repetidas
+      ? '<div class="orc-linha fraca"><span>' +
+        esc(t('rd.arq_filiais').replace('{{n}}', n(o.repetidas))) + '</span>' +
+        '<b>' + esc(t('rd.arq_empresas').replace('{{n}}', n(o.empresas))) + '</b></div>'
+      : '') +
+    (o.sem_contato
+      ? '<div class="orc-linha fraca"><span>' + esc(t('rd.arq_sem_contato')) + '</span>' +
+        '<b>' + esc(t('rd.arq_de_graca')) + '</b></div>'
+      : '') +
+    (o.ja_pagos
+      ? '<div class="orc-linha fraca"><span>' + esc(t('rd.arq_ja_pagos').replace('{{n}}', n(o.ja_pagos))) +
+        '</span><b>' + esc(t('rd.arq_de_graca')) + '</b></div>'
+      : '') +
+    '<div class="orc-linha forte"><span>' + esc(t('rd.arq_custo')) + '</span>' +
+      '<b>' + esc(t('rd.arq_moedas').replace('{{n}}', n(o.custo))) + '</b></div>' +
+    '<div class="orc-linha"><span>' + esc(t('rd.arq_saldo')) + '</span>' +
+      '<b>' + esc(n(o.saldo.total)) + '</b></div>' +
+    '</div>';
+
+  /* ★★★★ O CORTE DO TETO ENTRA NO RESUMO, senao ele volta pela porta de tras:
+     a leva 48 tirou o corte calado da tela e do arquivo, e prometer 7.000
+     para entregar 5.000 seria o mesmo defeito num lugar novo. */
+  if (o.cortado) {
+    linhas += caixa('atencao', t('rd.arq_cortado')
+      .replace('{{teto}}', n(o.teto_do_arquivo)).replace('{{n}}', n(o.linhas)));
+  }
+
+  if (o.cabe) {
+    el('arqCorpo').innerHTML = linhas;
+    el('btnConfirmarArq').style.display = '';
+    el('btnConfirmarArq').textContent = t('rd.arq_baixar');
+    el('btnFecharArq').textContent = t('rd.cancelar');
+    return;
+  }
+
+  /* ★★★★★ ABRE PELO GANHO, NUNCA PELO BLOQUEIO, que e a regra dele de 20/11
+     para tudo que depende de plano. "Saldo insuficiente" culpa quem quer
+     trabalhar; o que ele pediu foi oferecer a diferenca, e com o preco
+     escrito. */
+  const quantas = Math.max(o.falta, 1000);
+  linhas += '<div class="comprar">' +
+    '<div class="dizer">' + esc(t('rd.arq_falta')
+      .replace('{{n}}', n(o.falta))
+      .replace('{{valor}}', dinheiro(o.falta_centavos))) + '</div>' +
+    '<div class="campo"><label for="campoMoedas">' + t('rd.arq_quantas') + '</label>' +
+      '<input id="campoMoedas" type="number" min="1000" step="1000" max="100000" value="' +
+      quantas + '">' +
+      '<div class="ajuda" id="precoMoedas"></div></div>' +
+    '</div>';
+  if (compra) {
+    linhas += caixa('certo', t('rd.arq_pix_pronto')) +
+      '<div class="dizer"><a class="btn btn-principal" target="_blank" rel="noopener" href="' +
+      esc(compra.link_pagamento || '#') + '">' + esc(t('rd.arq_pagar')) + '</a></div>';
+  }
+  el('arqCorpo').innerHTML = linhas;
+  el('btnConfirmarArq').style.display = extras.pode_montar_lista ? '' : 'none';
+  el('btnConfirmarArq').textContent = t('rd.arq_comprar');
+  el('btnFecharArq').textContent = t('rd.fechar');
+
+  const campo = el('campoMoedas');
+  if (campo) {
+    const mostrar = function () {
+      const q = Math.max(0, Math.round(Number(campo.value) || 0));
+      el('precoMoedas').textContent = t('rd.arq_preco')
+        .replace('{{n}}', n(q))
+        .replace('{{valor}}', dinheiro(q * (o.saldo.centavos || 1)));
+    };
+    campo.addEventListener('input', mostrar);
+    mostrar();
+  }
+  if (!extras.pode_montar_lista) {
+    el('arqAviso').innerHTML = caixa('atencao', t('rd.arq_so_dono'));
+  }
+}
+
+/* ★★★★ UM BOTAO, DOIS TRABALHOS, E O ESTADO DECIDE QUAL: cabe no saldo, ele
+   baixa; nao cabe, ele compra. Dois botoes no mesmo canto, um deles sempre
+   desligado, e a tela pedindo para a pessoa descobrir qual serve. */
+async function confirmarOArquivo(){
+  if (orcamento && orcamento.cabe) return await baixarALista();
+  return await comprarMoedas();
+}
+
+async function comprarMoedas(){
+  const campo = el('campoMoedas');
+  const quantas = Math.max(0, Math.round(Number(campo ? campo.value : 0) || 0));
+  const b = el('btnConfirmarArq');
+  const antes = b.textContent;
+  b.disabled = true;
+  b.textContent = t('rd.arq_abrindo');
+  el('arqAviso').innerHTML = '';
+  try {
+    const r = await chamar('/radar/moedas/comprar', { moedas: quantas });
+    compra = r.compra || null;
+    desenharOArquivo();
+  } catch (e) {
+    /* ★★★★ O MOTIVO DO PROVEDOR APARECE TRADUZIDO, nunca trocado por um texto
+       nosso dizendo que nao sabemos explicar. Quem nao tem CPF ou CNPJ na
+       conta precisa saber que e isso, e nao "tente mais tarde". */
+    el('arqAviso').innerHTML = caixa('erro', e.message);
+    b.disabled = false;
+    b.textContent = antes;
+    return;
+  }
+  b.disabled = false;
+  b.textContent = antes;
+}
+
 async function baixarALista(){
   const b = el('btnBaixar');
   const antes = b.innerHTML;
@@ -878,7 +1126,19 @@ async function baixarALista(){
     const r = await fetch(API + enderecoDaLista('fila.csv'), {
       headers: { Authorization: 'Bearer ' + Sessao.token() },
     });
-    if (!r.ok) throw new Error(t('rd.baixar_falhou'));
+    /* ★★★★★ O MOTIVO QUE O SERVIDOR DEVOLVEU APARECE, nunca trocado por um
+       texto nosso dizendo que nao deu. A gaveta ja mostrou o preco e o
+       saldo: se o arquivo for recusado agora, foi porque OUTRA PESSOA da
+       conta gastou no intervalo, e a pessoa precisa ler isso para entender
+       por que o numero que ela acabou de aprovar nao vale mais. */
+    if (!r.ok) {
+      let dito = '';
+      try { const j = await r.json(); dito = (j && j.erro) || ''; } catch (e2) {}
+      el('arqAviso').innerHTML = caixa('erro', dito || t('rd.baixar_falhou'));
+      b.disabled = false;
+      b.innerHTML = antes;
+      return;
+    }
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -888,6 +1148,17 @@ async function baixarALista(){
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+
+    /* ★★★★ O SALDO E RELIDO DEPOIS DE CADA ARQUIVO, e a gaveta fecha. Deixar
+       a ficha com o numero de antes faria a pessoa baixar de novo achando
+       que nada foi cobrado, que e a surpresa que esta leva existe para
+       acabar. */
+    el('gavetaArquivo').classList.remove('aberta');
+    try {
+      const m = await chamar('/radar/moedas');
+      saldo = m.saldo || saldo;
+      desenhar();
+    } catch (e2) { /* saldo velho na tela nao justifica derrubar o download */ }
   } catch (e) {
     erro = e.message;
     desenhar();
@@ -1494,6 +1765,14 @@ el('btnFecharLead').addEventListener('click', fechar);
 el('btnConfirmar').addEventListener('click', confirmar);
 
 /* ★★★ Clique no fundo fecha, como nas outras telas. */
+el('btnFecharArq').addEventListener('click', function () {
+  el('gavetaArquivo').classList.remove('aberta');
+});
+el('btnConfirmarArq').addEventListener('click', confirmarOArquivo);
+el('gavetaArquivo').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaArquivo')) el('gavetaArquivo').classList.remove('aberta');
+});
+
 el('gavetaLista').addEventListener('click', function (ev) {
   if (ev.target === el('gavetaLista')) el('gavetaLista').classList.remove('aberta');
 });
@@ -1503,6 +1782,7 @@ el('gavetaLead').addEventListener('click', function (ev) {
 document.addEventListener('keydown', function (ev) {
   if (ev.key !== 'Escape') return;
   el('gavetaLista').classList.remove('aberta');
+  el('gavetaArquivo').classList.remove('aberta');
   fechar();
 });
 
