@@ -1271,8 +1271,15 @@ function desenharOArquivo(){
       ? '<div class="orc-linha fraca"><span>' + esc(t('rd.arq_ja_pagos').replace('{{n}}', n(o.ja_pagos))) +
         '</span><b>' + esc(t('rd.arq_de_graca')) + '</b></div>'
       : '') +
+    /* ★★★★★ O ARQUIVO NAO CUSTA NADA DESDE A LEVA 57, e a linha diz POR QUE.
+       Ele escolheu cobrar por empresa que entra na lista, entao estas
+       empresas ja foram pagas quando entraram. Um "0 moedas" sozinho faria a
+       pessoa achar que o sistema errou a conta, ou pior, que e de graca e
+       um dia vai parar de ser. */
     '<div class="orc-linha forte"><span>' + esc(t('rd.arq_custo')) + '</span>' +
-      '<b>' + esc(t('rd.arq_moedas').replace('{{n}}', n(o.custo))) + '</b></div>' +
+      '<b>' + esc(t('rd.arq_pago_na_entrada')) + '</b></div>' +
+    '<div class="orc-linha fraca"><span>' + esc(t('rd.arq_pago_na_entrada_sub')) + '</span>' +
+      '<b></b></div>' +
     '<div class="orc-linha"><span>' + esc(t('rd.arq_saldo')) + '</span>' +
       '<b>' + esc(n(o.saldo.total)) + '</b></div>' +
     '</div>';
@@ -1974,13 +1981,63 @@ function desenharResumo(){
       '<input id="campoTeto" type="number" min="1" max="' + extras.teto_maximo + '" value="' +
       Math.min(extras.teto_padrao, resumo.passou_do_teto ? extras.teto_maximo : resumo.quantas) + '">' +
       '<div class="ajuda">' + t('rd.teto_dica') + '</div></div>' +
+    '<div id="precoDaLista"></div>' +
     '</div>';
 
   /* ★★★ mexer no numero so muda o rotulo do botao: ele nao invalida o
      resumo, porque o total encontrado continua o mesmo. O que invalida e
      mexer no FILTRO, e isso quem trata e o `limparResumo`. */
   const campo = el('campoTeto');
-  if (campo) campo.addEventListener('input', desenharBotoes);
+  if (campo) campo.addEventListener('input', function () {
+    desenharBotoes();
+    desenharOPreco();
+  });
+  desenharOPreco();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   O PRECO APARECE ANTES DE CRIAR A LISTA (leva 57)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE ESCOLHEU EM 06/12 COBRAR POR EMPRESA QUE ENTRA NA LISTA, e isso
+   move o preco de lugar: ate a 56 ele aparecia na gaveta de baixar, que e
+   depois. Com a cobranca na entrada, saber o custo depois seria descobrir a
+   conta com ela ja paga.
+
+   ★★★★★ "NO MAXIMO", e nao um numero exato, porque aqui nao se sabe QUAIS
+   empresas virao, so quantas. Empresa sem telefone e sem e-mail nao custa, e
+   empresa que esta conta ja pagou um dia tambem nao. Um numero exato seria
+   inventar precisao, e este projeto ja pagou essa licao com o "mais de
+   20.000" que ele reclamou na mesma conversa.
+
+   ★★★★ SALDO CURTO NAO E ERRO AQUI, e por isso NAO e vermelho: o servidor
+   corta a lista no que o saldo paga em vez de recusar a rodada inteira, e a
+   pessoa precisa saber quantas vao entrar, nao levar um bloqueio. */
+function desenharOPreco(){
+  const onde = el('precoDaLista');
+  if (!onde || !resumo) return;
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const campo = el('campoTeto');
+  const pedido = Math.max(1, Number(campo && campo.value) || extras.teto_padrao);
+  const novas = (resumo.novas == null) ? resumo.quantas : resumo.novas;
+  const vaiTrazer = Math.min(pedido, Number(novas || 0));
+  const temSaldo = resumo.saldo == null ? null : Number(resumo.saldo);
+
+  let html = '<div class="orc" style="margin-top:14px">' +
+    '<div class="orc-linha forte"><span>' + esc(t('rd.preco_no_maximo')) + '</span>' +
+      '<b>' + esc(t('rd.arq_moedas').replace('{{n}}', vaiTrazer.toLocaleString(lingua))) + '</b></div>' +
+    '<div class="orc-linha fraca"><span>' + esc(t('rd.preco_porque')) + '</span><b></b></div>';
+  if (temSaldo != null) {
+    html += '<div class="orc-linha"><span>' + esc(t('rd.arq_saldo')) + '</span>' +
+      '<b>' + esc(temSaldo.toLocaleString(lingua)) + '</b></div>';
+  }
+  html += '</div>';
+
+  if (temSaldo != null && vaiTrazer > temSaldo) {
+    html += caixa('atencao', t('rd.preco_corta')
+      .replace('{{cabem}}', temSaldo.toLocaleString(lingua))
+      .replace('{{n}}', vaiTrazer.toLocaleString(lingua)));
+  }
+  onde.innerHTML = html;
 }
 
 async function criar(){
