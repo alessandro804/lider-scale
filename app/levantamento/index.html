@@ -228,9 +228,33 @@ const BLOCOS = [
   ]},
   { id:'negocio', campos:[
     ['prazo_desejado','texto'], ['orcamento_previsto','dinheiro'],
-    ['suporte','simnao'], ['suporte_obs','area'], ['observacoes','area'],
+    ['suporte','simnao'], ['suporte_obs','area'],
+  ]},
+  /* ★★★★★ A REVENDA E UM BLOCO PROPRIO, E E O ULTIMO (leva 65). Ele pediu
+     para pontuar que o cliente pode revender o sistema para outras empresas
+     com o mesmo problema, e deu a conta: 199 por mes com 100 clientes paga o
+     projeto em poucos meses.
+
+     ★★★★ OS DOIS NUMEROS SAO DO CLIENTE, perguntados na reuniao, e nao um
+     palpite nosso. A apresentacao mostra a conta que ELE fez: numero de
+     venda inventado por nos, num papel que vira contrato duas telas depois,
+     e promessa de receita.
+
+     ★★★ E a resposta decide tambem a faixa de infraestrutura que o papel
+     mostra: sistema que vai ao mercado custa mais do que sistema interno. */
+  { id:'revenda', campos:[
+    ['revenda','simnao'], ['revenda_mensalidade','dinheiro'], ['revenda_clientes','numero'],
+    ['observacoes','area'],
   ]},
 ];
+
+/* ★★★ o nome do campo na tela e o nome da coluna no servidor divergem nos
+   dois campos de dinheiro: a tela manda o que a pessoa digitou e o servidor
+   guarda centavos. Um mapa so, porque duas listas divergem. */
+const CHAVE_NO_SERVIDOR = {
+  orcamento_previsto: 'orcamento_previsto_centavos',
+  revenda_mensalidade: 'revenda_mensalidade_centavos',
+};
 
 const ICO = {
   /* certo: o selo de que o que foi digitado chegou ao servidor */
@@ -283,6 +307,10 @@ async function carregar(){
 function valorDe(campo){
   if (campo === 'orcamento_previsto') {
     const c = lev && lev.orcamento_previsto_centavos;
+    return c == null ? '' : emReais(c);
+  }
+  if (campo === 'revenda_mensalidade') {
+    const c = lev && lev.revenda_mensalidade_centavos;
     return c == null ? '' : emReais(c);
   }
   if (!lev) {
@@ -345,7 +373,7 @@ function pergunta(campo, tipo){
   /* ★★★ o ponto ambar sai do que o SERVIDOR disse que falta, e nao de olhar
      o campo aqui: duas contas do mesmo fato divergem, e a do servidor e a
      que o PDF e a IA tambem vao usar. */
-  const aberta = falta.indexOf(campo === 'orcamento_previsto' ? 'orcamento_previsto_centavos' : campo) >= 0;
+  const aberta = falta.indexOf(CHAVE_NO_SERVIDOR[campo] || campo) >= 0;
   let dentro = '';
   if (tipo === 'area') {
     dentro = '<textarea id="c_' + campo + '" rows="2" data-campo="' + campo + '" ' +
@@ -572,7 +600,7 @@ function pintarAndamento(){
       const entrada = el('c_' + campo);
       const dono = entrada ? entrada.closest('.campo') : null;
       if (!dono) continue;
-      const chave = campo === 'orcamento_previsto' ? 'orcamento_previsto_centavos' : campo;
+      const chave = CHAVE_NO_SERVIDOR[campo] || campo;
       dono.classList.toggle('aberta', falta.indexOf(chave) >= 0);
     }
   }
@@ -632,8 +660,9 @@ function ligar(){
 
 function montar(campo, valor){
   const m = {};
-  if (campo === 'usuarios_qtd') m[campo] = valor === '' ? null : valor;
-  else m[campo] = valor;
+  if (campo === 'usuarios_qtd' || campo === 'revenda_clientes') {
+    m[campo] = valor === '' ? null : valor;
+  } else m[campo] = valor;
   return m;
 }
 
