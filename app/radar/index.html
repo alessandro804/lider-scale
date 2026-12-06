@@ -139,8 +139,33 @@
   display:flex; gap:9px; flex-wrap:wrap; align-items:center;
   margin:0 0 12px;
 }
-.ferramentas select{ width:auto; min-width:150px; padding:8px 11px; font-size:12.5px; }
 .ferramentas .espaco{ flex:1 1 auto; }
+/* ★★★★★ A BARRA SO TEM QUATRO PECAS, e isso e regra, nao acaso. Da leva 48 a
+   52 ela foi de quatro para NOVE: cinco controles entraram um por leva, cada
+   um defensavel sozinho, e ninguem olhou o conjunto. Num celular de 390px o
+   resultado media 295px de altura, com cada select numa linha propria e a
+   primeira empresa a 840px do topo, abaixo da dobra. Controle novo da lista
+   entra na gaveta de filtros, nunca aqui. A suite cobra as quatro. */
+.ferramentas .conta{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:18px; height:18px; padding:0 5px; border-radius:99px;
+  background: var(--violeta); color:#fff; font-size:11px; font-weight:700;
+  font-variant-numeric: tabular-nums;
+}
+/* ★★★ Duas colunas iguais no celular, e nao uma fila que quebra sozinha: a
+   quebra do flex deixava as bordas direitas desalinhadas, cada controle com
+   uma largura diferente, o que se le como desarrumado antes de se ler como
+   estreito. */
+@media (max-width: 620px){
+  .ferramentas{ display:grid; grid-template-columns:1fr 1fr; align-items:stretch; }
+  .ferramentas .espaco{ display:none; }
+  .ferramentas > .btn, .ferramentas > .saldo{ width:100%; justify-content:center; }
+}
+
+/* os campos da gaveta de filtros. O que esta fora do padrao se marca, para
+   a contagem do botao ter onde ser conferida. */
+.filtro-campo.mudado label{ color: var(--violeta-200); }
+.filtro-campo.mudado select{ border-color: var(--violeta-400); }
 
 /* o saldo na barra: informacao, nao botao, entao nao parece clicavel */
 .saldo{
@@ -244,6 +269,19 @@
   </div>
 </div>
 
+<!-- os filtros da lista (leva 53) -->
+<div class="gaveta" id="gavetaFiltros">
+  <div class="gaveta-folha">
+    <h2 id="filtrosTitulo"></h2>
+    <div class="sub" id="filtrosSub"></div>
+    <div id="filtrosCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-fantasma" id="btnLimparFiltros"></button>
+      <button class="btn btn-principal" id="btnFecharFiltros"></button>
+    </div>
+  </div>
+</div>
+
 <!-- o arquivo e as moedas -->
 <div class="gaveta" id="gavetaArquivo">
   <div class="gaveta-folha">
@@ -293,6 +331,8 @@ const ICO = {
   alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
   certo: '<path d="M20 6L9 17l-5-5"></path>',
   x: '<path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>',
+  /* filtro: o funil da barra, que guarda os seis controles da lista */
+  filtro: '<path d="M3 4h18l-7 8.5V20l-4-2v-5.5z"></path>',
 };
 function icone(c, tam){
   return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
@@ -532,6 +572,17 @@ function desenhar(){
   html += paginacao();
 
   el('area').innerHTML = html;
+  /* ★★★★ A GAVETA E REDESENHADA JUNTO, e de proposito ANTES do `ligar()`: os
+     seis selects moram nela, e e o `ligar()` que os escuta. Redesenhar
+     depois deixaria a gaveta com campos mudos ate o proximo desenho. A
+     gaveta em si e estatica no HTML, entao trocar o corpo nao fecha o que
+     estava aberto: mudar um filtro com ela aberta a mantem aberta. */
+  el('filtrosTitulo').textContent = t('rd.filtros');
+  el('filtrosSub').textContent = t('rd.filtros_sub');
+  el('filtrosCorpo').innerHTML = camposDeFiltro();
+  el('btnLimparFiltros').textContent = t('rd.filtros_limpar');
+  el('btnLimparFiltros').style.display = quantosForaDoPadrao() ? '' : 'none';
+  el('btnFecharFiltros').textContent = t('rd.fechar');
   ligar();
   /* ★★ Mostrados uma vez: avisos que ficam na tela depois de resolvidos
      ensinam a pessoa a nao ler aviso. */
@@ -608,47 +659,13 @@ function abas(){
    respondem outras perguntas, e trocar o padrao faria o SDR recomecar do A
    toda manha e ligar de novo para quem atendeu ontem. */
 function ferramentas(){
-  const op = function (valor, atual, rotulo) {
-    return '<option value="' + esc(valor) + '"' + (valor === atual ? ' selected' : '') + '>' +
-      esc(rotulo) + '</option>';
-  };
+  const n = quantosForaDoPadrao();
   return '<div class="ferramentas">' +
-    '<select id="campoOrdem" aria-label="' + esc(t('rd.ordem')) + '">' +
-      ['fila', 'alfabetica', 'porte', 'novos', 'antigas', 'novas'].map(function (x) {
-        return op(x, ordem, t('rd.ordem_' + x));
-      }).join('') +
-    '</select>' +
-    '<select id="campoDisparo" aria-label="' + esc(t('rd.disparo')) + '">' +
-      [['', 'rd.disparo_todos'], ['whatsapp_nao', 'rd.disparo_zap_nao'],
-       ['whatsapp_sim', 'rd.disparo_zap_sim'], ['email_nao', 'rd.disparo_email_nao'],
-       ['email_sim', 'rd.disparo_email_sim']].map(function (par) {
-        return op(par[0], disparo, t(par[1]));
-      }).join('') +
-    '</select>' +
-    '<select id="campoTelefone" aria-label="' + esc(t('rd.telefone_filtro')) + '">' +
-      [['', 'rd.tel_todos'], ['celular', 'rd.tel_celular'], ['fixo', 'rd.tel_fixo'],
-       ['tem', 'rd.tel_tem'], ['sem', 'rd.tel_sem'],
-       ['indefinido', 'rd.tel_indefinido']].map(function (par) {
-        return op(par[0], telefone, t(par[1]));
-      }).join('') +
-    '</select>' +
-    '<select id="campoEstabelecimento" aria-label="' + esc(t('rd.estab_filtro')) + '">' +
-      [['', 'rd.estab_todos'], ['matriz', 'rd.estab_matriz'],
-       ['filial', 'rd.estab_filial']].map(function (par) {
-        return op(par[0], estabelecimento, t(par[1]));
-      }).join('') +
-    '</select>' +
-    '<select id="campoContador" aria-label="' + esc(t('rd.contador_filtro')) + '">' +
-      [['', 'rd.contador_todos'], ['nao', 'rd.contador_nao'],
-       ['sim', 'rd.contador_sim']].map(function (par) {
-        return op(par[0], emailContador, t(par[1]));
-      }).join('') +
-    '</select>' +
-    '<select id="campoPorPagina" aria-label="' + esc(t('rd.por_pagina')) + '">' +
-      [20, 50, 100, 300].map(function (n) {
-        return op(String(n), String(porPagina), t('rd.por_pagina_n').replace('{{n}}', n));
-      }).join('') +
-    '</select>' +
+    '<button class="btn btn-secundario" id="btnFiltros" aria-label="' +
+      esc(n ? t('rd.filtros_n').replace('{{n}}', n) : t('rd.filtros')) + '">' +
+      icone(ICO.filtro, 14) + ' ' + esc(t('rd.filtros')) +
+      (n ? ' <span class="conta">' + n + '</span>' : '') +
+    '</button>' +
     '<span class="espaco"></span>' +
     fichaDoSaldo() +
     /* ★★★ o botao fica no canto direito, como ele pediu, e some quando nao ha
@@ -659,6 +676,88 @@ function ferramentas(){
         esc(t('rd.baixar')) + '</button>'
       : '') +
     '</div>';
+}
+
+/* ★★★★ O PADRAO DE CADA CAMPO MORA AQUI, numa lista so, porque a contagem do
+   botao e a limpeza dos filtros TEM de concordar: duas listas separadas
+   divergem no dia em que um campo novo entra numa e nao na outra, e o botao
+   passa a dizer um numero que a gaveta nao explica.
+
+   ★★★ `porPagina` NAO ENTRA NA CONTA. Ele mora na gaveta por ser controle da
+   lista, mas nao filtra nada: contar ele faria o botao acusar "1 filtro" para
+   quem so quis ver 100 por vez, e a pessoa iria procurar na gaveta um filtro
+   que nao existe. */
+const CAMPOS_DA_LISTA = [
+  { id:'campoOrdem',           rotulo:'rd.ordem',           padrao:'fila', conta:true  },
+  { id:'campoDisparo',         rotulo:'rd.disparo',         padrao:'',     conta:true  },
+  { id:'campoTelefone',        rotulo:'rd.telefone_filtro', padrao:'',     conta:true  },
+  { id:'campoEstabelecimento', rotulo:'rd.estab_filtro',    padrao:'',     conta:true  },
+  { id:'campoContador',        rotulo:'rd.contador_filtro', padrao:'',     conta:true  },
+  { id:'campoPorPagina',       rotulo:'rd.por_pagina',      padrao:'50',   conta:false },
+];
+
+function valorDoCampo(id){
+  if (id === 'campoOrdem') return ordem;
+  if (id === 'campoDisparo') return disparo;
+  if (id === 'campoTelefone') return telefone;
+  if (id === 'campoEstabelecimento') return estabelecimento;
+  if (id === 'campoContador') return emailContador;
+  if (id === 'campoPorPagina') return String(porPagina);
+  return '';
+}
+
+function quantosForaDoPadrao(){
+  return CAMPOS_DA_LISTA.filter(function (c) {
+    return c.conta && String(valorDoCampo(c.id)) !== c.padrao;
+  }).length;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   OS CAMPOS DA LISTA, DENTRO DA GAVETA (leva 53)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★ A ORDEM PADRAO CONTINUA SENDO A DA FILA, e ela esta primeiro no
+   seletor: ela e a unica que responde "de onde eu continuo". As outras tres
+   respondem outras perguntas, e trocar o padrao faria o SDR recomecar do A
+   toda manha e ligar de novo para quem atendeu ontem.
+
+   ★★★★★ AQUI CADA CAMPO GANHOU ROTULO VISIVEL, e isso nao e enfeite da
+   mudanca: na barra o unico indicio do que um select fazia era o texto da
+   opcao escolhida. "Todas as empresas" nao diz que aquilo filtra disparo, e
+   quem nunca mexeu nao tinha como saber que existia o filtro. As chaves de
+   rotulo ja existiam nos tres idiomas desde a leva 48, servindo so de
+   aria-label: ninguem as lia. */
+function camposDeFiltro(){
+  const op = function (valor, atual, rotulo) {
+    return '<option value="' + esc(valor) + '"' + (valor === atual ? ' selected' : '') + '>' +
+      esc(rotulo) + '</option>';
+  };
+  const opcoes = {
+    campoOrdem: ['fila', 'alfabetica', 'porte', 'novos', 'antigas', 'novas'].map(function (x) {
+      return [x, 'rd.ordem_' + x];
+    }),
+    campoDisparo: [['', 'rd.disparo_todos'], ['whatsapp_nao', 'rd.disparo_zap_nao'],
+      ['whatsapp_sim', 'rd.disparo_zap_sim'], ['email_nao', 'rd.disparo_email_nao'],
+      ['email_sim', 'rd.disparo_email_sim']],
+    campoTelefone: [['', 'rd.tel_todos'], ['celular', 'rd.tel_celular'], ['fixo', 'rd.tel_fixo'],
+      ['tem', 'rd.tel_tem'], ['sem', 'rd.tel_sem'], ['indefinido', 'rd.tel_indefinido']],
+    campoEstabelecimento: [['', 'rd.estab_todos'], ['matriz', 'rd.estab_matriz'],
+      ['filial', 'rd.estab_filial']],
+    campoContador: [['', 'rd.contador_todos'], ['nao', 'rd.contador_nao'],
+      ['sim', 'rd.contador_sim']],
+    campoPorPagina: [20, 50, 100, 300].map(function (x) { return [String(x), null, x]; }),
+  };
+  return CAMPOS_DA_LISTA.map(function (c) {
+    const atual = String(valorDoCampo(c.id));
+    const mudado = atual !== c.padrao;
+    return '<div class="campo filtro-campo' + (mudado ? ' mudado' : '') + '">' +
+      '<label for="' + c.id + '">' + esc(t(c.rotulo)) + '</label>' +
+      '<select id="' + c.id + '">' +
+        opcoes[c.id].map(function (par) {
+          const rotulo = par[1] ? t(par[1]) : t('rd.por_pagina_n').replace('{{n}}', par[2]);
+          return op(par[0], atual, rotulo);
+        }).join('') +
+      '</select></div>';
+  }).join('');
 }
 
 /* ★★★★★ A BARRA SO EXISTE COM ALGO SELECIONADO, e ela diz o numero antes dos
@@ -881,6 +980,10 @@ function ligar(){
   if (proxima) proxima.addEventListener('click', function () { trocarLista({ pagina: pagina + 1 }); });
   const baixar = el('btnBaixar');
   if (baixar) baixar.addEventListener('click', abrirOArquivo);
+  const filtros = el('btnFiltros');
+  if (filtros) filtros.addEventListener('click', function () {
+    el('gavetaFiltros').classList.add('aberta');
+  });
 
   /* ★★★★ marcar NAO redesenha a lista: so a classe do cartao e a barra. */
   document.querySelectorAll('[data-marcar]').forEach(function (c) {
@@ -1860,6 +1963,21 @@ el('btnFecharLead').addEventListener('click', fechar);
 el('btnConfirmar').addEventListener('click', confirmar);
 
 /* ★★★ Clique no fundo fecha, como nas outras telas. */
+/* ★★★ Limpar devolve TODOS os campos ao padrao de uma vez, inclusive os que
+   nao entram na contagem: quem aperta "limpar" quer a lista como ela nasce,
+   e deixar `porPagina` de fora faria a lista voltar quase ao padrao, que e
+   o pior dos dois mundos. Uma ida ao servidor so, e nao seis. */
+el('btnLimparFiltros').addEventListener('click', function () {
+  trocarLista({ ordem:'fila', disparo:'', telefone:'', estabelecimento:'',
+                emailContador:'', porPagina:50, pagina:1 });
+});
+el('btnFecharFiltros').addEventListener('click', function () {
+  el('gavetaFiltros').classList.remove('aberta');
+});
+el('gavetaFiltros').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaFiltros')) el('gavetaFiltros').classList.remove('aberta');
+});
+
 el('btnFecharArq').addEventListener('click', function () {
   el('gavetaArquivo').classList.remove('aberta');
 });
