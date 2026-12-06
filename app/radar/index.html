@@ -584,10 +584,7 @@ function desenhar(){
      estava aberto: mudar um filtro com ela aberta a mantem aberta. */
   el('filtrosTitulo').textContent = t('rd.filtros');
   el('filtrosSub').textContent = t('rd.filtros_sub');
-  el('filtrosCorpo').innerHTML = camposDeFiltro();
-  el('btnLimparFiltros').textContent = t('rd.filtros_limpar');
-  el('btnLimparFiltros').style.display = quantosForaDoPadrao() ? '' : 'none';
-  el('btnFecharFiltros').textContent = t('rd.fechar');
+  desenharOsFiltros();
   ligar();
   /* ★★ Mostrados uma vez: avisos que ficam na tela depois de resolvidos
      ensinam a pessoa a nao ler aviso. */
@@ -701,6 +698,33 @@ const CAMPOS_DA_LISTA = [
   { id:'campoPorPagina',       rotulo:'rd.por_pagina',      padrao:'50',   conta:false },
 ];
 
+/* ═══════════════════════════════════════════════════════════════════════
+   O QUE ESTA ESCOLHIDO MAS AINDA NAO VALE (leva 54)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE PEDIU O BOTAO DE CONFIRMAR, e a razao e maior do que o botao: na
+   leva 53 cada troca de select refazia a lista na hora. Escolher tres
+   filtros eram TRES idas ao servidor e tres redesenhos da tela por baixo da
+   gaveta aberta, com a lista mudando entre uma escolha e outra. No celular
+   isso e a tela inteira piscando enquanto a pessoa ainda esta decidindo.
+
+   ★★★★ Enquanto a gaveta esta aberta, as escolhas moram AQUI e nao no estado
+   da lista. A contagem do botao na barra continua lendo o estado da lista,
+   nao este: o numero na barra e o que esta valendo agora, e nao o que
+   alguem esta pensando em fazer. */
+let pendente = null;
+
+function escolhaDe(id){
+  if (pendente && Object.prototype.hasOwnProperty.call(pendente, id)) return pendente[id];
+  return String(valorDoCampo(id));
+}
+
+function haPendencia(){
+  if (!pendente) return false;
+  return CAMPOS_DA_LISTA.some(function (c) {
+    return String(pendente[c.id] != null ? pendente[c.id] : valorDoCampo(c.id)) !== String(valorDoCampo(c.id));
+  });
+}
+
 function valorDoCampo(id){
   if (id === 'campoOrdem') return ordem;
   if (id === 'campoDisparo') return disparo;
@@ -752,7 +776,7 @@ function camposDeFiltro(){
     campoPorPagina: [20, 50, 100, 300].map(function (x) { return [String(x), null, x]; }),
   };
   return CAMPOS_DA_LISTA.map(function (c) {
-    const atual = String(valorDoCampo(c.id));
+    const atual = escolhaDe(c.id);
     const mudado = atual !== c.padrao;
     return '<div class="campo filtro-campo' + (mudado ? ' mudado' : '') + '">' +
       '<label for="' + c.id + '">' + esc(t(c.rotulo)) + '</label>' +
@@ -763,6 +787,61 @@ function camposDeFiltro(){
         }).join('') +
       '</select></div>';
   }).join('');
+}
+
+/* ★★★★ A GAVETA SE REDESENHA SEM TOCAR NA LISTA, e e isso que o botao de
+   confirmar compra: trocar um select agora mexe so nestes campos, e a
+   tela por baixo fica parada ate a pessoa aplicar. */
+function desenharOsFiltros(){
+  el('filtrosCorpo').innerHTML = camposDeFiltro();
+  const limpar = el('btnLimparFiltros');
+  limpar.textContent = t('rd.filtros_limpar');
+  /* ★★★ "Voltar ao padrao" so aparece quando ha o que voltar, e olha a
+     ESCOLHA e nao o que esta valendo: quem acabou de marcar tres filtros na
+     gaveta precisa poder desmarcar os tres antes de aplicar. */
+  const foraDoPadrao = CAMPOS_DA_LISTA.some(function (c) { return escolhaDe(c.id) !== c.padrao; });
+  limpar.style.display = foraDoPadrao ? '' : 'none';
+  /* ★★★★★ O BOTAO DIZ O QUE VAI ACONTECER: "Aplicar" quando ha escolha
+     esperando, "Fechar" quando nao ha. Assim nunca existe o caso de a pessoa
+     ler "Fechar", apertar, e descobrir depois que jogou fora o que escolheu:
+     se diz Fechar, e porque nao ha nada para jogar fora. */
+  el('btnFecharFiltros').textContent = haPendencia() ? t('rd.filtros_aplicar') : t('rd.fechar');
+  ligarOsFiltros();
+}
+
+function ligarOsFiltros(){
+  CAMPOS_DA_LISTA.forEach(function (c) {
+    const campo = el(c.id);
+    if (!campo) return;
+    campo.addEventListener('change', function () {
+      pendente = pendente || {};
+      pendente[c.id] = campo.value;
+      desenharOsFiltros();
+    });
+  });
+}
+
+/* ★★★ fechar e desistir sao a mesma coisa, entao ha um lugar so que faz as
+   duas: a escolha guardada morre junto com a gaveta, para a proxima abertura
+   nao comecar com o que alguem pensou e nao quis. */
+function fecharOsFiltros(){
+  pendente = null;
+  el('gavetaFiltros').classList.remove('aberta');
+  desenharOsFiltros();
+}
+
+function aplicarOsFiltros(){
+  if (!haPendencia()) return fecharOsFiltros();
+  /* ★★★★ UMA IDA SO AO SERVIDOR, com tudo o que mudou junto. Era esse o
+     preco que a leva 53 pagava: tres filtros eram tres buscas. */
+  const m = {};
+  const chave = { campoOrdem:'ordem', campoDisparo:'disparo', campoTelefone:'telefone',
+                  campoEstabelecimento:'estabelecimento', campoContador:'emailContador',
+                  campoPorPagina:'porPagina' };
+  CAMPOS_DA_LISTA.forEach(function (c) { m[chave[c.id]] = escolhaDe(c.id); });
+  pendente = null;
+  el('gavetaFiltros').classList.remove('aberta');
+  trocarLista(m);
 }
 
 /* ★★★★★ A BARRA SO EXISTE COM ALGO SELECIONADO, e ela diz o numero antes dos
@@ -965,19 +1044,9 @@ function ligar(){
       carregarFila();
     });
   });
-  /* ── a lista: ordem, filtro, tamanho da pagina e o arquivo (leva 48) ── */
-  const aoTrocar = function (id, chave) {
-    const c = el(id);
-    if (c) c.addEventListener('change', function () {
-      const m = {}; m[chave] = c.value; trocarLista(m);
-    });
-  };
-  aoTrocar('campoOrdem', 'ordem');
-  aoTrocar('campoDisparo', 'disparo');
-  aoTrocar('campoTelefone', 'telefone');
-  aoTrocar('campoEstabelecimento', 'estabelecimento');
-  aoTrocar('campoContador', 'emailContador');
-  aoTrocar('campoPorPagina', 'porPagina');
+  /* ★★★ os seis campos da lista NAO entram aqui desde a leva 54: eles moram
+     na gaveta e so valem depois de aplicados, entao quem os escuta e o
+     `ligarOsFiltros`, que roda a cada redesenho da propria gaveta. */
 
   const anterior = el('btnAnterior');
   if (anterior) anterior.addEventListener('click', function () { trocarLista({ pagina: pagina - 1 }); });
@@ -1972,15 +2041,18 @@ el('btnConfirmar').addEventListener('click', confirmar);
    nao entram na contagem: quem aperta "limpar" quer a lista como ela nasce,
    e deixar `porPagina` de fora faria a lista voltar quase ao padrao, que e
    o pior dos dois mundos. Uma ida ao servidor so, e nao seis. */
+/* ★★★ Voltar ao padrao ESCOLHE o padrao, nao aplica: a gaveta e um
+   formulario, e um botao dela que agisse sozinho faria dois comportamentos
+   diferentes no mesmo rodape. Quem quer a lista limpa aperta este e depois
+   Aplicar, e ve o que vai acontecer antes de acontecer. */
 el('btnLimparFiltros').addEventListener('click', function () {
-  trocarLista({ ordem:'fila', disparo:'', telefone:'', estabelecimento:'',
-                emailContador:'', porPagina:50, pagina:1 });
+  pendente = {};
+  CAMPOS_DA_LISTA.forEach(function (c) { pendente[c.id] = c.padrao; });
+  desenharOsFiltros();
 });
-el('btnFecharFiltros').addEventListener('click', function () {
-  el('gavetaFiltros').classList.remove('aberta');
-});
+el('btnFecharFiltros').addEventListener('click', aplicarOsFiltros);
 el('gavetaFiltros').addEventListener('click', function (ev) {
-  if (ev.target === el('gavetaFiltros')) el('gavetaFiltros').classList.remove('aberta');
+  if (ev.target === el('gavetaFiltros')) fecharOsFiltros();
 });
 
 el('btnFecharArq').addEventListener('click', function () {
