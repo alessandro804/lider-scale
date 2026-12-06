@@ -203,13 +203,12 @@ let versoes = [];
 /* ★★★ O plano fica fora do DOM porque o bloco dele some e volta conforme a
    acao de pos-venda, e valor que mora so no campo morre junto com o campo. */
 let planoAtual = '';
-/* ★★★ `tabela` e `abrindoTabela` moram aqui porque o painel da precificacao e
-   da TELA, e nao de um produto: ele vale para a conta inteira. */
-let tabela = null;
+/* ★★★★★ O PAINEL DA PRECIFICACAO SAIU DESTA TELA NA LEVA 69, e com ele as
+   variaveis que o sustentavam. O que sobrou aqui e `padraoDoFator`, que a
+   gaveta do produto usa como PLACEHOLDER dos pesos: o campo vazio mostra em
+   cinza o numero que sera herdado, para quem nao preencher saber o que vai
+   valer em vez de ficar imaginando. */
 let padraoDoFator = {};
-let tetoBriefing = 6000;
-let podePrecificar = false;
-let abrindoTabela = false;
 
 async function carregar(){
   try {
@@ -224,128 +223,21 @@ async function carregar(){
     el('area').innerHTML = caixa('erro', e.message);
     return;
   }
-  /* ★★★★ A TABELA NAO TRANCA A TELA. Se a rota da precificacao falhar, o
-     catalogo continua servindo para o que ele sempre serviu: o painel some e o
-     resto fica. Tela que morre inteira por causa de um painel novo e tela que
-     ficou pior com a leva. */
+  /* ★★★★ A CHAMADA NAO TRANCA A TELA. So o que ela traz hoje e o padrao dos
+     pesos, usado como placeholder na gaveta do produto: falhando, os campos
+     ficam sem o numero em cinza e o catalogo continua inteiro. Tela que
+     morre por causa de uma ajuda visual e tela que ficou pior com a leva. */
   try {
     const p = await chamar('/precificacao');
-    tabela = p.tabela || null;
     padraoDoFator = p.padrao || {};
-    tetoBriefing = Number(p.teto_briefing) || 6000;
-    podePrecificar = !!p.pode_mexer;
   } catch (e) {
-    tabela = null;
+    padraoDoFator = {};
   }
 
   desenhar();
 }
 
-/* ★★★★★ O PAINEL DA PRECIFICACAO MORA NO CATALOGO, e nao numa tela nova: esta
-   e a tela de preco da conta, e a regra que precifica o que NAO tem preco de
-   prateleira pertence ao mesmo lugar. Tela propria cresceria o menu para uma
-   coisa que se mexe duas vezes por ano.
 
-   ★★★★ ELE NASCE FECHADO, mostrando so a linha do resumo. Aberto por padrao,
-   quem entra no catalogo para mexer num produto leria primeiro um formulario
-   que nao tem a ver com o que veio fazer. */
-function painelDaTabela(){
-  if (!tabela) return '';
-  const pronta = tabela.pronta === true;
-  const resumo = pronta
-    ? t('pre.resumo', { hora: emReais(tabela.valor_hora_centavos),
-                        piso: emReais(tabela.piso_centavos),
-                        horas: (Number(tabela.horas_por_semana) || 0).toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR') })
-    : t('pre.vazia');
-
-  let html = '<div class="cartao" style="margin-bottom:18px">' +
-    '<div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap">' +
-      '<div><div class="cartao-titulo">' + t('pre.titulo') + '</div>' +
-      '<div class="cartao-sub">' + esc(resumo) + '</div></div>' +
-      (podePrecificar
-        ? '<button class="btn btn-secundario" id="btnTabela" style="padding:7px 12px;font-size:13px">' +
-            t(abrindoTabela ? 'pre.fechar' : (pronta ? 'pre.mexer' : 'pre.cadastrar')) + '</button>'
-        : '') +
-    '</div>';
-
-  if (!pronta) {
-    html += '<div style="margin-top:12px">' + caixa('atencao', t('pre.sem_hora')) + '</div>';
-  }
-
-  if (abrindoTabela && podePrecificar) {
-    const fator = tabela.multiplicadores || {};
-    html += '<div style="margin-top:16px;border-top:1px solid var(--borda);padding-top:16px">' +
-      '<div class="campo"><label for="preHora">' + t('pre.hora') + '</label>' +
-        '<input type="text" id="preHora" value="' + esc(paraCampo(tabela.valor_hora_centavos)) + '" placeholder="180,00">' +
-        '<div class="ajuda">' + t('pre.hora_dica') + '</div></div>' +
-      '<div class="campo"><label for="prePiso">' + t('pre.piso') + '</label>' +
-        '<input type="text" id="prePiso" value="' + esc(paraCampo(tabela.piso_centavos)) + '" placeholder="50.000,00">' +
-        '<div class="ajuda">' + t('pre.piso_dica') + '</div></div>' +
-      '<div class="campo"><label for="preCap">' + t('pre.capacidade') + '</label>' +
-        '<input type="text" id="preCap" value="' + esc(String(Number(tabela.horas_por_semana) || 0).replace('.', ',')) + '" placeholder="40">' +
-        '<div class="ajuda">' + t('pre.capacidade_dica') + '</div></div>' +
-      '<div class="rotulinho" style="margin-top:6px">' + t('pre.fatores') + '</div>' +
-      '<div class="ajuda" style="margin-bottom:8px">' + t('pre.fatores_dica') + '</div>' +
-      '<div class="tres">' +
-        ['baixa', 'media', 'alta'].map(function (c) {
-          const v = fator[c] !== undefined ? fator[c] : padraoDoFator[c];
-          return '<div class="campo"><label for="preF' + c + '">' + t('pre.f_' + c) + '</label>' +
-            '<input type="text" id="preF' + c + '" value="' + esc(String(v == null ? '' : v).replace('.', ',')) + '" placeholder="1,00"></div>';
-        }).join('') +
-      '</div>' +
-      '<div class="campo"><label for="preBriefing">' + t('pre.briefing') + '</label>' +
-        '<textarea id="preBriefing" rows="6" maxlength="' + tetoBriefing + '">' + esc(tabela.briefing || '') + '</textarea>' +
-        '<div class="ajuda">' + t('pre.briefing_dica') + '</div></div>' +
-      '<div style="display:flex;gap:10px;justify-content:flex-end">' +
-        '<button class="btn btn-principal" id="btnSalvarTabela">' + t('pre.salvar') + '</button>' +
-      '</div>' +
-    '</div>';
-  }
-
-  return html + '</div>';
-}
-
-async function salvarTabela(){
-  const num = function (id) {
-    const v = String((el(id) && el(id).value) || '').trim();
-    return v === '' ? null : v;
-  };
-  try {
-    const corpo = {
-      valor_hora: num('preHora'),
-      piso: num('prePiso'),
-      horas_por_semana: num('preCap'),
-      multiplicadores: {},
-      briefing: String((el('preBriefing') && el('preBriefing').value) || ''),
-    };
-    ['baixa', 'media', 'alta'].forEach(function (c) {
-      const v = num('preF' + c);
-      if (v !== null) corpo.multiplicadores[c] = v;
-    });
-    /* ★★★ Campo em branco nao e zero: vira ausente, e a rota mantem o que
-       estava. Mandando zero, apagar o campo por acidente zeraria o valor da
-       hora da conta e todo projeto passaria a custar o piso. */
-    Object.keys(corpo).forEach(function (k) { if (corpo[k] === null) delete corpo[k]; });
-
-    /* ★★★★★ DOIS ARGUMENTOS, E O SEGUNDO E OBJETO. Ate 04/12 esta linha
-       chamava com TRES (`chamar('/precificacao', 'PUT', corpo)`), e o efeito
-       era o pior possivel: o `'PUT'` caia no lugar das opcoes, por ser texto
-       nao virava nada que o navegador entendesse, o corpo era descartado, e o
-       pedido saia como GET. O servidor devolvia a tabela como ela estava, a
-       tela escrevia "Tabela salva." e o painel continuava pedindo o cadastro,
-       na mesma tela. Ele viu os dois ao mesmo tempo e achou que era a tela
-       que nao atualizava. */
-    const r = await chamar('/precificacao', {
-      method: 'PUT', body: JSON.stringify(corpo),
-    });
-    tabela = r.tabela || tabela;
-    abrindoTabela = false;
-    aviso = t('pre.salva');
-  } catch (e) {
-    erro = e.message;
-  }
-  desenhar();
-}
 
 function desenhar(){
   let html = '<div class="faixa-painel"><h2>' + t('cat.titulo') + '</h2><p>' + t('cat.sub') + '</p></div>';
@@ -353,7 +245,14 @@ function desenhar(){
   if (aviso) html += caixa('certo', aviso);
   if (!podeMexer) html += caixa('neutro', t('cat.so_dono'));
 
-  html += painelDaTabela();
+  /* ★★★★★ O PAINEL DA PRECIFICACAO SAIU DAQUI NA LEVA 69. Ele disse tres
+     vezes que isso e do servico, e na terceira com todas as letras: *"isso
+     aqui precisa ser dentro do servico selecionado, nao aqui escancarado na
+     pagina, ja te disse"*. Quem abre o Catalogo vem mexer num produto, e
+     batia de cara num formulario de precificacao da conta inteira, com um
+     aviso em ambar dizendo para cadastrar o valor da hora mesmo quando o
+     produto ja tinha a dele. Os cinco campos moram agora na gaveta do
+     produto, em "Projeto sob medida". */
 
   const emVenda = produtos.filter(function (p) { return p.ativo; });
   const fora = produtos.filter(function (p) { return !p.ativo; });
@@ -437,12 +336,6 @@ function ligar(){
   document.querySelectorAll('[data-produto]').forEach(function (b) {
     b.addEventListener('click', function () { abrir(Number(b.getAttribute('data-produto'))); });
   });
-  if (el('btnTabela')) {
-    el('btnTabela').addEventListener('click', function () { abrindoTabela = !abrindoTabela; desenhar(); });
-  }
-  if (el('btnSalvarTabela')) {
-    el('btnSalvarTabela').addEventListener('click', salvarTabela);
-  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -465,6 +358,14 @@ function abrir(id){
   el('produtoSub').textContent = aberto ? (aberto.slug + '  ·  ' + t('cat.sub_editar')) : t('cat.sub_novo');
 
   const p = aberto || {};
+  /* ★★★ o valor e o placeholder de cada peso; o id vai por extenso la
+     embaixo, pelo motivo escrito junto dele. */
+  function fator(c){
+    const m = p.multiplicadores || {};
+    const v = m[c] !== undefined && m[c] !== null ? String(m[c]).replace('.', ',') : '';
+    const pad = padraoDoFator[c] == null ? '1,00' : String(padraoDoFator[c]).replace('.', ',');
+    return ' type="text" inputmode="decimal" value="' + esc(v) + '" placeholder="' + esc(pad) + '">';
+  }
   el('produtoCorpo').innerHTML =
     /* ★★★★ O AVISO DE QUE EDITAR NAO MEXE NO PASSADO VEM ANTES DOS CAMPOS,
        porque e a duvida que faz alguem nao mexer no preco com medo. */
@@ -591,6 +492,39 @@ function abrir(id){
             esc(p.piso_faixa_centavos == null ? '' : paraCampo(p.piso_faixa_centavos)) +
             '" placeholder="20.000,00">' +
           '<div class="ajuda">' + t('cat.piso_faixa_dica') + '</div></div>' +
+      '</div>' +
+      /* ★★★★★ A CAPACIDADE E OS PESOS VIERAM DO PAINEL DA PAGINA (leva 69),
+         e e por eles existirem aqui que o painel pode sumir. Mudam de
+         servico para servico tanto quanto a hora: quem faz site nao tem a
+         mesma capacidade de quem faz sistema. */
+      '<div class="par">' +
+        '<div class="campo"><label for="campoCapacidade">' + t('cat.capacidade') + '</label>' +
+          '<input id="campoCapacidade" type="text" inputmode="decimal" value="' +
+            esc(p.horas_por_semana == null ? '' : String(p.horas_por_semana).replace('.', ',')) +
+            '" placeholder="40">' +
+          '<div class="ajuda">' + t('cat.capacidade_dica') + '</div></div>' +
+        '<div class="campo"></div>' +
+      '</div>' +
+      '<div class="rotulinho" style="margin-top:6px">' + t('cat.fatores') + '</div>' +
+      '<div class="ajuda" style="margin-bottom:8px">' + t('cat.fatores_dica') + '</div>' +
+      /* ★★★★ OS TRES IDS SAO ESCRITOS POR EXTENSO, e nao montados num laco.
+         A suite `qa_a_tela_acha_o_que_procura` confere que todo `el('x')` do
+         codigo tem um `id="x"` no HTML, e id montado por concatenacao escapa
+         dessa conferencia: o dia em que alguem renomear um deles, a tela
+         para de ler o campo em silencio. */
+      /* ★★★★ OS TRES IDS VAO POR EXTENSO, e nao montados por concatenacao. A
+         suite `qa_a_tela_acha_o_que_procura` confere que todo `el('x')` do
+         codigo tem um `id="x"` escrito no arquivo, e id concatenado escapa
+         dessa conferencia: no dia em que alguem renomear um deles, a tela
+         para de ler o campo em silencio e o peso volta ao padrao sem que
+         ninguem perceba. */
+      '<div class="tres">' +
+        '<div class="campo"><label for="campoFbaixa">' + t('cat.f_baixa') + '</label>' +
+          '<input id="campoFbaixa"' + fator('baixa') + '</div>' +
+        '<div class="campo"><label for="campoFmedia">' + t('cat.f_media') + '</label>' +
+          '<input id="campoFmedia"' + fator('media') + '</div>' +
+        '<div class="campo"><label for="campoFalta">' + t('cat.f_alta') + '</label>' +
+          '<input id="campoFalta"' + fator('alta') + '</div>' +
       '</div>' +
       '<div class="campo"><label for="campoBriefingIa">' + t('cat.briefing_ia') + '</label>' +
         '<textarea id="campoBriefingIa" rows="5" placeholder="' + esc(t('cat.briefing_ia_exemplo')) + '">' +
@@ -936,6 +870,18 @@ function oQueFoiEditado(){
     faixa: el('campoFaixa') ? el('campoFaixa').value : undefined,
     servico: el('campoServico') ? el('campoServico').value : undefined,
     piso_faixa: el('campoPisoFaixa') ? el('campoPisoFaixa').value : undefined,
+    horas_por_semana: el('campoCapacidade') ? el('campoCapacidade').value : undefined,
+    /* ★★★ campo vazio nao entra no objeto: vazio quer dizer "usa o padrao da
+       conta", e mandar string vazia faria o servidor gravar zero, que e
+       outra coisa. */
+    multiplicadores: el('campoFbaixa') ? (function () {
+      const m = {};
+      for (const c of ['baixa', 'media', 'alta']) {
+        const v = (el('campoF' + c) && el('campoF' + c).value || '').trim();
+        if (v) m[c] = v;
+      }
+      return Object.keys(m).length ? m : null;
+    })() : undefined,
     piso: el('campoPiso') ? el('campoPiso').value : undefined,
     briefing_ia: el('campoBriefingIa') ? el('campoBriefingIa').value : undefined,
     recorrente: recorrente,
