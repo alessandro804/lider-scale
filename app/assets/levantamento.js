@@ -145,6 +145,12 @@ const CSS = `
   font-size:13px; padding:7px 0; border-top:1px solid var(--borda);
 }
 .pordentro .linha b{ font-variant-numeric: tabular-nums; }
+/* ★★★ o estouro de faixa mora DENTRO da conta por dentro, que nasce fechada:
+   o cliente nao precisa ver que a nossa tabela cobraria mais do que estamos
+   cobrando dele. Ambar e nao vermelho: nada deu errado. */
+.pordentro .estourou{ margin-top:10px; padding:11px 13px; border-radius: var(--raio-p);
+  background: var(--ambar-leve); border:1px solid rgba(255,176,46,.3); }
+.pordentro .estourou .d{ font-size:12.5px; color:#FFDFA8; margin-bottom:9px; line-height:1.5; }
 `;
 
 /* ★★★ o estilo entra uma vez so, na primeira montagem: a tela hospedeira nao
@@ -216,6 +222,10 @@ let estimando = false;
 let perguntasQueFaltam = null;
 let erroDaEstimativa = '';
 let porDentroAberto = false;
+/* ★★★ os dois numeros do estouro de faixa, guardados fora da estimativa
+   porque sao da ULTIMA resposta do servidor e nao do que esta gravado. */
+let acimaDaFaixa = false;
+let precoPorHora = 0;
 
 /* ★★★ os blocos sao a ORDEM DA CONVERSA, e nao a ordem das colunas no banco:
    quem e o cliente, o que doi, o que o sistema precisa ter, e so no fim
@@ -235,9 +245,29 @@ const BLOCOS = [
     ['precisa_ia','simnao'], ['ia_para_que','area'], ['relatorios','area'],
   ]},
   { id:'negocio', campos:[
-    ['prazo_desejado','texto'], ['orcamento_previsto','dinheiro'],
+    /* ★★★★★ `prazo_desejado` SAIU DAQUI NA LEVA 70. Ele disse em 06/12: *"o
+       prazo nem deveria ter isso nas perguntas do formulario, ja que eu
+       preciso que voce mesmo estime o prazo com base em desenvolvimento
+       normal de uma equipe com 2 colaboradores em tempo integral"*.
+
+       Perguntar ao cliente quando ele quer e convidar uma resposta que vira
+       promessa: ele diz "mes que vem", o numero entra no papel, e o prazo
+       deixa de ser o que o trabalho leva. O prazo agora sai das horas
+       divididas pela capacidade da equipe, e o que o cliente precisa para
+       uma data continua cabendo em Outras observacoes. */
+    ['orcamento_previsto','dinheiro'],
     ['suporte','simnao'], ['suporte_obs','area'],
   ]},
+  /* ★★★★★ AS OBSERVACOES SAIRAM DE DENTRO DO BLOCO DA REVENDA (leva 70), e
+     esse foi um erro caro: na leva 65 eu as deixei embaixo de "E se voce
+     revender", e quem preenche para no titulo, porque o bloco anuncia outro
+     assunto. Foi assim que "rede de 28 lojas, 28 CNPJs" nunca chegou a IA
+     num orcamento de verdade, e ela encheu a lacuna com a premissa de um
+     CNPJ so.
+
+     ★★★★ BLOCO PROPRIO E ANTES DA REVENDA, porque e o campo que mais ajuda a
+     IA: e nele que cabe tudo o que as quinze perguntas fixas nao previram. */
+  { id:'observacoes', campos:[ ['observacoes','area'] ]},
   /* ★★★★★ A REVENDA E UM BLOCO PROPRIO, E E O ULTIMO (leva 65). Ele pediu
      para pontuar que o cliente pode revender o sistema para outras empresas
      com o mesmo problema, e deu a conta: 199 por mes com 100 clientes paga o
@@ -252,7 +282,6 @@ const BLOCOS = [
      mostra: sistema que vai ao mercado custa mais do que sistema interno. */
   { id:'revenda', campos:[
     ['revenda','simnao'], ['revenda_mensalidade','dinheiro'], ['revenda_clientes','numero'],
-    ['observacoes','area'],
   ]},
 ];
 
@@ -521,6 +550,28 @@ function oOrcamento(){
       (e.piso_aplicado
         ? '<div class="linha"><span>' + esc(t('lv.piso_aplicado')) + '</span><b></b></div>' : '') +
     '</div></div>';
+
+  /* ★★★★★ ESCOPO QUE PASSOU DO TETO DA FAIXA (leva 70). Ele avisou em 06/12
+     que projeto muito grande nao cabe: *"uma rede loja de 500 lojas nunca
+     deve ser apenas 100 mil o valor de sistema"*.
+
+     ★★★★★ O AVISO FICA DENTRO DA CONTA POR DENTRO, que nasce FECHADA, pelo
+     mesmo motivo das horas: o cliente nao precisa ver que a nossa tabela
+     cobraria mais do que estamos cobrando dele. Fora dela, o closer viraria
+     a tela e entregaria o argumento de graca.
+
+     ★★★★ E A TROCA E UM CLIQUE DELE, com os dois numeros a vista. Preco que
+     sobe sozinho no meio de uma reuniao e a pior coisa que esta tela pode
+     fazer. */
+  if (acimaDaFaixa && precoPorHora > Number(e.preco_centavos || 0)) {
+    html += '<div class="estourou">' +
+      '<div class="d">' + esc(t('lv.acima_da_faixa')
+        .replace('{{faixa}}', emReais(e.preco_centavos))
+        .replace('{{hora}}', emReais(precoPorHora))) + '</div>' +
+      '<button type="button" class="btn btn-secundario" id="btnUsarHora">' +
+        esc(t('lv.usar_preco_hora').replace('{{v}}', emReais(precoPorHora))) + '</button>' +
+    '</div>';
+  }
   return html;
 }
 
@@ -577,6 +628,8 @@ async function estimar(){
       estimativa = null;
     } else {
       estimativa = r.estimativa || null;
+      acimaDaFaixa = !!r.acima_da_faixa;
+      precoPorHora = Number(r.preco_por_hora_centavos) || 0;
     }
   } catch (e) {
     /* ★★★★ O QUE O SERVIDOR DISSE, e nao um texto nosso dizendo que nao deu:
@@ -669,6 +722,32 @@ function ligar(){
       });
     });
   });
+  /* ★★★★ ADOTAR O PRECO POR HORA e um ajuste da estimativa, e por isso passa
+     pela MESMA rota que o closer usa para mexer nos modulos: o preco
+     continua sendo do servidor, que e a regra desde a leva 35. */
+  if (el('btnUsarHora')) {
+    el('btnUsarHora').addEventListener('click', async function () {
+      const b = el('btnUsarHora');
+      b.disabled = true;
+      try {
+        const r = await chamar('/estimativas/' + estimativa.id + '/modulos', {
+          method: 'PUT',
+          body: JSON.stringify({
+            modulos: (estimativa.modulos || []).map(function (m) {
+              return { nome: m.nome, horas: m.horas, complexidade: m.complexidade };
+            }),
+            usar_preco_por_hora: true,
+          }),
+        });
+        estimativa = r.estimativa || estimativa;
+        acimaDaFaixa = false;
+      } catch (e) {
+        erroDaEstimativa = e.message;
+      }
+      desenhar();
+    });
+  }
+
   const estimarBtn = el('btnEstimar');
   if (estimarBtn) estimarBtn.addEventListener('click', estimar);
   const pdfBtn = el('btnOrcamentoPdf');
