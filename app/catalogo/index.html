@@ -489,6 +489,45 @@ function abrir(id){
     '</div>' +
     '<label class="marcar"><input type="checkbox" id="campoPrecoEditavel"' +
       (p.preco_editavel ? ' checked' : '') + '><span>' + t('cat.preco_editavel_dica') + '</span></label>' +
+
+    /* ═══════════════════════════════════════════════════════════════════
+       O PROJETO SOB MEDIDA, DENTRO DO PRODUTO (leva 59)
+       ═══════════════════════════════════════════════════════════════════
+       ★★★★★ ELE PEDIU EM 06/12 que o valor da hora fosse cadastrado no
+       proprio produto, com um campo dizendo se ali se personaliza o
+       projeto, e o prompt junto: *"simplificar o negocio e deixar simples e
+       a ideia"*. Ate aqui isso morava numa tabela de precificacao da conta
+       inteira, e hora de mentoria nao vale o mesmo que hora de
+       desenvolvimento.
+
+       ★★★★ OS TRES CAMPOS SO APARECEM COM A CAIXA MARCADA. Produto de preco
+       de prateleira nao tem hora, nem piso, nem prompt: deixa-los a vista
+       sempre encheria a gaveta de perguntas que nao sao daquele produto,
+       que e o oposto do que ele pediu. */
+    '<label class="marcar"><input type="checkbox" id="campoPersonalizavel"' +
+      (p.personalizavel ? ' checked' : '') + '><span>' + t('cat.personalizavel') + '</span></label>' +
+    '<div class="ajuda" style="margin:4px 0 0 27px">' + t('cat.personalizavel_dica') + '</div>' +
+    '<div id="blocoSobMedida" style="display:' + (p.personalizavel ? '' : 'none') + '">' +
+      '<div class="par" style="margin-top:14px">' +
+        '<div class="campo"><label for="campoValorHora">' + t('cat.valor_hora') + '</label>' +
+          '<input id="campoValorHora" type="text" inputmode="decimal" value="' +
+            esc(p.valor_hora_centavos == null ? '' : paraCampo(p.valor_hora_centavos)) +
+            '" placeholder="180,00">' +
+          /* ★★★ a dica diz o que o VAZIO faz, e nao so o que o campo e:
+             vazio e a escolha mais comum, e quem nao souber que ela herda o
+             padrao da conta vai digitar o mesmo numero em todo produto. */
+          '<div class="ajuda">' + t('cat.valor_hora_dica') + '</div></div>' +
+        '<div class="campo"><label for="campoPiso">' + t('cat.piso') + '</label>' +
+          '<input id="campoPiso" type="text" inputmode="decimal" value="' +
+            esc(p.piso_centavos == null ? '' : paraCampo(p.piso_centavos)) +
+            '" placeholder="5.000,00">' +
+          '<div class="ajuda">' + t('cat.piso_dica') + '</div></div>' +
+      '</div>' +
+      '<div class="campo"><label for="campoBriefingIa">' + t('cat.briefing_ia') + '</label>' +
+        '<textarea id="campoBriefingIa" rows="5" placeholder="' + esc(t('cat.briefing_ia_exemplo')) + '">' +
+          esc(p.briefing_ia || '') + '</textarea>' +
+        '<div class="ajuda">' + t('cat.briefing_ia_dica') + '</div></div>' +
+    '</div>' +
     '<div class="par">' +
       '<div class="campo"><label class="marcar" style="margin:0 0 8px">' +
         '<input type="checkbox" id="campoRecorrente"' + (p.recorrente ? ' checked' : '') + '>' +
@@ -546,6 +585,12 @@ function abrir(id){
 
   desenharPlano();
   el('campoAcao').addEventListener('change', desenharPlano);
+  /* ★★★ mostrar e esconder, e nao redesenhar a gaveta: redesenhar perderia o
+     que ja esta digitado nos outros campos, e quem marca esta caixa costuma
+     marcar depois de ja ter escrito o nome e a descricao. */
+  el('campoPersonalizavel').addEventListener('change', function () {
+    el('blocoSobMedida').style.display = el('campoPersonalizavel').checked ? '' : 'none';
+  });
 
   desenharVersoes();
   el('btnMaisVersao').addEventListener('click', function () {
@@ -799,6 +844,14 @@ function oQueFoiEditado(){
        campo travado ganhar do calculo, que e o avesso do que a tela diz. */
     preco: versoes.length ? undefined : el('campoPreco').value,
     preco_editavel: el('campoPrecoEditavel').checked,
+    personalizavel: el('campoPersonalizavel').checked,
+    /* ★★★ campo em branco viaja como string vazia, e o servidor a transforma
+       em `null`, que quer dizer "usa o padrao da conta". Mandar `undefined`
+       faria o servidor nao mexer na coluna, e apagar um valor da hora seria
+       impossivel pela tela. */
+    valor_hora: el('campoValorHora') ? el('campoValorHora').value : undefined,
+    piso: el('campoPiso') ? el('campoPiso').value : undefined,
+    briefing_ia: el('campoBriefingIa') ? el('campoBriefingIa').value : undefined,
     recorrente: recorrente,
     ciclo: el('campoCiclo').value,
     exige_sinal: el('campoExigeSinal').checked,
