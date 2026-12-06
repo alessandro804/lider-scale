@@ -134,6 +134,32 @@
   font-size:12.5px; color: var(--texto-3); display:flex; align-items:center;
   gap:8px; justify-content:center; padding:18px 0;
 }
+/* ── a barra de trabalho da lista (leva 48) ────────────────────────────── */
+.ferramentas{
+  display:flex; gap:9px; flex-wrap:wrap; align-items:center;
+  margin:0 0 12px;
+}
+.ferramentas select{ width:auto; min-width:150px; padding:8px 11px; font-size:12.5px; }
+.ferramentas .espaco{ flex:1 1 auto; }
+.selecao{
+  position:sticky; top:8px; z-index:5;
+  background: var(--violeta-900); border:1px solid var(--violeta-400);
+  border-radius: var(--raio-p); padding:11px 14px; margin-bottom:12px;
+  display:flex; gap:9px; flex-wrap:wrap; align-items:center;
+  box-shadow: var(--sombra);
+}
+.selecao .quantas{ font-size:13.5px; font-weight:700; color:#fff; margin-right:4px; }
+.selecao select{ width:auto; min-width:150px; padding:7px 10px; font-size:12.5px; }
+.lead .marca{
+  flex:0 0 auto; display:flex; align-items:flex-start; padding-top:2px; margin-right:11px;
+}
+.lead .marca input{ width:17px; height:17px; accent-color: var(--violeta); cursor:pointer; }
+.lead.escolhida{ border-color: var(--violeta-400); }
+.paginacao{
+  display:flex; gap:9px; align-items:center; justify-content:center;
+  margin:16px 0 4px; font-size:12.5px; color: var(--texto-2);
+}
+.paginacao .btn{ padding:7px 13px; font-size:12.5px; }
 .comandos{
   background: var(--superficie-2); border:1px solid var(--borda); border-radius: var(--raio-p);
   padding:12px 14px; margin:10px 0 0; font-size:12px; line-height:1.9;
@@ -204,6 +230,8 @@ const usuario = Sessao.usuario();
 Menu.montar('radar');
 
 const ICO = {
+  /* baixar: o botao que leva a lista para fora do sistema */
+  baixar: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path>',
   alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
   certo: '<path d="M20 6L9 17l-5-5"></path>',
   x: '<path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>',
@@ -250,12 +278,24 @@ function telefoneNaTela(v){
 let base = { pronta: false, tem: {} };
 let extras = { faltam: [], do_dono_do_sistema: false, pode_montar_lista: false, portes: {},
                teto_padrao: 500, teto_maximo: 2000, teto_contagem: 20000, teto_dia_whatsapp: 40 };
+/* a equipe so serve para distribuir a lista, e so quem distribui a carrega */
+let equipe = [];
 let buscas = [];
 let fila = { leads: [], resumo: {}, canais: [], resultados: [] };
 let recorte = 'fila';
 let buscaAtiva = null;
 let termo = '';
 let erro = '';
+/* ── a lista: pagina, ordem, filtro e selecao (leva 48) ─────────────────
+   ★★★★★ A SELECAO E DA PAGINA, E QUALQUER MUDANCA A LIMPA. Selecionar 40 na
+   pagina 1, virar para a pagina 2 e apertar "tirar da lista" agiria sobre
+   linhas que nao estao na tela, e a pessoa so descobriria depois. Agir sobre
+   o que nao se ve e a versao em lote de cortar em silencio. */
+let pagina = 1;
+let porPagina = 50;
+let ordem = 'fila';
+let disparo = '';
+let selecionados = new Set();
 
 // a lista sendo montada na gaveta
 let escolha = { ramos: [], lugares: [] };
@@ -290,6 +330,16 @@ async function carregar(){
       teto_dia_whatsapp: b.teto_dia_whatsapp || 40,
     });
     buscas = l.buscas || [];
+    /* ★★★★ A EQUIPE SO E PEDIDA POR QUEM PODE DISTRIBUIR, e numa chamada
+       propria: `/equipe` e do dono e do gestor, e um closer pedindo levaria
+       403 em toda abertura do Radar, com erro vermelho e nada quebrado de
+       verdade. Quem nao distribui nao precisa da lista. */
+    if (extras.pode_montar_lista) {
+      try {
+        const eq = await chamar('/equipe');
+        equipe = (eq.equipe || eq.usuarios || []).filter(function (u) { return u.ativo; });
+      } catch (e2) { equipe = []; }
+    }
   } catch (e) {
     el('area').innerHTML = caixa('erro', e.message || t('rd.nao_carregou'));
     return;
@@ -297,19 +347,50 @@ async function carregar(){
   await carregarFila();
 }
 
+function enderecoDaLista(qual){
+  let e = '/radar/' + qual + '?recorte=' + recorte;
+  if (buscaAtiva) e += '&busca_id=' + buscaAtiva;
+  if (termo) e += '&termo=' + encodeURIComponent(termo);
+  if (ordem && ordem !== 'fila') e += '&ordem=' + encodeURIComponent(ordem);
+  if (disparo) e += '&disparo=' + encodeURIComponent(disparo);
+  return e;
+}
+
 async function carregarFila(){
-  let endereco = '/radar/fila?recorte=' + recorte;
-  if (buscaAtiva) endereco += '&busca_id=' + buscaAtiva;
-  if (termo) endereco += '&termo=' + encodeURIComponent(termo);
+  const endereco = enderecoDaLista('fila') + '&limite=' + porPagina + '&pagina=' + pagina;
   try {
     const r = await chamar(endereco);
     fila = { leads: r.leads || [], resumo: r.resumo || {},
-             canais: r.canais || [], resultados: r.resultados || [] };
+             canais: r.canais || [], resultados: r.resultados || [],
+             existem: Number(r.existem || 0), couberam: Number(r.couberam || 0),
+             pagina: Number(r.pagina || 1), paginas: Number(r.paginas || 1) };
+    /* ★★★ a pagina pedida pode nao existir mais depois de um descarte em
+       lote: o servidor responde a ultima, e a tela tem de concordar com ele
+       em vez de continuar pedindo uma pagina vazia. */
+    if (fila.pagina !== pagina) pagina = fila.pagina;
   } catch (e) {
     erro = e.message;
-    fila = { leads: [], resumo: {}, canais: [], resultados: [] };
+    fila = { leads: [], resumo: {}, canais: [], resultados: [],
+             existem: 0, couberam: 0, pagina: 1, paginas: 1 };
   }
+  /* ★★★★ TROCOU O QUE ESTA NA TELA, A SELECAO MORRE. Ela e de linhas
+     visiveis, e depois de recarregar as linhas visiveis sao outras. */
+  selecionados = new Set();
   desenhar();
+}
+
+/* ★★★ um lugar so muda a lista e recarrega, para nao haver caminho que troque
+   o filtro e esqueca de voltar para a pagina 1 (a pagina 7 de um filtro novo
+   costuma nao existir, e a tela ficaria vazia sem dizer por que). */
+async function trocarLista(mudanca){
+  Object.keys(mudanca).forEach(function (k) {
+    if (k === 'ordem') ordem = mudanca[k];
+    if (k === 'disparo') disparo = mudanca[k];
+    if (k === 'porPagina') porPagina = Number(mudanca[k]) || 50;
+    if (k === 'pagina') pagina = Math.max(1, Number(mudanca[k]) || 1);
+  });
+  if (!Object.prototype.hasOwnProperty.call(mudanca, 'pagina')) pagina = 1;
+  await carregarFila();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -334,6 +415,11 @@ function desenhar(){
   html += '<div class="busca-linha">' +
     '<input id="campoTermo" type="search" placeholder="' + esc(t('rd.procurar')) + '" value="' + esc(termo) + '">' +
     '</div>';
+  html += ferramentas();
+  /* ★★★ recipiente proprio: marcar uma caixa redesenha so esta barra, e nao
+     a lista inteira. Com 300 cartoes na tela, redesenhar tudo a cada clique
+     deixa a selecao lenta justamente quando ela e usada em lote. */
+  html += '<div id="barraSelecao">' + barraDaSelecao() + '</div>';
   /* ★★★★★ A LISTA DIZ QUANDO CORTOU, e isto so entrou na leva 47, depois de
      a Central ja ter pago a mesma licao duas vezes. A fila sempre teve teto e
      nunca avisou: com 260 leads, 60 sumiam, e aqui some o FIM da fila, que e
@@ -348,6 +434,7 @@ function desenhar(){
     : '<div class="cartao" style="text-align:center;padding:34px 20px">' +
       '<div class="cartao-titulo">' + t('rd.vazia') + '</div>' +
       '<div class="cartao-sub">' + t('rd.vazia_sub') + '</div></div>';
+  html += paginacao();
 
   el('area').innerHTML = html;
   ligar();
@@ -418,6 +505,89 @@ function abas(){
   }).join('') + '</div>';
 }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   A BARRA DE TRABALHO DA LISTA (leva 48)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★ A ORDEM PADRAO CONTINUA SENDO A DA FILA, e ela esta primeiro no
+   seletor: ela e a unica que responde "de onde eu continuo". As outras tres
+   respondem outras perguntas, e trocar o padrao faria o SDR recomecar do A
+   toda manha e ligar de novo para quem atendeu ontem. */
+function ferramentas(){
+  const op = function (valor, atual, rotulo) {
+    return '<option value="' + esc(valor) + '"' + (valor === atual ? ' selected' : '') + '>' +
+      esc(rotulo) + '</option>';
+  };
+  return '<div class="ferramentas">' +
+    '<select id="campoOrdem" aria-label="' + esc(t('rd.ordem')) + '">' +
+      ['fila', 'alfabetica', 'porte', 'novos'].map(function (x) {
+        return op(x, ordem, t('rd.ordem_' + x));
+      }).join('') +
+    '</select>' +
+    '<select id="campoDisparo" aria-label="' + esc(t('rd.disparo')) + '">' +
+      [['', 'rd.disparo_todos'], ['whatsapp_nao', 'rd.disparo_zap_nao'],
+       ['whatsapp_sim', 'rd.disparo_zap_sim'], ['email_nao', 'rd.disparo_email_nao'],
+       ['email_sim', 'rd.disparo_email_sim']].map(function (par) {
+        return op(par[0], disparo, t(par[1]));
+      }).join('') +
+    '</select>' +
+    '<select id="campoPorPagina" aria-label="' + esc(t('rd.por_pagina')) + '">' +
+      [20, 50, 100, 300].map(function (n) {
+        return op(String(n), String(porPagina), t('rd.por_pagina_n').replace('{{n}}', n));
+      }).join('') +
+    '</select>' +
+    '<span class="espaco"></span>' +
+    /* ★★★ o botao fica no canto direito, como ele pediu, e some quando nao ha
+       nada para baixar: botao que baixa arquivo vazio e uma ida e volta
+       para descobrir que nao havia nada. */
+    (fila.existem
+      ? '<button class="btn btn-secundario" id="btnBaixar">' + icone(ICO.baixar, 14) + ' ' +
+        esc(t('rd.baixar')) + '</button>'
+      : '') +
+    '</div>';
+}
+
+/* ★★★★★ A BARRA SO EXISTE COM ALGO SELECIONADO, e ela diz o numero antes dos
+   botoes: quem aperta "tirar da lista" precisa ler quantas vao sair ANTES de
+   decidir, e nao depois. */
+function barraDaSelecao(){
+  if (!selecionados.size) return '';
+  return '<div class="selecao">' +
+    '<span class="quantas">' + t('rd.selecionadas').replace('{{n}}', selecionados.size) + '</span>' +
+    '<button class="btn btn-secundario" id="btnLoteDescartar">' + esc(t('rd.lote_tirar')) + '</button>' +
+    '<button class="btn btn-secundario" id="btnLoteZap">' + esc(t('rd.lote_whatsapp')) + '</button>' +
+    /* ★★★ a data fica AO LADO do botao, e nao num `prompt` do navegador: a
+       regra do projeto e sem confirm, alert e prompt nativos, e um campo
+       visivel tambem deixa a pessoa ver o que vai gravar antes de gravar. */
+    '<input type="date" id="campoLoteData" style="width:auto;padding:7px 10px;font-size:12.5px">' +
+    '<button class="btn btn-secundario" id="btnLoteAgendar">' + esc(t('rd.lote_depois')) + '</button>' +
+    (extras.pode_montar_lista && equipe.length
+      ? '<select id="campoLoteResponsavel">' +
+        '<option value="">' + esc(t('rd.lote_responsavel')) + '</option>' +
+        equipe.map(function (u) {
+          return '<option value="' + esc(u.id) + '">' + esc(u.nome) + '</option>';
+        }).join('') + '</select>'
+      : '') +
+    '<button class="btn btn-fantasma" id="btnLoteLimpar">' + esc(t('rd.lote_limpar')) + '</button>' +
+    '</div>';
+}
+
+function paginacao(){
+  if (!fila.existem) return '';
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const de = (fila.pagina - 1) * porPagina + 1;
+  const ate = Math.min(fila.existem, de + fila.couberam - 1);
+  return '<div class="paginacao">' +
+    '<button class="btn btn-secundario" id="btnAnterior"' + (fila.pagina <= 1 ? ' disabled' : '') + '>' +
+      esc(t('rd.anterior')) + '</button>' +
+    '<span>' + esc(t('rd.pagina_de')
+      .replace('{{de}}', de.toLocaleString(lingua))
+      .replace('{{ate}}', ate.toLocaleString(lingua))
+      .replace('{{total}}', fila.existem.toLocaleString(lingua))) + '</span>' +
+    '<button class="btn btn-secundario" id="btnProxima"' +
+      (fila.pagina >= fila.paginas ? ' disabled' : '') + '>' + esc(t('rd.proxima')) + '</button>' +
+    '</div>';
+}
+
 function cartao(l){
   const nome = l.razao_social || l.nome_fantasia || ('CNPJ ' + l.cnpj);
   const fantasia = l.nome_fantasia && l.nome_fantasia !== l.razao_social ? l.nome_fantasia : '';
@@ -478,8 +648,13 @@ function cartao(l){
       '<a class="btn btn-secundario" href="../oportunidades/">' + t('rd.ver_oportunidade') + '</a></div>';
   }
 
-  return '<div class="lead">' +
+  const marcada = selecionados.has(Number(l.id));
+  return '<div class="lead' + (marcada ? ' escolhida' : '') + '">' +
     '<div class="cab">' +
+      /* ★★★ a caixa fica ANTES do nome, onde a mao vai: selecionar em lista
+         longa e movimento repetido, e caixa no fim da linha obriga a mirar. */
+      '<label class="marca"><input type="checkbox" data-marcar="' + l.id + '"' +
+        (marcada ? ' checked' : '') + '></label>' +
       '<div>' +
         '<div class="quem">' + esc(nome) + '</div>' +
         (fantasia ? '<div class="fantasia">' + esc(fantasia) + '</div>' : '') +
@@ -491,6 +666,49 @@ function cartao(l){
     (l.observacao ? '<div class="onde">' + esc(l.observacao) + '</div>' : '') +
     acoes +
   '</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   AS ACOES EM LOTE (leva 48)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ "TIRAR DA LISTA" NAO APAGA, E A TELA DIZ ISSO NO PROPRIO ROTULO. A
+   empresa vira descartada: sai da fila, sai das abas de trabalho e NAO volta
+   na proxima vez que alguem apertar "trazer mais". Apagar de verdade a traria
+   de volta calada, porque a materializacao so pula o que ja existe. */
+async function emLote(acao, extra){
+  if (!selecionados.size) return;
+  const ids = [...selecionados];
+  let r;
+  try {
+    r = await chamar('/radar/leads/lote', {
+      method: 'POST',
+      body: JSON.stringify(Object.assign({ acao: acao, ids: ids }, extra || {})),
+    });
+  } catch (e) {
+    erro = e.message;
+    desenhar();
+    return;
+  }
+
+  if (acao === 'whatsapp') {
+    /* ★★★★★ O RESUMO VAI INTEIRO PARA A TELA, e o caso normal e "nenhuma
+       saiu". A segunda guarda exige que a empresa JA TENHA RESPONDIDO algum
+       contato antes de receber WhatsApp, porque disparo frio queima numero:
+       numa selecao de empresas novas o esperado e zero, e dizer so "0
+       enviadas" faria a pessoa achar que o sistema esta quebrado. */
+    const d = r.resumo || {};
+    const partes = [];
+    if (d.enviados) partes.push(t('rd.zap_enviados').replace('{{n}}', d.enviados));
+    if (d.primeiro_toque) partes.push(t('rd.zap_primeiro').replace('{{n}}', d.primeiro_toque));
+    if (d.sem_telefone) partes.push(t('rd.zap_sem_telefone').replace('{{n}}', d.sem_telefone));
+    if (d.teto) partes.push(t('rd.zap_teto').replace('{{n}}', extras.teto_dia_whatsapp));
+    if (d.numero) partes.push(t('rd.zap_sem_numero'));
+    if (d.nao_tentados) partes.push(t('rd.zap_nao_tentados').replace('{{n}}', d.nao_tentados));
+    avisar(partes.join(' '));
+  } else {
+    avisar(t('rd.lote_feito').replace('{{n}}', r.feitos || 0));
+  }
+  await carregarFila();
 }
 
 function ligar(){
@@ -506,6 +724,37 @@ function ligar(){
       carregarFila();
     });
   });
+  /* ── a lista: ordem, filtro, tamanho da pagina e o arquivo (leva 48) ── */
+  const aoTrocar = function (id, chave) {
+    const c = el(id);
+    if (c) c.addEventListener('change', function () {
+      const m = {}; m[chave] = c.value; trocarLista(m);
+    });
+  };
+  aoTrocar('campoOrdem', 'ordem');
+  aoTrocar('campoDisparo', 'disparo');
+  aoTrocar('campoPorPagina', 'porPagina');
+
+  const anterior = el('btnAnterior');
+  if (anterior) anterior.addEventListener('click', function () { trocarLista({ pagina: pagina - 1 }); });
+  const proxima = el('btnProxima');
+  if (proxima) proxima.addEventListener('click', function () { trocarLista({ pagina: pagina + 1 }); });
+  const baixar = el('btnBaixar');
+  if (baixar) baixar.addEventListener('click', baixarALista);
+
+  /* ★★★★ marcar NAO redesenha a lista: so a classe do cartao e a barra. */
+  document.querySelectorAll('[data-marcar]').forEach(function (c) {
+    c.addEventListener('change', function () {
+      const id = Number(c.getAttribute('data-marcar'));
+      if (c.checked) selecionados.add(id); else selecionados.delete(id);
+      const cartaoDele = c.closest('.lead');
+      if (cartaoDele) cartaoDele.classList.toggle('escolhida', c.checked);
+      el('barraSelecao').innerHTML = barraDaSelecao();
+      ligarSelecao();
+    });
+  });
+  ligarSelecao();
+
   document.querySelectorAll('[data-mais]').forEach(function (b) {
     b.addEventListener('click', function () { trazerMais(b.getAttribute('data-mais'), b); });
   });
@@ -594,6 +843,59 @@ async function recarregarListas(){
    na memoria do navegador, e quem clicou em trazer mais nao recebia resposta
    nenhuma. Ele sai uma vez, na propria caixa, separado do erro. */
 let avisoAtual = '';
+/* ★★★ a barra se redesenha sozinha, entao os botoes dela se religam sozinhos
+   tambem: deixar isso dentro do `ligar` faria eles pararem de funcionar na
+   primeira vez que a barra fosse redesenhada. */
+function ligarSelecao(){
+  const liga = function (id, fn) { const b = el(id); if (b) b.addEventListener('click', fn); };
+  liga('btnLoteDescartar', function () { emLote('descartar'); });
+  liga('btnLoteZap', function () { emLote('whatsapp'); });
+  liga('btnLoteAgendar', function () {
+    const d = el('campoLoteData');
+    if (!d || !d.value) { erro = t('rd.lote_sem_data'); desenhar(); return; }
+    emLote('agendar', { proximo_toque_em: d.value });
+  });
+  liga('btnLoteLimpar', function () {
+    selecionados = new Set();
+    desenhar();
+  });
+  const quem = el('campoLoteResponsavel');
+  if (quem) quem.addEventListener('change', function () {
+    if (quem.value) emLote('responsavel', { responsavel_id: Number(quem.value) });
+  });
+}
+
+/* ★★★★★ O ARQUIVO E O MESMO RECORTE DA TELA, e nao a lista inteira: os
+   filtros, a busca e a ordem vao na URL. Baixar "a lista" e receber outra
+   coisa seria a pior surpresa possivel num arquivo que vai ser usado fora do
+   sistema, onde nao da para conferir contra nada. */
+async function baixarALista(){
+  const b = el('btnBaixar');
+  const antes = b.innerHTML;
+  b.disabled = true;
+  b.textContent = t('rd.baixando');
+  try {
+    const r = await fetch(API + enderecoDaLista('fila.csv'), {
+      headers: { Authorization: 'Bearer ' + Sessao.token() },
+    });
+    if (!r.ok) throw new Error(t('rd.baixar_falhou'));
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'radar-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  } catch (e) {
+    erro = e.message;
+    desenhar();
+  }
+  b.disabled = false;
+  b.innerHTML = antes;
+}
+
 function avisar(texto){ avisoAtual = texto; }
 
 // ═══════════════════════════════════════════════════════════════════════════
