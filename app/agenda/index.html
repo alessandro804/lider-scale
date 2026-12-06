@@ -484,8 +484,24 @@ function desenharComp(c){
   if (c.estado !== 'marcado') pe.push('<strong>' + t('ag.estado.' + c.estado) + '</strong>');
 
   let botoes = '';
+  /* ★★★★★ O LEVANTAMENTO E ABERTO ANTES, E NAO DEPOIS, e e por isso que este
+     botao esta no compromisso AINDA MARCADO. Ele disse em 06/12: *"a ideia
+     nao e essa, e do Closer no ATO DA REUNIAO, ao vivo ali com o cliente"*.
+     Ate aqui o unico caminho para a IA passava por "Registrar o que foi",
+     que so aparece depois de a reuniao ser dada por realizada: o sistema
+     obrigava a reuniao a terminar antes de deixar alguem escrever o escopo.
+
+     ★★★ So com negocio ligado, porque o levantamento e da OPORTUNIDADE: um
+     compromisso solto nao tem onde guardar as respostas, e um botao que
+     leva a uma tela que nao sabe de quem e o levantamento e pior do que
+     botao nenhum. */
+  const levantar = c.oportunidade_id
+    ? '<a class="btn btn-secundario" href="../levantamento/?oportunidade=' +
+        encodeURIComponent(c.oportunidade_id) + '">' +
+        icone(ICO.nota) + esc(t('ag.levantamento')) + '</a>'
+    : '';
   if (c.estado === 'marcado') {
-    botoes =
+    botoes = levantar +
       '<button type="button" class="btn btn-principal" data-feito="' + c.id + '"' + (ocupado === c.id ? ' disabled' : '') + '>' +
         icone(ICO.certo) + t('ag.realizada') + '</button>' +
       '<button type="button" class="btn btn-secundario" data-furo="' + c.id + '"' + (ocupado === c.id ? ' disabled' : '') + '>' +
@@ -497,7 +513,8 @@ function desenharComp(c){
        estava la ate alguem lembrar de abrir a outra tela e digitar de novo
        cliente, data e titulo. Agora o compromisso vai junto, e a reuniao
        nasce ligada a ele por `compromisso_id` (migracao 017). */
-    botoes = '<a class="btn btn-secundario" href="../reunioes/?compromisso=' + encodeURIComponent(c.id) + '">' +
+    botoes = levantar +
+      '<a class="btn btn-secundario" href="../reunioes/?compromisso=' + encodeURIComponent(c.id) + '">' +
       icone(ICO.nota) + esc(t('ag.registrar_oque')) + '</a>';
   }
 

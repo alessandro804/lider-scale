@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="lv.titulo">Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+/* ── o bloco de perguntas ─────────────────────────────────────────────── */
+.bloco{
+  background: var(--superficie); border:1px solid var(--borda);
+  border-radius: var(--raio); padding:18px 20px; margin-bottom:14px;
+}
+.bloco > h2{ font-size:15px; font-weight:700; margin:0 0 3px; }
+.bloco > .sub{ font-size:12.5px; color: var(--texto-3); margin:0 0 16px; }
+.bloco .campo:last-child{ margin-bottom:0; }
+
+/* ★★★ a pergunta que ainda nao foi respondida fica marcada, e em AMBAR e nao
+   em vermelho: nao ha erro nenhum em uma pergunta que o cliente ainda nao
+   quis responder, e vermelho neste sistema e so para erro. */
+.campo.aberta label::after{
+  content:''; display:inline-block; width:6px; height:6px; border-radius:50%;
+  background: var(--ambar); margin-left:7px; vertical-align:middle; opacity:.8;
+}
+
+/* ── as respostas de escolher ─────────────────────────────────────────── */
+.escolhas{ display:flex; gap:8px; flex-wrap:wrap; }
+.escolha{
+  background: var(--superficie-2); border:1px solid var(--borda); border-radius:99px;
+  padding:8px 15px; font-size:13px; font-weight:600; color: var(--texto-2);
+  cursor:pointer; font-family:inherit; transition: var(--transicao);
+  min-height:38px;
+}
+.escolha:hover{ border-color: var(--borda-forte); color: var(--texto); }
+.escolha.ativa{ background: var(--violeta-900); border-color: var(--violeta-400); color:#fff; }
+.escolha:focus-visible{ outline:none; box-shadow: var(--brilho); }
+
+/* ── o cabecalho que acompanha a reuniao ──────────────────────────────── */
+.andamento{
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  background: var(--superficie); border:1px solid var(--borda);
+  border-left:2px solid var(--violeta); border-radius: var(--raio);
+  padding:14px 18px; margin-bottom:16px;
+}
+.andamento .conta{ font-size:22px; font-weight:750; font-variant-numeric: tabular-nums; }
+.andamento .dizer{ font-size:13px; color: var(--texto-2); line-height:1.5; }
+.andamento .espaco{ flex:1 1 auto; }
+
+/* ★★★★ O AVISO DE SALVAMENTO FICA GRUDADO NO ALTO, e nao no rodape: numa
+   reuniao o closer rola a tela o tempo todo, e um aviso que mora no pe some
+   justamente quando ele precisa saber que o que acabou de digitar pegou. */
+.selo-salvo{
+  position:sticky; top:8px; z-index:6; float:right;
+  display:inline-flex; align-items:center; gap:7px;
+  padding:6px 12px; border-radius:999px; font-size:12.5px; font-weight:600;
+  border:1px solid var(--borda); background: var(--superficie-2); color: var(--texto-3);
+  white-space:nowrap;
+}
+.selo-salvo.indo{ color: var(--violeta-200); border-color: var(--violeta-400); }
+.selo-salvo.ruim{ color: var(--vermelho); border-color: var(--vermelho); }
+
+.pe-acao{
+  display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  margin-top:18px; padding-top:16px; border-top:1px solid var(--borda);
+}
+.pe-acao .espaco{ flex:1 1 auto; }
+@media (max-width: 620px){
+  .pe-acao .espaco{ display:none; }
+  .pe-acao .btn{ width:100%; justify-content:center; }
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir"></div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:70px;margin-bottom:18px"></div>
+    <div class="esqueleto" style="height:260px;margin-bottom:14px"></div>
+    <div class="esqueleto" style="height:200px"></div>
+  </main>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LEVANTAMENTO · o que o closer preenche AO VIVO, com o cliente na frente
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE DISSE EM 06/12 ONDE ESTAVA O ERRO, e nao era a IA: *"para eu ter
+   acesso a IA o projeto esta apenas apos finalizar a reuniao, e eu colocar o
+   resumo de como foi; a ideia nao e essa, e do Closer no ATO DA REUNIAO, ao
+   vivo ali com o cliente"*.
+
+   O motor ja estava certo: a Livia quebra o escopo em modulos com horas e o
+   preco sai da tabela. O que estava errado era a ENTRADA. A estimativa comia
+   a nota escrita depois, e no print dele a nota era "Cliente gostou do
+   projeto, mas disse que vai alinhar com o socio": um recado, nao um escopo.
+
+   ★★★★★ NENHUM CAMPO E OBRIGATORIO, e isso e desenho e nao desleixo. Reuniao
+   e conversa: o cliente desvia, volta, pula. Campo obrigatorio prenderia o
+   closer numa pergunta que o cliente ainda nao quer responder, na frente
+   dele. Quem cobra o que falta e o contador la em cima, e depois a propria
+   Livia, que devolve as perguntas que faltam quando o escopo nao fecha.
+
+   ★★★★ SALVA SOZINHO, CAMPO A CAMPO. Ninguem aperta "salvar" no meio de uma
+   reuniao, e perder quarenta minutos de respostas porque a aba fechou seria
+   a pior falha que esta tela pode ter. Salva ao sair do campo e tambem
+   sozinho depois de uma pausa de digitacao, para quem nunca sai do campo.
+
+   ★★★ O LEVANTAMENTO E DA OPORTUNIDADE, e nao da reuniao: a segunda conversa
+   continua a primeira, em vez de comecar em branco e obrigar o closer a
+   perguntar de novo, na frente do cliente, o que ele ja sabia. */
+
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+Menu.montar('oportunidades');
+el('tituloTela').textContent = t('lv.titulo');
+
+const parametros = new URLSearchParams(location.search);
+const OPORTUNIDADE = Number(parametros.get('oportunidade') || 0);
+const REUNIAO = Number(parametros.get('reuniao') || 0);
+
+let lev = null;
+let falta = [];
+let deQuantas = 0;
+let sugestao = {};
+let erro = '';
+let salvando = 0;
+let salvoEm = null;
+let falhouSalvar = '';
+
+/* ★★★ os blocos sao a ORDEM DA CONVERSA, e nao a ordem das colunas no banco:
+   quem e o cliente, o que doi, o que o sistema precisa ter, e so no fim
+   prazo e dinheiro. Perguntar orcamento antes de entender o problema e a
+   maneira mais rapida de ouvir um numero baixo. */
+const BLOCOS = [
+  { id:'quem', campos:[
+    ['empresa','texto'], ['responsavel','texto'], ['cargo','texto'],
+    ['contato','texto'], ['segmento','texto'],
+  ]},
+  { id:'dor', campos:[
+    ['problema','area'], ['processos','area'], ['como_faz_hoje','area'],
+  ]},
+  { id:'sistema', campos:[
+    ['funcionalidades','area'], ['usuarios_qtd','numero'], ['niveis_acesso','area'],
+    ['plataforma','plataforma'], ['integracoes','area'],
+    ['precisa_ia','simnao'], ['ia_para_que','area'], ['relatorios','area'],
+  ]},
+  { id:'negocio', campos:[
+    ['prazo_desejado','texto'], ['orcamento_previsto','dinheiro'],
+    ['suporte','simnao'], ['suporte_obs','area'], ['observacoes','area'],
+  ]},
+];
+
+const ICO = {
+  /* certo: o selo de que o que foi digitado chegou ao servidor */
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  /* relogio: enquanto o salvamento esta no ar */
+  relogio: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
+  /* estimar: a varinha da IA, o mesmo icone das outras telas de estimativa */
+  ia: '<path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'style="flex:0 0 auto">' + c + '</svg>';
+}
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'certo' ? ICO.certo : ICO.alerta, 17) +
+    '<span>' + esc(texto) + '</span></div>';
+}
+
+function emReais(centavos){
+  const n = Number(centavos || 0) / 100;
+  return n.toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { style:'currency', currency:'BRL' });
+}
+const mapaLang = { pt:'pt-BR', en:'en-US', es:'es-ES' };
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LER
+// ═══════════════════════════════════════════════════════════════════════════
+async function carregar(){
+  if (!OPORTUNIDADE) { erro = t('lv.sem_oportunidade'); return desenhar(); }
+  try {
+    const r = await chamar('/levantamentos/' + OPORTUNIDADE);
+    lev = r.levantamento || null;
+    falta = r.falta || [];
+    deQuantas = Number(r.de_quantas || 0);
+    sugestao = r.sugestao || {};
+  } catch (e) {
+    erro = e.message;
+  }
+  desenhar();
+}
+
+function valorDe(campo){
+  if (campo === 'orcamento_previsto') {
+    const c = lev && lev.orcamento_previsto_centavos;
+    return c == null ? '' : emReais(c);
+  }
+  if (!lev) {
+    /* ★★★ a empresa e o responsavel ja estao na oportunidade: a tela abre
+       com eles preenchidos para o closer nao perder os primeiros segundos
+       da reuniao digitando o que o sistema ja sabe. */
+    if (campo === 'empresa') return sugestao.empresa || '';
+    if (campo === 'responsavel') return sugestao.responsavel || '';
+    return '';
+  }
+  const v = lev[campo];
+  return v == null ? '' : v;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DESENHAR
+// ═══════════════════════════════════════════════════════════════════════════
+function desenhar(){
+  let html = '';
+  /* ★★★ O erro primeiro, e cada um na propria caixa. */
+  if (erro) html += caixa('erro', erro);
+  if (!OPORTUNIDADE) { el('area').innerHTML = html; return; }
+
+  html += seloDeSalvamento();
+  html += andamento();
+  for (const b of BLOCOS) html += bloco(b);
+  html += rodape();
+
+  el('area').innerHTML = html;
+  ligar();
+}
+
+function seloDeSalvamento(){
+  let classe = '', ico = ICO.certo, texto = t('lv.salvo_sozinho');
+  if (falhouSalvar) { classe = ' ruim'; ico = ICO.alerta; texto = falhouSalvar; }
+  else if (salvando > 0) { classe = ' indo'; ico = ICO.relogio; texto = t('lv.salvando'); }
+  else if (salvoEm) { texto = t('lv.salvo'); }
+  return '<span class="selo-salvo' + classe + '" id="seloSalvo">' +
+    icone(ico, 13) + ' ' + esc(texto) + '</span>';
+}
+
+function andamento(){
+  const respondidas = Math.max(0, deQuantas - falta.length);
+  return '<div class="andamento">' +
+    '<span class="conta">' + respondidas + '/' + deQuantas + '</span>' +
+    '<span class="dizer">' + esc(falta.length
+      ? t('lv.ainda_falta').replace('{{n}}', falta.length)
+      : t('lv.tudo_respondido')) + '</span>' +
+    '</div>';
+}
+
+function bloco(b){
+  let html = '<div class="bloco"><h2>' + esc(t('lv.bloco_' + b.id)) + '</h2>' +
+    '<div class="sub">' + esc(t('lv.bloco_' + b.id + '_sub')) + '</div>';
+  for (const [campo, tipo] of b.campos) html += pergunta(campo, tipo);
+  return html + '</div>';
+}
+
+function pergunta(campo, tipo){
+  /* ★★★ o ponto ambar sai do que o SERVIDOR disse que falta, e nao de olhar
+     o campo aqui: duas contas do mesmo fato divergem, e a do servidor e a
+     que o PDF e a IA tambem vao usar. */
+  const aberta = falta.indexOf(campo === 'orcamento_previsto' ? 'orcamento_previsto_centavos' : campo) >= 0;
+  let dentro = '';
+  if (tipo === 'area') {
+    dentro = '<textarea id="c_' + campo + '" rows="2" data-campo="' + campo + '" ' +
+      'placeholder="' + esc(t('lv.' + campo + '_dica')) + '">' + esc(valorDe(campo)) + '</textarea>';
+  } else if (tipo === 'simnao') {
+    const v = lev ? lev[campo] : null;
+    dentro = '<div class="escolhas">' +
+      [['sim', true], ['nao', false], ['aver', null]].map(function (par) {
+        const marcada = (v === par[1]) || (v == null && par[1] === null && lev);
+        return '<button type="button" class="escolha' + (marcada ? ' ativa' : '') +
+          '" data-simnao="' + campo + '" data-valor="' + String(par[1]) + '">' +
+          esc(t('lv.' + par[0])) + '</button>';
+      }).join('') + '</div>';
+  } else if (tipo === 'plataforma') {
+    const v = lev ? lev.plataforma : null;
+    dentro = '<div class="escolhas">' +
+      ['web', 'app', 'ambos'].map(function (x) {
+        return '<button type="button" class="escolha' + (v === x ? ' ativa' : '') +
+          '" data-plataforma="' + x + '">' + esc(t('lv.plat_' + x)) + '</button>';
+      }).join('') + '</div>';
+  } else {
+    const tipoHtml = tipo === 'numero' ? 'number' : 'text';
+    dentro = '<input type="' + tipoHtml + '" id="c_' + campo + '" data-campo="' + campo + '" ' +
+      (tipo === 'numero' ? 'min="0" step="1" inputmode="numeric" ' : '') +
+      'placeholder="' + esc(t('lv.' + campo + '_dica')) + '" value="' + esc(valorDe(campo)) + '">';
+  }
+  return '<div class="campo' + (aberta ? ' aberta' : '') + '">' +
+    '<label for="c_' + campo + '">' + esc(t('lv.' + campo)) + '</label>' + dentro + '</div>';
+}
+
+function rodape(){
+  /* ★★★★ O BOTAO DE ESTIMAR LEVA O LEVANTAMENTO JUNTO, pela URL, e nao
+     espera que a outra tela adivinhe de onde veio. */
+  return '<div class="pe-acao">' +
+    '<a class="btn btn-fantasma" href="../oportunidades/?id=' + OPORTUNIDADE + '">' +
+      esc(t('lv.ver_negocio')) + '</a>' +
+    '<span class="espaco"></span>' +
+    '<a class="btn btn-principal" id="btnEstimar" href="../reunioes/?oportunidade=' + OPORTUNIDADE +
+      (REUNIAO ? '&reuniao=' + REUNIAO : '') + '&levantamento=1">' +
+      icone(ICO.ia, 14) + ' ' + esc(t('lv.estimar')) + '</a>' +
+    '</div>';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SALVAR, SOZINHO
+// ═══════════════════════════════════════════════════════════════════════════
+/* ★★★★★ O SELO E REDESENHADO SOZINHO, e nao pela tela inteira: redesenhar a
+   tela a cada tecla tiraria o foco do campo que a pessoa esta digitando, no
+   meio da reuniao. Esta e a razao de o selo ter id proprio. */
+function pintarSelo(){
+  const s = el('seloSalvo');
+  if (!s) return;
+  const novo = document.createElement('div');
+  novo.innerHTML = seloDeSalvamento();
+  s.replaceWith(novo.firstChild);
+}
+
+let esperando = null;
+async function salvar(mudanca){
+  salvando++; falhouSalvar = ''; pintarSelo();
+  try {
+    const corpo = Object.assign({}, mudanca);
+    if (REUNIAO) corpo.reuniao_id = REUNIAO;
+    const r = await chamar('/levantamentos/' + OPORTUNIDADE, { method:'PUT', body: JSON.stringify(corpo) });
+    lev = r.levantamento || lev;
+    falta = r.falta || falta;
+    deQuantas = Number(r.de_quantas || deQuantas);
+    salvoEm = Date.now();
+  } catch (e) {
+    /* ★★★★ O QUE O SERVIDOR DISSE, e nao um texto nosso dizendo que nao deu:
+       se ele recusou o valor, o closer precisa saber qual campo arrumar. */
+    falhouSalvar = e.message;
+  }
+  salvando--;
+  pintarSelo();
+  pintarAndamento();
+}
+
+/* ★★★ o contador tambem se redesenha sozinho, pelo mesmo motivo do selo. */
+function pintarAndamento(){
+  const a = document.querySelector('.andamento');
+  if (!a) return;
+  const novo = document.createElement('div');
+  novo.innerHTML = andamento();
+  a.replaceWith(novo.firstChild);
+  for (const b of BLOCOS) {
+    for (const [campo] of b.campos) {
+      const entrada = el('c_' + campo);
+      const dono = entrada ? entrada.closest('.campo') : null;
+      if (!dono) continue;
+      const chave = campo === 'orcamento_previsto' ? 'orcamento_previsto_centavos' : campo;
+      dono.classList.toggle('aberta', falta.indexOf(chave) >= 0);
+    }
+  }
+}
+
+function ligar(){
+  document.querySelectorAll('[data-campo]').forEach(function (c) {
+    const campo = c.getAttribute('data-campo');
+    const manda = function () { salvar(montar(campo, c.value)); };
+    /* ★★★★ SAI DO CAMPO, SALVA. E tambem salva sozinho depois de uma pausa,
+       para quem digita a reuniao inteira num campo so e nunca sai dele: sem
+       a pausa, fechar a aba perderia tudo o que nao tinha sido abandonado. */
+    c.addEventListener('change', manda);
+    c.addEventListener('input', function () {
+      clearTimeout(esperando);
+      esperando = setTimeout(manda, 1400);
+    });
+    c.addEventListener('blur', function () { clearTimeout(esperando); manda(); });
+  });
+  document.querySelectorAll('[data-simnao]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const campo = b.getAttribute('data-simnao');
+      const cru = b.getAttribute('data-valor');
+      const valor = cru === 'null' ? null : cru === 'true';
+      const m = {}; m[campo] = valor;
+      salvar(m).then(function () {
+        b.parentElement.querySelectorAll('.escolha').forEach(function (o) {
+          o.classList.toggle('ativa', o === b);
+        });
+      });
+    });
+  });
+  document.querySelectorAll('[data-plataforma]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const x = b.getAttribute('data-plataforma');
+      /* ★★★ tocar de novo na escolha ja marcada DESMARCA: foi assim que o
+         closer desfaz uma resposta que entrou por engano, sem precisar de um
+         botao de limpar em cada pergunta. */
+      const virar = (lev && lev.plataforma === x) ? null : x;
+      salvar({ plataforma: virar }).then(function () {
+        b.parentElement.querySelectorAll('.escolha').forEach(function (o) {
+          o.classList.toggle('ativa', virar !== null && o === b);
+        });
+      });
+    });
+  });
+}
+
+function montar(campo, valor){
+  const m = {};
+  if (campo === 'usuarios_qtd') m[campo] = valor === '' ? null : valor;
+  else m[campo] = valor;
+  return m;
+}
+
+carregar();
+</script>
+</body>
+</html>
