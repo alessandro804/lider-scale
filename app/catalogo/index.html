@@ -89,6 +89,15 @@
 /* ── as versoes do produto ──────────────────────────────────────────────── */
 .vers{ margin-bottom:12px; }
 .vers-linha{ display:flex; gap:8px; align-items:center; margin-bottom:6px; }
+/* ★★★ a faixa e o piso ficam na MESMA caixa da versao, logo abaixo do nome e
+   do preco dela: quem olha "Sistema simples - 25.000,00" diz ali mesmo que
+   aquilo e a faixa simples, sem procurar noutro canto da gaveta. */
+.vers-faixa{ display:flex; gap:8px; margin-top:8px; }
+/* ★★★ pelas classes que o HTML usa, e nao pelo contêiner: a suite confere
+   que toda classe escrita no HTML tem regra, e seletor por tipo escapa dessa
+   conferencia. Renomear uma delas deixaria o campo sem estilo em silencio. */
+.v-faixa{ flex:1 1 150px; min-width:0; }
+.v-piso{ flex:1 1 120px; min-width:0; text-align:right; }
 .vers-linha input.v-nome{ flex:1 1 auto; min-width:0; }
 .vers-linha input.v-preco{ flex:0 0 128px; text-align:right; }
 .vers input.v-desc{ width:100%; }
@@ -349,7 +358,9 @@ function abrir(id){
              valor: paraCampo(m.valor_centavos), percentual: m.percentual, ciclo: m.ciclo };
   }) : [];
   versoes = aberto ? (aberto.versoes || []).map(function (v) {
-    return { nome: v.nome, descricao: v.descricao || '', preco: paraCampo(v.preco_centavos) };
+    return { nome: v.nome, descricao: v.descricao || '', preco: paraCampo(v.preco_centavos),
+             faixa: v.faixa || '',
+             piso_faixa: v.piso_faixa_centavos == null ? '' : paraCampo(v.piso_faixa_centavos) };
   }) : [];
   planoAtual = aberto ? String(aberto.plano_lider10 || '') : '';
   erro = '';
@@ -712,6 +723,11 @@ function lerVersoesDaTela(){
       nome: linha.querySelector('.v-nome').value,
       descricao: linha.querySelector('.v-desc').value,
       preco: linha.querySelector('.v-preco').value,
+      /* ★★★ ler a faixa e o piso junto com o resto: fora daqui, redesenhar a
+         lista ao tirar uma versao apagaria o que o usuario acabou de
+         escolher nas outras. */
+      faixa: (linha.querySelector('.v-faixa') || {}).value || '',
+      piso_faixa: (linha.querySelector('.v-piso') || {}).value || '',
     });
   });
   if (lidos.length) versoes = lidos;
@@ -728,8 +744,41 @@ function desenharVersoes(){
         '<button type="button" class="tirar" data-tirar-versao="' + i + '">' + t('cat.tirar') + '</button>' +
       '</div>' +
       '<input class="v-desc" type="text" value="' + esc(v.descricao || '') + '" placeholder="' + esc(t('cat.versao_desc')) + '">' +
+      /* ★★★★★ A FAIXA MORA AQUI (leva 72), e nao la em cima no produto. Ele
+         cadastrou os tres tamanhos como VERSOES, 25, 50 e 100 mil, e foi
+         procurar a faixa na edicao do produto sem achar. A regra passou a
+         ser: a faixa fica ONDE O PRECO FICA. Com versoes, o preco e da
+         versao, entao a faixa tambem e.
+
+         ★★★★ E FICA NA MESMA LINHA DO PRECO DELA, nao numa secao a parte:
+         quem esta olhando "Sistema simples - 25.000,00" precisa dizer ali
+         mesmo que aquilo e a faixa simples, sem procurar noutro lugar da
+         gaveta. */
+      '<div class="vers-faixa">' +
+        '<select class="v-faixa">' +
+          ['', 'simples', 'robusto', 'complexo'].map(function (f) {
+            return '<option value="' + f + '"' + ((v.faixa || '') === f ? ' selected' : '') + '>' +
+              esc(t(f ? 'cat.faixa.' + f : 'cat.faixa.nenhuma')) + '</option>';
+          }).join('') + '</select>' +
+        '<input class="v-piso" type="text" inputmode="decimal" value="' +
+          esc(v.piso_faixa || '') + '" placeholder="' + esc(t('cat.piso_faixa_ph')) + '"' +
+          (v.faixa ? '' : ' disabled style="opacity:.45"') + '>' +
+      '</div>' +
     '</div>';
   }).join('') || '<div class="cartao-sub">' + t('cat.sem_versoes') + '</div>';
+
+  /* ★★★ o piso so aceita digitacao com uma faixa escolhida: campo de
+     dinheiro ativo sem saber a que se refere e campo preenchido errado. */
+  onde.querySelectorAll('.v-faixa').forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      const linha = sel.closest('.vers');
+      const piso = linha && linha.querySelector('.v-piso');
+      if (!piso) return;
+      piso.disabled = !sel.value;
+      piso.style.opacity = sel.value ? '' : '.45';
+      if (!sel.value) piso.value = '';
+    });
+  });
 
   onde.querySelectorAll('[data-tirar-versao]').forEach(function (b) {
     b.addEventListener('click', function () {
