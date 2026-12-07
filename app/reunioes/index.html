@@ -1112,7 +1112,9 @@ async function calcular(id){
        saia GET em vez de POST. Como existe uma rota de LEITURA no mesmo
        endereco, ela respondia 200 com a lista, nada estourava, e o botao
        parecia funcionar sem a IA ter sido chamada uma unica vez. */
+    /* ★★★★ ESPERA A IA: teto proprio, como no levantamento (leva 78). */
     const r = await chamar('/estimativas', {
+      tempo: window.TEMPO_IA,
       method: 'POST', body: JSON.stringify(corpo),
     });
     if (r.sem_modulos) {
@@ -1533,7 +1535,9 @@ async function ler(id){
   ocupado = 'ler-' + id;
   desenhar();
   try {
-    const r = await chamar('/reunioes/' + id + '/ler', { method:'POST', body: '{}' });
+    /* ★★★★ ler a nota com a IA espera a IA do mesmo jeito (leva 78). */
+    const r = await chamar('/reunioes/' + id + '/ler', { method:'POST', body: '{}',
+      tempo: window.TEMPO_IA });
     abertas[id] = { sugestoes: r.sugestoes || [], objecoes: (r.reuniao && r.reuniao.objecoes) || [],
                     custo: r.custo };
     const i = reunioes.findIndex((x) => Number(x.id) === Number(id));

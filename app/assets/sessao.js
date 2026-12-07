@@ -63,6 +63,17 @@ const Sessao = {
 // ── chamada a API, com o erro ja tratado ───────────────────────────────────
 // ★★★ 401 em qualquer lugar significa sessao vencida: limpa e volta ao login
 //   sem perguntar, porque nao ha o que a pessoa possa fazer na tela atual.
+/* ★★★★★ O TETO DE QUEM ESPERA A IA (leva 78). Fica aqui, e nao solto em
+   cada tela, porque o numero tem de ser o MESMO em todas: o closer que
+   estima pelo levantamento e o que estima pela reuniao esperam a mesma
+   coisa, e descobrir isso tela a tela e como o front acumula divergencia.
+
+   ★★★★ Ele e maior do que o teto do servidor de proposito: assim quem
+   desiste primeiro e o SERVIDOR, que sabe dizer por que (a IA nao respondeu,
+   o provedor recusou, a resposta veio cortada). O navegador desistindo antes
+   troca um motivo de verdade por "demorou demais". */
+const TEMPO_IA = 150000;
+
 async function chamar(caminho, opcoes) {
   // ★★★★★ FALHA DE REDE NAO PODE SUBIR CRUA ATE A TELA. Sem este try, o
   //   navegador joga "TypeError: Failed to fetch" na caixa de erro: ingles,
@@ -89,15 +100,35 @@ async function chamar(caminho, opcoes) {
     throw new Error('Nao foi possivel completar esta acao. Tente de novo em instantes.');
   }
 
+  /* ★★★★★ VINTE SEGUNDOS SERVE PARA CRUD, E NAO PARA A IA (leva 78). Ele
+     viu "O sistema demorou demais para responder" ao estimar um projeto, e o
+     corte era NOSSO, aqui: todo pedido morria aos 20 segundos, inclusive o
+     que espera um modelo escrever modulos, premissas, riscos, perguntas,
+     faixa e bonus.
+
+     ★★★★★ E O PIOR NAO ERA O ERRO: o servidor CONTINUAVA trabalhando e
+     gravava a estimativa depois que o navegador ja tinha desistido. O
+     closer via um erro, clicava de novo, e nascia uma segunda estimativa
+     para a mesma oportunidade. Com o bonus congelado desde a leva 77, o
+     bonus da estimativa invisivel e o que vale.
+
+     ★★★★ Entao o teto passa a ser POR CHAMADA. O padrao continua curto, que
+     e o certo para salvar um campo: pedido que trava segurando a tela e tao
+     ruim quanto pedido cortado cedo. Quem espera a IA pede o seu proprio. */
   let r;
   try {
     const corta = new AbortController();
-    const relogio = setTimeout(() => corta.abort(), 20000);
+    const tempo = Math.max(1000, Number(opcoes && opcoes.tempo) || 20000);
+    const relogio = setTimeout(() => corta.abort(), tempo);
     try {
+      /* ★★★ `tempo` e nosso e nao do `fetch`: passado adiante, ele viraria
+         uma chave desconhecida no pedido. Sai aqui. */
+      const limpas = Object.assign({}, opcoes || {});
+      delete limpas.tempo;
       r = await fetch(API + caminho, Object.assign({
         headers: { 'Content-Type': 'application/json' },
         signal: corta.signal,
-      }, opcoes || {}));
+      }, limpas));
     } finally { clearTimeout(relogio); }
   } catch (falha) {
     const e = new Error(
@@ -893,6 +924,7 @@ window.API = API;
 window.GOOGLE_CLIENT_ID = GOOGLE_CLIENT_ID;
 window.Sessao = Sessao;
 window.chamar = chamar;
+window.TEMPO_IA = TEMPO_IA;
 window.emReais = emReais;
 window.paraCampo = paraCampo;
 window.centavosDoCampo = centavosDoCampo;

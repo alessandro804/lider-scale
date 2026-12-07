@@ -156,6 +156,31 @@ const CSS = `
    nao acharia o que fazer. */
 .orcamento .prazo-passo{ margin-top:7px; font-size:12px; line-height:1.5;
   opacity:.82; max-width:46ch; }
+/* ★★★★★ A BARRA DE PROGRESSO DA ESTIMATIVA (leva 78). Ele pediu depois de
+   ver o erro de tempo: *"e preciso que tenha a barra de progresso"*. Um
+   minuto de tela parada com um botao desabilitado, no meio de uma reuniao,
+   faz qualquer pessoa achar que travou e clicar de novo. */
+.estimando{ margin:14px 0; padding:15px 16px; border-radius: var(--raio-p);
+  border:1px solid var(--borda); background: rgba(124,58,237,.06); }
+.estimando .topo{ display:flex; align-items:center; justify-content:space-between;
+  gap:10px; margin-bottom:10px; }
+.estimando .topo b{ font-size:13.5px; font-weight:600; display:flex;
+  align-items:center; gap:7px; }
+.estimando .relogio{ font-size:12px; color: var(--tinta-3);
+  font-variant-numeric: tabular-nums; }
+.estimando .trilho{ height:6px; border-radius:999px; overflow:hidden;
+  background: rgba(255,255,255,.08); }
+.estimando .trilho i{ display:block; height:100%; border-radius:999px;
+  background: linear-gradient(90deg, var(--violeta-escuro), var(--violeta));
+  /* ★★★ a transicao acompanha o passo do relogio, senao a barra anda aos
+     saltos de segundo em segundo e parece travada entre um e outro. */
+  transition: width .9s linear; }
+.estimando p{ margin:10px 0 0; font-size:12.5px; line-height:1.55;
+  color: var(--tinta-2); }
+.estimando p.demorou{ color:#FFDFA8; }
+@media (prefers-reduced-motion: reduce){
+  .estimando .trilho i{ transition:none; }
+}
 /* ★★★★★ O BONUS FICA FORA DA CONTA POR DENTRO, ao contrario do estouro de
    faixa: o estouro e numero da nossa casa e o cliente nao precisa ver, mas o
    bonus e exatamente o que o closer vai mostrar a ele. Esconder atras de um
@@ -247,6 +272,11 @@ let estimativa = null;
 let servicos = [];
 let servicoEscolhido = '';
 let estimando = false;
+/* ★★★★★ QUANDO O PEDIDO COMECOU, para a barra andar com o relogio (leva
+   78). Nao da para medir progresso de verdade: a resposta da IA chega
+   inteira, de uma vez, e nao em pedacos que daria para contar. */
+let estimarComecouEm = 0;
+let relogioDaBarra = null;
 let perguntasQueFaltam = null;
 let erroDaEstimativa = '';
 let porDentroAberto = false;
@@ -486,8 +516,51 @@ function pergunta(campo, tipo){
    *"ali ao vivo falar o que vamos fazer com clareza para o cliente e passar
    o orcamento ao vivo tambem"*. Mandar o closer para outra tela no meio da
    reuniao, com o cliente esperando, e o contrario disso. */
+/* ★★★★★ A BARRA DE PROGRESSO DA ESTIMATIVA (leva 78), pedida por ele depois
+   de ver o erro de tempo. Um minuto de tela parada no meio de uma reuniao e
+   o que faz o closer clicar de novo e criar uma segunda estimativa.
+
+   ★★★★★ ELA NAO MEDE PROGRESSO, E NAO FINGE QUE MEDE. A resposta da IA
+   chega inteira, de uma vez: nao ha pedacos para contar. O que a barra anda
+   e TEMPO, contra o que uma estimativa costuma levar, e isso esta escrito
+   na tela em palavras ("costuma levar cerca de um minuto"). Barra que
+   mostra "73%" de um trabalho que ninguem mediu e numero inventado num
+   lugar onde o closer vai confiar nele.
+
+   ★★★★★ E ELA NUNCA CHEGA AO FIM SOZINHA. Vai desacelerando e para em 92%:
+   uma barra que enche e fica parada em 100% diz que acabou, e o closer
+   fica esperando uma tela que ja deveria ter mudado. Quem fecha a barra e a
+   resposta chegando.
+
+   ★★★★ O TEMPO TIPICO SAI DE DADO REAL, nao de palpite: as estimativas
+   desta conta devolveram entre 1.949 e 3.910 tokens de saida, e as que
+   levam o bonus ficam na ponta de cima. Sessenta segundos e o meio honesto
+   dessa faixa. */
+const SEGUNDOS_TIPICOS = 60;
+function aBarraDaEstimativa(){
+  const passou = estimarComecouEm ? (Date.now() - estimarComecouEm) / 1000 : 0;
+  /* ★★★ curva que desacelera: rapido no comeco, cada vez mais devagar, e
+     assintotica em 92. Linear ate 100 prometeria uma hora de chegada que
+     ninguem pode cumprir. */
+  const pct = Math.min(92, 92 * (1 - Math.exp(-passou / (SEGUNDOS_TIPICOS / 1.6))));
+  const demorou = passou > SEGUNDOS_TIPICOS * 1.5;
+  return '<div class="estimando">' +
+    '<div class="topo">' +
+      '<b>' + icone(ICO.ia, 14) + esc(t('lv.estimando_titulo')) + '</b>' +
+      '<span class="relogio">' +
+        esc(t('lv.estimando_tempo').replace('{{s}}', String(Math.floor(passou)))) +
+      '</span>' +
+    '</div>' +
+    '<div class="trilho"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+    '<p' + (demorou ? ' class="demorou"' : '') + '>' +
+      esc(demorou ? t('lv.estimando_demorou') : t('lv.estimando_dica')) +
+    '</p>' +
+  '</div>';
+}
+
 function rodape(){
   let html = '';
+  if (estimando) html += aBarraDaEstimativa();
   if (erroDaEstimativa) html += caixa('erro', erroDaEstimativa);
   if (perguntasQueFaltam) html += oQueFaltaPerguntar();
   if (estimativa) html += oOrcamento();
@@ -729,6 +802,20 @@ async function baixarOOrcamento(){
 async function estimar(){
   if (estimando) return;
   estimando = true; erroDaEstimativa = ''; perguntasQueFaltam = null;
+  /* ★★★★★ O RELOGIO DA BARRA (leva 78). Um segundo e o passo certo: mais
+     rapido gasta desenho a toa, mais devagar faz o contador pular numeros e
+     a tela parece travada, que e justamente o que a barra veio resolver. */
+  estimarComecouEm = Date.now();
+  clearInterval(relogioDaBarra);
+  relogioDaBarra = setInterval(function () {
+    /* ★★★★ A GUARDA CONTRA O RELOGIO ORFAO: se por qualquer caminho
+       `estimando` virar falso sem passar pelo `finally` (troca de tela,
+       erro que ninguem previu), o intervalo continuaria redesenhando a tela
+       para sempre, de segundo em segundo, gastando bateria do notebook do
+       closer no meio da reuniao. */
+    if (!estimando) { clearInterval(relogioDaBarra); relogioDaBarra = null; return; }
+    desenhar();
+  }, 1000);
   desenhar();
   try {
     const corpo = { oportunidade_id: OPORTUNIDADE };
@@ -737,7 +824,12 @@ async function estimar(){
        resolve e a tela nao precisa saber qual e. */
     const sel = el('campoServico');
     if (sel && sel.value) { corpo.servico = sel.value; servicoEscolhido = sel.value; }
-    const r = await chamar('/estimativas', { method:'POST', body: JSON.stringify(corpo) });
+    /* ★★★★★ ESTE PEDIDO ESPERA A IA ESCREVER O PROJETO INTEIRO, e com o
+       teto curto de antes ele morria aos 20 segundos (leva 78). O servidor
+       seguia trabalhando e gravava a estimativa depois, entao o closer via
+       erro, clicava de novo e nascia uma segunda para a mesma oportunidade. */
+    const r = await chamar('/estimativas', { method:'POST', body: JSON.stringify(corpo),
+      tempo: window.TEMPO_IA });
     if (r.sem_modulos) {
       perguntasQueFaltam = r.perguntas || [];
       estimativa = null;
@@ -755,6 +847,8 @@ async function estimar(){
     erroDaEstimativa = e.message;
   }
   estimando = false;
+  clearInterval(relogioDaBarra);
+  relogioDaBarra = null;
   desenhar();
 }
 
@@ -934,6 +1028,9 @@ function montarNo(alvo, opcoes) {
   lev = null; falta = []; deQuantas = 0; sugestao = {}; erro = '';
   salvando = 0; salvoEm = null; falhouSalvar = '';
   estimativa = null; estimando = false; erroDaEstimativa = '';
+  /* ★★★ desmontar a tela tem de parar o relogio: o modulo e remontado a
+     cada abertura, e um intervalo por abertura se acumula em silencio. */
+  clearInterval(relogioDaBarra); relogioDaBarra = null; estimarComecouEm = 0;
   perguntasQueFaltam = null; porDentroAberto = false;
   servicos = []; servicoEscolhido = '';
   carregar();
