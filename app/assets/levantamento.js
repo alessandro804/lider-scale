@@ -151,6 +151,34 @@ const CSS = `
 .pordentro .estourou{ margin-top:10px; padding:11px 13px; border-radius: var(--raio-p);
   background: var(--ambar-leve); border:1px solid rgba(255,176,46,.3); }
 .pordentro .estourou .d{ font-size:12.5px; color:#FFDFA8; margin-bottom:9px; line-height:1.5; }
+/* ★★★ o passo fica DENTRO do card do investimento, encostado no prazo que
+   falta: num aviso solto mais abaixo, o closer leria o "prazo a definir" e
+   nao acharia o que fazer. */
+.orcamento .prazo-passo{ margin-top:7px; font-size:12px; line-height:1.5;
+  opacity:.82; max-width:46ch; }
+/* ★★★★★ O BONUS FICA FORA DA CONTA POR DENTRO, ao contrario do estouro de
+   faixa: o estouro e numero da nossa casa e o cliente nao precisa ver, mas o
+   bonus e exatamente o que o closer vai mostrar a ele. Esconder atras de um
+   botao faria o closer esquecer que existe.
+   ★★★ Violeta e nao ambar: nada aqui e aviso. */
+.bonus{ margin-top:14px; padding:14px 15px; border-radius: var(--raio-p);
+  border:1px solid var(--violeta); background: rgba(124,58,237,.07); }
+.bonus .r{ font-size:10.5px; letter-spacing:.9px; text-transform:uppercase;
+  color: var(--violeta-claro); font-weight:700; margin-bottom:7px;
+  display:flex; align-items:center; gap:6px; }
+.bonus h4{ margin:0 0 5px; font-size:15px; line-height:1.35; }
+.bonus p{ margin:0; font-size:13px; line-height:1.55; color: var(--tinta-2); }
+.bonus .porque{ margin-top:10px; padding-top:10px; border-top:1px solid var(--borda);
+  font-size:12.5px; line-height:1.5; color: var(--tinta-3); }
+.bonus .porque b{ display:block; font-size:10.5px; letter-spacing:.8px;
+  text-transform:uppercase; color: var(--tinta-3); margin-bottom:4px; }
+.bonus .acoes{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+/* ★★★ aprovado, a caixa perde os botoes e ganha a linha que diz onde ele
+   vai sair: o closer precisa saber que ja esta no papel, senao ele clica de
+   novo ou pergunta ao cliente duas vezes. */
+.bonus.posto{ background: rgba(124,58,237,.12); }
+.bonus .onde{ margin-top:10px; font-size:12px; color: var(--violeta-claro);
+  display:flex; align-items:center; gap:6px; }
 `;
 
 /* ★★★ o estilo entra uma vez so, na primeira montagem: a tela hospedeira nao
@@ -226,6 +254,9 @@ let porDentroAberto = false;
    porque sao da ULTIMA resposta do servidor e nao do que esta gravado. */
 let acimaDaFaixa = false;
 let precoPorHora = 0;
+/* ★★★ o piso entrou e segurou o preco: unico caso em que ele nao e a conta
+   por hora (leva 77). */
+let noPiso = false;
 
 /* ★★★ os blocos sao a ORDEM DA CONVERSA, e nao a ordem das colunas no banco:
    quem e o cliente, o que doi, o que o sistema precisa ter, e so no fim
@@ -304,6 +335,8 @@ const ICO = {
   /* conta: a calculadora da conta por dentro, que e do closer e nao do cliente */
   /* baixar: o PDF do orcamento, o mesmo icone do Radar */
   baixar: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path>',
+  /* presente: o bonus exclusivo da reuniao, caixa com laco */
+  presente: '<rect x="3" y="8" width="18" height="13" rx="2"></rect><path d="M3 12h18"></path><path d="M12 8v13"></path><path d="M12 8C10 8 8 7 8 5.5S9 3 10 3s2 2 2 5z"></path><path d="M12 8c2 0 4-1 4-2.5S15 3 14 3s-2 2-2 5z"></path>',
   conta: '<rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 7h8"></path><path d="M8 12h.01"></path><path d="M12 12h.01"></path><path d="M16 12h.01"></path><path d="M8 16h.01"></path><path d="M12 16h.01"></path><path d="M16 16h.01"></path>',
 };
 function icone(c, tam){
@@ -530,7 +563,28 @@ function oOrcamento(){
   html += '<div class="orcamento">' +
     '<div class="rotulo">' + esc(t('lv.investimento')) + '</div>' +
     '<div class="valor">' + esc(emReais(e.preco_centavos)) + '</div>' +
-    '<div class="prazo">' + esc(t('lv.em_semanas').replace('{{n}}', e.semanas)) + '</div>' +
+    /* ★★★★★ "ENTREGA EM 0 SEMANAS" SAIU DAQUI (leva 77). Ele viu na tela,
+       com o preco ja adotado pela tabela de horas, e zero semana nao e
+       prazo: e a ausencia de capacidade cadastrada escrita como se fosse
+       uma promessa de entrega imediata.
+
+       ★★★★★ O MOTOR JA SABIA RESPONDER ISSO DESDE A LEVA 71, e o PDF ja
+       imprimia "prazo a definir". So a tela nunca foi corrigida: ela
+       escrevia o numero sem olhar. Mesmo buraco do `faixa_sugerida`, que a
+       rota manda e tela nenhuma desenha.
+
+       ★★★★ E A REGRA SAI DE `semanas`, e nao de um aviso que so vem em
+       algumas rotas: recarregar a estimativa traz `semanas` sempre, e
+       projeto com horas nunca entrega em zero semana. O que nao pode e
+       depender de qual rota trouxe o dado.
+
+       ★★★ E O CONSERTO E DELE, entao a tela diz o passo em vez de so faltar
+       com o numero. */
+    '<div class="prazo">' + (Number(e.semanas) > 0
+        ? esc(t('lv.em_semanas').replace('{{n}}', e.semanas))
+        : esc(t('lv.prazo_a_definir'))) + '</div>' +
+    (Number(e.semanas) > 0 ? ''
+      : '<div class="prazo-passo">' + esc(t('lv.prazo_sem_capacidade')) + '</div>') +
     '</div>';
 
   /* ★★★ a conta por dentro nasce FECHADA: ninguem vira a tela para o cliente
@@ -563,13 +617,74 @@ function oOrcamento(){
      ★★★★ E A TROCA E UM CLIQUE DELE, com os dois numeros a vista. Preco que
      sobe sozinho no meio de uma reuniao e a pior coisa que esta tela pode
      fazer. */
-  if (acimaDaFaixa && precoPorHora > Number(e.preco_centavos || 0)) {
+  /* ★★★★★ O BOTAO DE ADOTAR A CONTA POR HORA SAIU DAQUI (leva 77). Ele
+     corrigiu a regra em 07/12: a faixa e PISO, nao teto, e *"vamos manter
+     sempre a tabela por horas como padrao"*. A conta por hora ja e o preco,
+     entao nao ha mais um segundo numero para escolher.
+
+     ★★★★★ E MANTER O AVISO SERIA PIOR DO QUE INUTIL: com o preco saindo das
+     horas, a unica diferenca entre os dois numeros passou a ser o
+     arredondamento para baixo. O card diria "pela tabela daria
+     R$ 75.312,50 e a faixa esta cobrando R$ 75.300,00", um alarme sobre
+     doze reais, com o cliente olhando a tela.
+
+     ★★★★ NO LUGAR, O UNICO CASO QUE AINDA MERECE EXPLICACAO: o piso. E a
+     unica situacao em que o preco NAO e a conta por hora, e o closer precisa
+     do motivo certo para responder "por que nao baixa mais". Continua dentro
+     da conta por dentro, que nasce fechada: e numero da nossa casa. */
+  if (noPiso && precoPorHora > 0 && precoPorHora < Number(e.preco_centavos || 0)) {
     html += '<div class="estourou">' +
-      '<div class="d">' + esc(t('lv.acima_da_faixa')
-        .replace('{{faixa}}', emReais(e.preco_centavos))
-        .replace('{{hora}}', emReais(precoPorHora))) + '</div>' +
-      '<button type="button" class="btn btn-secundario" id="btnUsarHora">' +
-        esc(t('lv.usar_preco_hora').replace('{{v}}', emReais(precoPorHora))) + '</button>' +
+      '<div class="d">' + esc(t('lv.no_piso')
+        .replace('{{hora}}', emReais(precoPorHora))
+        .replace('{{piso}}', emReais(e.preco_centavos))) + '</div>' +
+    '</div>';
+  }
+  /* ★★★ passou da faixa e informacao, e nao decisao: o projeto cresceu para
+     fora do tamanho em que a IA o enquadrou. Sem botao, porque nao ha nada
+     para escolher. */
+  else if (acimaDaFaixa && Number(e.faixa_teto_centavos || 0) > 0) {
+    html += '<div class="estourou">' +
+      '<div class="d">' + esc(t('lv.passou_da_faixa')
+        .replace('{{faixa}}', emReais(e.faixa_teto_centavos))
+        .replace('{{preco}}', emReais(e.preco_centavos))) + '</div>' +
+    '</div>';
+  }
+
+  /* ★★★★★ O BONUS EXCLUSIVO (leva 77). Ele pediu em 07/12 que a IA sugira
+     *"algo alem do que o usuario esteja esperando (...) um bonus exclusivo
+     para ele que nao foi mencionado anteriormente (...) vai ajudar a fechar
+     o cliente na hora"*.
+
+     ★★★★★ E E A UNICA COISA DO SISTEMA QUE A IA INVENTA DO ZERO. Tudo o mais
+     ela deriva do que o cliente disse; isto ela propoe, num documento que
+     vira contrato duas telas depois. "IA sugere e nao age" e decisao
+     fundante deste projeto, e e aqui que ela mais pesa: sem este clique,
+     uma promessa que ninguem leu chega ao cliente.
+
+     ★★★★ O PORQUE SO APARECE ANTES DE APROVAR. Ele e argumento de venda,
+     escrito para o closer FALAR, e o closer vira a tela para o cliente o
+     tempo todo nesta reuniao. Aprovado, o cartao mostra o que o papel vai
+     mostrar, e nada alem. */
+  if (e.bonus && e.bonus.titulo) {
+    const posto = e.bonus.aprovado === true;
+    html += '<div class="bonus' + (posto ? ' posto' : '') + '">' +
+      '<div class="r">' + icone(ICO.presente, 13) + esc(t('lv.bonus')) + '</div>' +
+      '<h4>' + esc(e.bonus.titulo) + '</h4>' +
+      (e.bonus.entrega ? '<p>' + esc(e.bonus.entrega) + '</p>' : '') +
+      (!posto && e.bonus.porque
+        ? '<div class="porque"><b>' + esc(t('lv.bonus_porque')) + '</b>' +
+            esc(e.bonus.porque) + '</div>'
+        : '') +
+      (posto
+        ? '<div class="onde">' + icone(ICO.certo, 13) + esc(t('lv.bonus_no_papel')) + '</div>'
+        : '<div class="porque" style="border:0;padding-top:4px">' +
+            esc(t('lv.bonus_sugerido')) + '</div>' +
+          '<div class="acoes">' +
+            '<button type="button" class="btn btn-primario" id="btnBonusSim">' +
+              esc(t('lv.bonus_aprovar')) + '</button>' +
+            '<button type="button" class="btn btn-secundario" id="btnBonusNao">' +
+              esc(t('lv.bonus_recusar')) + '</button>' +
+          '</div>') +
     '</div>';
   }
   return html;
@@ -629,6 +744,7 @@ async function estimar(){
     } else {
       estimativa = r.estimativa || null;
       acimaDaFaixa = !!r.acima_da_faixa;
+      noPiso = !!r.no_piso;
       precoPorHora = Number(r.preco_por_hora_centavos) || 0;
     }
   } catch (e) {
@@ -722,31 +838,50 @@ function ligar(){
       });
     });
   });
-  /* ★★★★ ADOTAR O PRECO POR HORA e um ajuste da estimativa, e por isso passa
-     pela MESMA rota que o closer usa para mexer nos modulos: o preco
-     continua sendo do servidor, que e a regra desde a leva 35. */
-  if (el('btnUsarHora')) {
-    el('btnUsarHora').addEventListener('click', async function () {
-      const b = el('btnUsarHora');
-      b.disabled = true;
+  /* ★★★ AQUI FICAVA O BOTAO DE ADOTAR O PRECO POR HORA, e ele saiu com a
+     regra que o justificava (leva 77): a conta por hora virou o preco, e
+     nao ha mais um segundo numero para o closer escolher. O `ligar` de um
+     botao que nao e mais desenhado e lixo que engana quem vier depois. */
+
+  /* ★★★★★ A DECISAO SOBRE O BONUS (leva 77). Os dois botoes chamam a MESMA
+     rota com acoes diferentes: recusar nao e simplesmente nao clicar em
+     aprovar. Deixar o closer sem o botao de recusar faria o cartao ficar na
+     tela a reuniao inteira pedindo uma decisao que ele ja tomou.
+
+     ★★★★ RECUSAR NAO APAGA O TEXTO: ele volta com um clique se tiver sido
+     engano, e continua sendo o registro do que a IA ofereceu naquela
+     conversa. Quem decide isso e o servidor; aqui so se manda a acao. */
+  function decidirOBonus(qual) {
+    const id = qual === 'aprovar' ? 'btnBonusSim' : 'btnBonusNao';
+    const b = el(id);
+    if (!b) return;
+    b.addEventListener('click', async function () {
+      const sim = el('btnBonusSim');
+      const nao = el('btnBonusNao');
+      if (sim) sim.disabled = true;
+      if (nao) nao.disabled = true;
       try {
-        const r = await chamar('/estimativas/' + estimativa.id + '/modulos', {
+        const r = await chamar('/estimativas/' + estimativa.id + '/bonus', {
           method: 'PUT',
-          body: JSON.stringify({
-            modulos: (estimativa.modulos || []).map(function (m) {
-              return { nome: m.nome, horas: m.horas, complexidade: m.complexidade };
-            }),
-            usar_preco_por_hora: true,
-          }),
+          body: JSON.stringify({ acao: qual }),
         });
         estimativa = r.estimativa || estimativa;
-        acimaDaFaixa = false;
+        /* ★★★ recusado, o cartao sai da tela: o bonus continua guardado no
+           servidor, mas quem recusou nao precisa continuar olhando para ele
+           no meio da reuniao. */
+        if (qual === 'recusar' && estimativa.bonus) estimativa.bonus = null;
+        erroDaEstimativa = '';
       } catch (e) {
-        erroDaEstimativa = e.message;
+        /* ★★★★ O QUE O SERVIDOR DISSE, e nao um texto nosso: a recusa dele
+           ensina o passo (proposta ja enviada, estimativa sem bonus), e
+           trocar por uma frase generica deixaria o closer parado. */
+        erroDaEstimativa = e.message || t('lv.bonus_erro');
       }
       desenhar();
     });
   }
+  decidirOBonus('aprovar');
+  decidirOBonus('recusar');
 
   const estimarBtn = el('btnEstimar');
   if (estimarBtn) estimarBtn.addEventListener('click', estimar);
