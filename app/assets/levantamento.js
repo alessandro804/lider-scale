@@ -186,6 +186,29 @@ const CSS = `
    bonus e exatamente o que o closer vai mostrar a ele. Esconder atras de um
    botao faria o closer esquecer que existe.
    ★★★ Violeta e nao ambar: nada aqui e aviso. */
+/* ★★★★★ OS MODULOS LIGAVEIS (leva 82). Desligado fica RISCADO e apagado, e
+   nao some: o cliente muda de ideia no meio da frase, e uma lista que encolhe
+   faz o closer perder a conta do que ja tirou. */
+.entrega .dica-modulos{ font-size:12px; color: var(--tinta-3); margin:-4px 0 10px; }
+.entrega ul.ligaveis{ list-style:none; padding:0; margin:0; }
+.entrega ul.ligaveis li{ display:flex; align-items:flex-start; gap:10px;
+  padding:9px 0; border-bottom:1px solid var(--borda); }
+.entrega ul.ligaveis li:last-child{ border-bottom:0; }
+.entrega ul.ligaveis .texto{ flex:1 1 auto; min-width:0; }
+.entrega ul.ligaveis .texto b{ display:block; font-size:13.5px; font-weight:600; }
+.entrega ul.ligaveis .texto small{ display:block; font-size:12px; color: var(--tinta-3);
+  margin-top:2px; line-height:1.45; }
+.entrega ul.ligaveis .horas{ flex:0 0 auto; font-size:12px; color: var(--tinta-3);
+  font-variant-numeric: tabular-nums; padding-top:2px; }
+.entrega ul.ligaveis .liga{ flex:0 0 auto; width:26px; height:26px; border-radius:8px;
+  border:1px solid var(--violeta); background: rgba(124,58,237,.14);
+  color: var(--violeta-claro); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; padding:0; }
+.entrega ul.ligaveis li.fora .liga{ border-color: var(--borda-forte);
+  background:transparent; color: var(--tinta-3); }
+.entrega ul.ligaveis li.fora .texto b{ text-decoration:line-through; color: var(--tinta-3); }
+.entrega ul.ligaveis li.fora .texto small,
+.entrega ul.ligaveis li.fora .horas{ opacity:.5; }
 .bonus{ margin-top:14px; padding:14px 15px; border-radius: var(--raio-p);
   border:1px solid var(--violeta); background: rgba(124,58,237,.07); }
 .bonus .r{ font-size:10.5px; letter-spacing:.9px; text-transform:uppercase;
@@ -365,6 +388,8 @@ const ICO = {
   /* conta: a calculadora da conta por dentro, que e do closer e nao do cliente */
   /* baixar: o PDF do orcamento, o mesmo icone do Radar */
   baixar: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path>',
+  /* mais: liga de volta um modulo que o closer desligou */
+  mais: '<path d="M12 5v14"></path><path d="M5 12h14"></path>',
   /* presente: o bonus exclusivo da reuniao, caixa com laco */
   presente: '<rect x="3" y="8" width="18" height="13" rx="2"></rect><path d="M3 12h18"></path><path d="M12 8v13"></path><path d="M12 8C10 8 8 7 8 5.5S9 3 10 3s2 2 2 5z"></path><path d="M12 8c2 0 4-1 4-2.5S15 3 14 3s-2 2-2 5z"></path>',
   conta: '<rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 7h8"></path><path d="M8 12h.01"></path><path d="M12 12h.01"></path><path d="M16 12h.01"></path><path d="M8 16h.01"></path><path d="M12 16h.01"></path><path d="M16 16h.01"></path>',
@@ -496,12 +521,29 @@ function pergunta(campo, tipo){
           esc(t('lv.' + par[0])) + '</button>';
       }).join('') + '</div>';
   } else if (tipo === 'plataforma') {
+    /* ★★★★★ TRES ESCOLHAS, DOIS PRECOS (leva 82). Ele pediu *"selecionavel
+       para WEB, Mobile e aplicativo, pois muitos usuarios nao precisam de
+       aplicativo, precisam apenas dele online mesmo"*.
+
+       ★★★★★ E PERGUNTADO, confirmou que Web e Mobile sao a MESMA entrega: o
+       sistema nasce responsivo, e usar do computador ou do celular pelo
+       navegador e o mesmo trabalho. Por isso elas marcam juntas e nao mexem
+       no preco; so o aplicativo cobra.
+
+       ★★★★ A LINHA DE BAIXO DIZ ISSO EM PALAVRAS, e ela nao e enfeite: sem
+       ela, o closer desmarca "Mobile" na frente do cliente esperando o preco
+       cair, e tem de explicar por que nao caiu. */
     const v = lev ? lev.plataforma : null;
+    const temApp = v === 'web_mobile_app';
     dentro = '<div class="escolhas">' +
-      ['web', 'app', 'ambos'].map(function (x) {
-        return '<button type="button" class="escolha' + (v === x ? ' ativa' : '') +
-          '" data-plataforma="' + x + '">' + esc(t('lv.plat_' + x)) + '</button>';
-      }).join('') + '</div>';
+      '<button type="button" class="escolha ativa" data-plataforma="web_mobile" disabled>' +
+        esc(t('lv.plat_web')) + '</button>' +
+      '<button type="button" class="escolha ativa" data-plataforma="web_mobile" disabled>' +
+        esc(t('lv.plat_mobile')) + '</button>' +
+      '<button type="button" class="escolha' + (temApp ? ' ativa' : '') +
+        '" data-plataforma="' + (temApp ? 'web_mobile' : 'web_mobile_app') + '">' +
+        esc(t('lv.plat_app')) + '</button>' +
+      '</div><div class="ajuda">' + esc(t('lv.plat_dica')) + '</div>';
   } else {
     const tipoHtml = tipo === 'numero' ? 'number' : 'text';
     dentro = '<input type="' + tipoHtml + '" id="c_' + campo + '" data-campo="' + campo + '" ' +
@@ -622,14 +664,40 @@ function oOrcamento(){
   const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
   const modulos = Array.isArray(e.modulos) ? e.modulos : [];
 
-  /* ★★★★★ O QUE O CLIENTE VE: escopo em palavras, prazo e preco. Os modulos
-     aparecem pelo NOME e pelo que entregam, sem as horas de cada um: hora e
-     a conta da nossa casa, e mostra-la convida o cliente a negociar a nossa
-     produtividade em vez do valor do que ele recebe. */
-  let html = '<div class="entrega"><h3>' + esc(t('lv.o_que_entregamos')) + '</h3><ul>' +
-    modulos.map(function (m) {
-      return '<li>' + esc(m.nome || '') +
+  /* ══════════════════════════════════════════════════════════════════
+     O CLOSER LIGA E DESLIGA MODULO NA REUNIAO (leva 82)
+     ══════════════════════════════════════════════════════════════════
+     ★★★★★ ELE PEDIU EM 08/12: *"ser facil aqui do comercial ou closer tirar
+     alguma funcionalidade para baratear o projeto ou acrescentar alguma e
+     gerar o PDF novamente, precisa ser ajustavel essa questao aqui"*.
+
+     ★★★★★ A ROTA DE AJUSTE EXISTE DESDE A LEVA 64 e so era alcancada
+     reescrevendo o escopo e estimando de novo, o que troca a estimativa
+     inteira: modulos novos, horas novas, texto novo. Na reuniao isso e
+     inutil, porque o cliente pediu para tirar UMA coisa e o closer nao pode
+     devolver outro orcamento.
+
+     ★★★★ DESLIGAR NAO APAGA. O modulo fica na lista, riscado, e volta com
+     um clique: o cliente muda de ideia no meio da frase, e perder o texto
+     que a IA escreveu obrigaria a estimar tudo de novo.
+
+     ★★★ AS HORAS APARECEM AQUI AGORA, e isso mudou de regra na leva 82: o
+     comentario antigo dizia que hora e conta da nossa casa. Ele decidiu o
+     contrario, e para o cliente: *"quero que o usuario possa ver em horas o
+     que vamos entregar, assim para aumentar o valor percebido"*. */
+  let html = '<div class="entrega"><h3>' + esc(t('lv.o_que_entregamos')) + '</h3>' +
+    '<div class="dica-modulos">' + esc(t('lv.modulos_dica')) + '</div><ul class="ligaveis">' +
+    modulos.map(function (m, i) {
+      const fora = m.desligado === true;
+      const h = Number(m.horas) || 0;
+      return '<li class="' + (fora ? 'fora' : '') + '">' +
+        '<button type="button" class="liga" data-modulo="' + i + '" ' +
+          'aria-pressed="' + (fora ? 'false' : 'true') + '">' +
+          icone(fora ? ICO.mais : ICO.certo, 13) + '</button>' +
+        '<div class="texto"><b>' + esc(m.nome || '') + '</b>' +
         (m.entrega || m.descricao ? '<small>' + esc(m.entrega || m.descricao) + '</small>' : '') +
+        '</div>' +
+        (h > 0 ? '<span class="horas">' + esc(Number(h).toLocaleString(lingua)) + ' h</span>' : '') +
         '</li>';
     }).join('') + '</ul></div>';
 
@@ -939,6 +1007,44 @@ function ligar(){
      regra que o justificava (leva 77): a conta por hora virou o preco, e
      nao ha mais um segundo numero para o closer escolher. O `ligar` de um
      botao que nao e mais desenhado e lixo que engana quem vier depois. */
+
+  /* ★★★★★ LIGAR E DESLIGAR MODULO (leva 82). O clique manda a lista inteira
+     para a rota de ajuste, que recalcula preco e prazo e devolve a
+     estimativa nova: a conta e feita num lugar so, no servidor, e a tela
+     nunca soma nada por conta propria.
+
+     ★★★★ E O MODULO DESLIGADO VIAJA COM HORA ZERO, mantendo nome e texto.
+     Assim o preco cai de verdade e o closer continua vendo o que tirou, para
+     religar se o cliente voltar atras. Mandar a lista sem ele apagaria o
+     texto que a IA escreveu, e religar exigiria estimar tudo de novo. */
+  document.querySelectorAll('[data-modulo]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const i = Number(b.getAttribute('data-modulo'));
+      const lista = (estimativa.modulos || []).map(function (m, j) {
+        const desligado = j === i ? !(m.desligado === true) : (m.desligado === true);
+        return {
+          nome: m.nome, entrega: m.entrega || m.descricao || '',
+          complexidade: m.complexidade || 'media',
+          /* ★★★ `horas_cheias` guarda o tamanho original para o religar
+             devolver o mesmo modulo, e nao um de zero hora. */
+          horas_cheias: Number(m.horas_cheias || m.horas) || 0,
+          horas: desligado ? 0 : (Number(m.horas_cheias || m.horas) || 0),
+          desligado: desligado,
+        };
+      });
+      document.querySelectorAll('[data-modulo]').forEach(function (x) { x.disabled = true; });
+      try {
+        const r = await chamar('/estimativas/' + estimativa.id + '/modulos', {
+          method: 'PUT', body: JSON.stringify({ modulos: lista }),
+        });
+        estimativa = r.estimativa || estimativa;
+        erroDaEstimativa = '';
+      } catch (e) {
+        erroDaEstimativa = e.message;
+      }
+      desenhar();
+    });
+  });
 
   /* ★★★★★ A DECISAO SOBRE O BONUS (leva 77). Os dois botoes chamam a MESMA
      rota com acoes diferentes: recusar nao e simplesmente nao clicar em
