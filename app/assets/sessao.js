@@ -72,7 +72,7 @@ const Sessao = {
    desiste primeiro e o SERVIDOR, que sabe dizer por que (a IA nao respondeu,
    o provedor recusou, a resposta veio cortada). O navegador desistindo antes
    troca um motivo de verdade por "demorou demais". */
-const TEMPO_IA = 150000;
+const TEMPO_IA = 210000;
 
 async function chamar(caminho, opcoes) {
   // ★★★★★ FALHA DE REDE NAO PODE SUBIR CRUA ATE A TELA. Sem este try, o
