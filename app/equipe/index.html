@@ -32,8 +32,7 @@
 }
 .selo-eq.papel{ color: var(--violeta-200); border-color: var(--violeta-800); }
 .selo-eq.ativo{ color: var(--verde); border-color: var(--verde); }
-.selo-eq.espera{ color: var(--ambar); border-color: var(--ambar); }
-.selo-eq.vencido{ color: var(--ambar); border-color: var(--ambar); }
+.selo-eq.sem_acesso{ color: var(--ambar); border-color: var(--ambar); }
 .selo-eq.desativado{ color: var(--texto-3); border-color: var(--borda-forte); }
 .selo-eq.visao{ color: var(--violeta-200); border-color: var(--violeta-800); }
 
@@ -77,7 +76,7 @@
     <div class="pe">
       <button class="btn btn-secundario" id="btnFechar"></button>
       <button class="btn btn-fantasma" id="btnDesativar"></button>
-      <button class="btn btn-secundario" id="btnLink"></button>
+      <button class="btn btn-secundario" id="btnSenha"></button>
       <button class="btn btn-principal" id="btnSalvar"></button>
     </div>
   </div>
@@ -150,7 +149,10 @@ let erro = '';
 let aviso = '';
 let aberto = null;   // null: gaveta fechada · {id:null}: novo · {id:n}: membro
 
-async function carregar(){
+async function carregar(opcoes){
+  /* ★★★ trocar a senha recarrega a lista mas mantem a gaveta aberta, para
+     o dono ver o aviso de que deu certo onde ele clicou (leva 80). */
+  const manter = !!(opcoes && opcoes.manterGaveta);
   try {
     const r = await chamar('/equipe');
     equipe = r.equipe || [];
@@ -161,14 +163,21 @@ async function carregar(){
     return;
   }
   desenhar();
+  if (manter && aberto) el('gavetaMembro').classList.add('aberta');
 }
 
-/* o estado de cada pessoa, numa palavra */
+/* ★★★★★ O ESTADO DE CADA PESSOA, NUMA PALAVRA. "espera" e "vencido"
+   sairam na leva 80: eles descreviam um convite pendente ou expirado, e
+   convite nao existe mais. Quem o dono cadastra ja nasce com senha, entao
+   so restam duas respostas de verdade.
+
+   ★★★ Quem entrou por convite ANTES desta leva e nunca o usou fica sem
+   senha e sem Google: cai em "sem acesso", e o dono resolve com o campo de
+   senha nova, que e exatamente o caminho que substituiu o convite. */
 function estadoDe(m){
   if (!m.ativo) return 'desativado';
   if (m.tem_senha || m.tem_google) return 'ativo';
-  if (m.convite_aberto) return 'espera';
-  return 'vencido';
+  return 'sem_acesso';
 }
 
 function desenhar(){
@@ -242,6 +251,18 @@ function abrir(id){
        servidor vai recusar. */
     el('membroCorpo').innerHTML = caixa('neutro', t('eq.eu_dica'));
   } else if (novo) {
+    /* ★★★★★ O CELULAR SAIU E A SENHA ENTROU (leva 80). Ele pediu: *"nao
+       quero que seja via convite e sim ele cadastra o e-mail e a senha e
+       pronto, o usuario ja fica funcional"*.
+
+       ★★★★ O celular existia para mandar o LINK do convite por WhatsApp.
+       Sem link nao ha o que mandar, e a senha nao vai por ali: ela ficaria
+       num aplicativo de mensagem, no celular de duas pessoas, para sempre.
+
+       ★★★ A senha fica como `type="text"`, e nao `password`: quem digita e
+       o dono, numa senha que ele vai DITAR para outra pessoa, e esconder o
+       que ele mesmo esta escrevendo so faz ele errar e ter de trocar
+       depois. */
     el('membroCorpo').innerHTML =
       campoDeNome('') +
       '<div class="campo"><label for="campoEmail">' + t('eq.email') + '</label>' +
@@ -249,34 +270,44 @@ function abrir(id){
         '<div class="ajuda">' + t('eq.email_dica') + '</div></div>' +
       '<div class="par">' +
         campoDePapel('closer') +
-        '<div class="campo"><label for="campoCelular">' + t('eq.celular') + '</label>' +
-          '<input id="campoCelular" type="tel" inputmode="tel" value="" placeholder="5537999990000">' +
-          '<div class="ajuda">' + t('eq.celular_dica') + '</div></div>' +
+        '<div class="campo"><label for="campoSenha">' + t('eq.senha') + '</label>' +
+          '<input id="campoSenha" type="text" autocomplete="off" value="">' +
+          '<div class="ajuda">' + t('eq.senha_dica') + '</div></div>' +
       '</div>';
     ligarPapelDica();
   } else {
     const estado = estadoDe(aberto);
     let cab = '';
-    if (estado === 'espera') {
-      cab = caixa('neutro', t('eq.espera_dica').replace('{{dia}}', emData(aberto.convite_expira_em)));
-    } else if (estado === 'vencido') {
-      cab = caixa('atencao', t('eq.vencido_dica'));
+    if (estado === 'sem_acesso') {
+      cab = caixa('atencao', t('eq.sem_acesso_dica'));
     } else if (estado === 'desativado') {
       cab = caixa('neutro', t('eq.desativado_dica'));
     }
+    /* ★★★★★ O CAMPO DA SENHA NOVA FICA NA PROPRIA GAVETA (leva 80), e nao
+       atras de um botao que troca a tela inteira: o dono abre a pessoa,
+       digita e clica. Era um botao "gerar link novo" porque o link nao
+       existia antes de ser pedido; a senha ele ja sabe qual vai ser.
+
+       ★★★★ E ele avisa que as sessoes caem, ANTES do clique. O servidor
+       derruba, e descobrir isso depois, quando a pessoa ligar dizendo que
+       foi desconectada, e tarde. */
     el('membroCorpo').innerHTML = cab +
       campoDeNome(aberto.nome) +
       campoDePapel(aberto.papel) +
-      campoDaVisao(aberto);
+      campoDaVisao(aberto) +
+      (souEu || !aberto.ativo ? '' :
+        '<div class="campo"><label for="campoSenhaNova">' + t('eq.senha_nova') + '</label>' +
+          '<input id="campoSenhaNova" type="text" autocomplete="off" value="">' +
+          '<div class="ajuda">' + t('eq.senha_nova_dica') + '</div></div>');
     ligarPapelDica();
   }
 
   el('btnSalvar').style.display = souEu ? 'none' : '';
-  el('btnSalvar').textContent = novo ? t('eq.convidar') : t('eq.salvar');
+  el('btnSalvar').textContent = novo ? t('eq.cadastrar') : t('eq.salvar');
   el('btnDesativar').style.display = (novo || souEu) ? 'none' : '';
   el('btnDesativar').textContent = (!novo && !aberto.ativo) ? t('eq.reativar') : t('eq.desativar');
-  el('btnLink').style.display = (novo || souEu || !aberto.ativo) ? 'none' : '';
-  el('btnLink').textContent = t('eq.novo_link');
+  el('btnSenha').style.display = (novo || souEu || !aberto.ativo) ? 'none' : '';
+  el('btnSenha').textContent = t('eq.trocar_senha');
   el('gavetaMembro').classList.add('aberta');
 }
 
@@ -325,45 +356,9 @@ function ligarPapelDica(){
   mostrar();
 }
 
-/* ★★★★ O LINK APARECE UMA VEZ, e a caixa diz isso com todas as letras: o
-   banco guarda so a impressao do link (mesma regra das sessoes), entao
-   fechar a gaveta sem copiar significa gerar outro. */
-function mostrarLink(convite){
-  const zap = convite.whatsapp || {};
-  let nota = t('eq.link_uma_vez');
-  if (zap.enviado) nota = t('eq.link_zap_foi') + ' ' + nota;
-  else if (zap.motivo && zap.motivo !== 'sem_celular') nota = t('eq.link_zap_nao_foi') + ' ' + nota;
-
-  el('membroCorpo').innerHTML =
-    '<div class="link-caixa">' +
-      '<div class="titulo">' + t('eq.link_titulo') + '</div>' +
-      '<div class="linha">' +
-        '<input id="campoLink" type="text" readonly value="' + esc(convite.link) + '">' +
-        '<button type="button" class="btn btn-principal" id="btnCopiar">' + t('eq.copiar') + '</button>' +
-      '</div>' +
-      '<div class="nota">' + esc(nota) + ' ' +
-        t('eq.link_vence').replace('{{dia}}', emData(convite.expira_em)) + '</div>' +
-    '</div>';
-
-  el('btnSalvar').style.display = 'none';
-  el('btnDesativar').style.display = 'none';
-  el('btnLink').style.display = 'none';
-
-  el('btnCopiar').addEventListener('click', async function () {
-    const campo = el('campoLink');
-    campo.select();
-    let copiou = false;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(campo.value);
-        copiou = true;
-      } else {
-        copiou = document.execCommand('copy');
-      }
-    } catch (e) { copiou = false; }
-    el('btnCopiar').textContent = copiou ? t('eq.copiado') : t('eq.copie_a_mao');
-  });
-}
+/* ★★★★★ AQUI MORAVA `mostrarLink`, a caixa que exibia o link do convite uma
+   unica vez com o botao de copiar. Saiu na leva 80: nao ha mais link
+   nenhum, e a senha quem escolheu foi o dono. */
 
 async function salvar(){
   const botao = el('btnSalvar');
@@ -373,18 +368,20 @@ async function salvar(){
   el('membroAviso').innerHTML = '';
   try {
     if (!aberto.id) {
-      const r = await chamar('/equipe', { method: 'POST', body: JSON.stringify({
+      await chamar('/equipe', { method: 'POST', body: JSON.stringify({
         nome: el('campoNome').value,
         email: el('campoEmail').value,
         papel: el('campoPapel').value,
-        celular: el('campoCelular').value,
+        senha: el('campoSenha').value,
       }) });
-      el('membroTitulo').textContent = r.usuario.nome;
-      el('membroSub').textContent = r.usuario.email;
-      mostrarLink(r.convite);
-      aviso = t('eq.convidado');
-      const lista = await chamar('/equipe');
-      equipe = lista.equipe || [];
+      /* ★★★★★ A GAVETA FECHA E A LISTA RECARREGA, como em qualquer outro
+         cadastro (leva 80). Antes ela ficava aberta mostrando o link do
+         convite, que era a unica vez que aquele link existia; a senha quem
+         escolheu foi o dono, entao nao ha nada para ele copiar daqui. */
+      el('gavetaMembro').classList.remove('aberta');
+      aviso = t('eq.cadastrado');
+      await carregar();
+      return;
     } else {
       /* a chave so vai quando existe na tela: para quem ve por papel ela
          nem e desenhada, e mandar o campo faria o servidor recusar */
@@ -425,17 +422,26 @@ async function desativar(){
   botao.disabled = false;
 }
 
-async function linkNovo(){
-  const botao = el('btnLink');
+/* ★★★★★ TROCAR A SENHA DE QUEM PERDEU (leva 80). Era "gerar link novo", e
+   virou "trocar a senha" pela escolha dele: *"o dono troca a senha na hora,
+   igual ao cadastro"*.
+
+   ★★★★ A TELA AVISA QUE AS SESSOES CAEM, porque o servidor as derruba e
+   quem clica precisa saber: o caso que traz alguem aqui e "perdi o acesso",
+   mas o caso irmao e "demiti e preciso tirar agora". */
+async function trocarSenha(){
+  const botao = el('btnSenha');
+  const campo = el('campoSenhaNova');
+  if (!campo) return;
   botao.disabled = true;
   el('membroAviso').innerHTML = '';
   try {
-    const r = await chamar('/equipe/' + aberto.id + '/acesso', {
-      method: 'POST', body: JSON.stringify({}),
+    await chamar('/equipe/' + aberto.id + '/senha', {
+      method: 'PATCH', body: JSON.stringify({ senha: campo.value }),
     });
-    mostrarLink(r.convite);
-    const lista = await chamar('/equipe');
-    equipe = lista.equipe || [];
+    campo.value = '';
+    el('membroAviso').innerHTML = caixa('neutro', t('eq.senha_trocada'));
+    await carregar({ manterGaveta: true });
   } catch (e) {
     el('membroAviso').innerHTML = caixa('erro', e.message);
   }
@@ -448,7 +454,7 @@ el('btnNovo').textContent = t('eq.novo');
 el('btnFechar').textContent = t('eq.fechar');
 el('btnSalvar').textContent = t('eq.salvar');
 el('btnDesativar').textContent = t('eq.desativar');
-el('btnLink').textContent = t('eq.novo_link');
+el('btnSenha').textContent = t('eq.trocar_senha');
 
 el('btnNovo').addEventListener('click', function () { abrir(null); });
 el('btnFechar').addEventListener('click', function () {
@@ -457,7 +463,7 @@ el('btnFechar').addEventListener('click', function () {
 });
 el('btnSalvar').addEventListener('click', salvar);
 el('btnDesativar').addEventListener('click', desativar);
-el('btnLink').addEventListener('click', linkNovo);
+el('btnSenha').addEventListener('click', trocarSenha);
 el('gavetaMembro').addEventListener('click', function (ev) {
   if (ev.target === el('gavetaMembro')) { el('gavetaMembro').classList.remove('aberta'); desenhar(); }
 });
