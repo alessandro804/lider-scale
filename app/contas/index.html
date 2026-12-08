@@ -417,9 +417,12 @@ function desenharGaveta(c, equipe, lugares, planos){
       return;
     } catch (e) {
       el('contaAviso').innerHTML = caixa('erro', e.message);
+    } finally {
+      /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+         `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+      b.disabled = false;
+      b.textContent = antes;
     }
-    b.disabled = false;
-    b.textContent = antes;
   };
 
   el('btnInterna').addEventListener('click', function () {

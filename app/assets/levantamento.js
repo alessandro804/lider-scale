@@ -794,9 +794,12 @@ async function baixarOOrcamento(){
     erroDaEstimativa = e.message || t('lv.pdf_falhou');
     desenhar();
     return;
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    b.disabled = false;
+    b.innerHTML = antes;
   }
-  b.disabled = false;
-  b.innerHTML = antes;
 }
 
 async function estimar(){

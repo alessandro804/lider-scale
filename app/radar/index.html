@@ -1228,9 +1228,12 @@ async function abrirOArquivo(){
   } catch (e) {
     erro = e.message;
     desenhar();
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    b.disabled = false;
+    b.innerHTML = antes;
   }
-  b.disabled = false;
-  b.innerHTML = antes;
 }
 
 function desenharOArquivo(){
@@ -1368,9 +1371,12 @@ async function comprarMoedas(){
     b.disabled = false;
     b.textContent = antes;
     return;
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    b.disabled = false;
+    b.textContent = antes;
   }
-  b.disabled = false;
-  b.textContent = antes;
 }
 
 async function baixarALista(){
@@ -1418,9 +1424,12 @@ async function baixarALista(){
   } catch (e) {
     erro = e.message;
     desenhar();
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    b.disabled = false;
+    b.innerHTML = antes;
   }
-  b.disabled = false;
-  b.innerHTML = antes;
 }
 
 function avisar(texto){ avisoAtual = texto; }
@@ -1925,8 +1934,11 @@ async function previa(){
   } catch (e) {
     resumo = null;
     el('listaAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    botao.disabled = false;
   }
-  botao.disabled = false;
   desenharResumo();
   desenharBotoes();
 }
@@ -2069,8 +2081,11 @@ async function criar(){
     await recarregarListas();
   } catch (e) {
     el('listaAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    botao.disabled = false;
   }
-  botao.disabled = false;
   desenharBotoes();
 }
 

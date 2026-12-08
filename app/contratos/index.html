@@ -436,9 +436,12 @@ async function baixarPdf(){
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   } catch (e) {
     el('contratoAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    b.disabled = false;
+    b.textContent = antes;
   }
-  b.disabled = false;
-  b.textContent = antes;
 }
 
 function oQueFoiEditado(){
@@ -474,9 +477,12 @@ async function salvarContrato(seguir){
     await recarregarLista();
   } catch (e) {
     el('contratoAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    botao.disabled = false;
+    botao.textContent = antes;
   }
-  botao.disabled = false;
-  botao.textContent = antes;
 }
 
 async function cancelarContrato(){
@@ -574,9 +580,12 @@ async function salvarModelo(){
     desenhar();
   } catch (e) {
     el('modeloAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    botao.disabled = false;
+    botao.textContent = antes;
   }
-  botao.disabled = false;
-  botao.textContent = antes;
 }
 
 /* ★★★★ O ARQUIVO VIRA TEXTO NO CAMPO, e nao vai direto para o banco: ele le
@@ -611,9 +620,12 @@ async function subirArquivo(ev){
     modelos = m.modelos || [];
   } catch (e) {
     el('modeloAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    botao.disabled = false;
+    botao.textContent = antes;
   }
-  botao.disabled = false;
-  botao.textContent = antes;
   ev.target.value = '';
 }
 

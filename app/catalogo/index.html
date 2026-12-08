@@ -971,9 +971,12 @@ async function salvar(){
        da propria gaveta: mandar a pessoa fechar para ler o erro seria
        esconder o erro */
     el('produtoAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    botao.disabled = false;
+    botao.textContent = antes;
   }
-  botao.disabled = false;
-  botao.textContent = antes;
 }
 
 async function arquivar(){
@@ -989,8 +992,11 @@ async function arquivar(){
     await carregar();
   } catch (e) {
     el('produtoAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    botao.disabled = false;
   }
-  botao.disabled = false;
 }
 
 // ── de pe ──────────────────────────────────────────────────────────────────

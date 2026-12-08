@@ -398,9 +398,12 @@ const Cadastro = {
         return;
       } catch (e) {
         erro(e.message);
+      } finally {
+        /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+           `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+        b.disabled = false;
+        b.textContent = T('oc.salvar');
       }
-      b.disabled = false;
-      b.textContent = T('oc.salvar');
     });
 
     document.getElementById('ocSair').addEventListener('click', function (ev) {
@@ -523,9 +526,12 @@ const Documento = {
           return;
         } catch (e) {
           erro(e.message);
+        } finally {
+          /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+             `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+          b.disabled = false;
+          b.textContent = T('doc.salvar');
         }
-        b.disabled = false;
-        b.textContent = T('doc.salvar');
       });
 
       document.getElementById('docDepois').addEventListener('click', function (ev) {

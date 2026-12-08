@@ -305,6 +305,10 @@ async function pagar() {
     throw new Error(t('mp.sem_valor'));
   } catch (e) {
     el('pagarErro').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao restauracao so dentro do `catch`: no caminho
+       que DEU CERTO o botao ficava morto, e e justamente o caminho que
+       ninguem testa (leva 81, ver equipe/). */
     b.disabled = false;
     b.textContent = antes;
   }
@@ -369,9 +373,12 @@ el('btnTrocar').onclick = async function () {
     await carregar();
   } catch (e) {
     el('gvAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    b.disabled = false;
+    b.textContent = antes;
   }
-  b.disabled = false;
-  b.textContent = antes;
 };
 
 // ═══════════════════════════════════════════════════════════════════════════

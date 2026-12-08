@@ -489,9 +489,12 @@ async function baixarPdf(){
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   } catch (e) {
     el('propostaAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    b.disabled = false;
+    b.textContent = antes;
   }
-  b.disabled = false;
-  b.textContent = antes;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

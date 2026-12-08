@@ -397,9 +397,25 @@ async function salvar(){
   } catch (e) {
     const teto = recadoDoTeto(e.dados);
     el('membroAviso').innerHTML = teto ? caixa('atencao', teto) : caixa('erro', e.message);
+  } finally {
+    /* ★★★★★ O `finally` NASCEU DE UM DEFEITO QUE ELE VIU NA TELA (leva 81):
+       cadastrou um, foi cadastrar o segundo, e o botao "Cadastrar" estava
+       morto. So voltava recarregando a pagina.
+
+       ★★★★★ A CAUSA ESTAVA AQUI DESDE ANTES, e eu a destapei. Os dois
+       caminhos terminam com `return`, e o `return` pulava estas duas linhas:
+       o botao ficava desabilitado para sempre. Ninguem via porque, ate a
+       leva 80, o cadastro chamava a caixa do link do convite, que ESCONDIA o
+       botao (`display = 'none'`). Tirei a caixa e o defeito apareceu.
+
+       ★★★★ `finally` e a forma certa porque ela nao depende de por onde a
+       funcao sai: `return` no meio, erro, caminho novo que alguem
+       acrescentar amanha. Linha de restauracao no fim do corpo e uma aposta
+       de que ninguem vai sair antes dela, e essa aposta ja foi perdida uma
+       vez neste mesmo arquivo. */
+    botao.disabled = false;
+    botao.textContent = antes;
   }
-  botao.disabled = false;
-  botao.textContent = antes;
 }
 
 async function desativar(){
@@ -418,8 +434,17 @@ async function desativar(){
     /* ★★★ reativar tambem ocupa um lugar, entao o mesmo recado serve aqui */
     const teto = recadoDoTeto(e.dados);
     el('membroAviso').innerHTML = teto ? caixa('atencao', teto) : caixa('erro', e.message);
+  } finally {
+    /* ★★★★★ `finally` EM VEZ DE LINHA SOLTA DEPOIS DO `catch` (leva 81).
+       Ele viu o defeito na tela de equipe: cadastrou um, foi cadastrar o
+       segundo, e o botao estava morto. O `return` dentro do `try` pulava
+       a restauracao, e o botao ficava desabilitado para sempre.
+    
+       ★★★ Varrendo o front apareceram outros com a MESMA forma. Em
+       varios deles o defeito nao aparecia por sorte: a tela fechava e o
+       botao era redesenhado. Sorte nao e conserto. */
+    botao.disabled = false;
   }
-  botao.disabled = false;
 }
 
 /* ★★★★★ TROCAR A SENHA DE QUEM PERDEU (leva 80). Era "gerar link novo", e
@@ -444,8 +469,17 @@ async function trocarSenha(){
     await carregar({ manterGaveta: true });
   } catch (e) {
     el('membroAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★★★ `finally` EM VEZ DE LINHA SOLTA DEPOIS DO `catch` (leva 81).
+       Ele viu o defeito na tela de equipe: cadastrou um, foi cadastrar o
+       segundo, e o botao estava morto. O `return` dentro do `try` pulava
+       a restauracao, e o botao ficava desabilitado para sempre.
+    
+       ★★★ Varrendo o front apareceram outros com a MESMA forma. Em
+       varios deles o defeito nao aparecia por sorte: a tela fechava e o
+       botao era redesenhado. Sorte nao e conserto. */
+    botao.disabled = false;
   }
-  botao.disabled = false;
 }
 
 // ── de pe ──────────────────────────────────────────────────────────────────
