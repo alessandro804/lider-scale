@@ -57,6 +57,17 @@ const CSS = `
 .escolha.ativa{ background: var(--violeta-900); border-color: var(--violeta-400); color:#fff; }
 .escolha:focus-visible{ outline:none; box-shadow: var(--brilho); }
 
+/* ★★★★★ O QUE JA VEM NA ENTREGA, e de proposito NAO parece botao (leva
+   83). Sem borda arredondada de pilula, sem fundo de superficie e sem
+   cursor de mao: nada aqui convida a clicar, porque clicar nao faz nada.
+   Web e Mobile eram botoes marcados e desligados, e ele clicou neles. */
+.jaVem{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:9px; }
+.selo-ok{
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:13px; font-weight:600; color: var(--verde, #34d399);
+  cursor:default;
+}
+
 /* ── o cabecalho que acompanha a reuniao ──────────────────────────────── */
 .andamento{
   display:flex; align-items:center; gap:14px; flex-wrap:wrap;
@@ -339,7 +350,21 @@ const BLOCOS = [
        deixa de ser o que o trabalho leva. O prazo agora sai das horas
        divididas pela capacidade da equipe, e o que o cliente precisa para
        uma data continua cabendo em Outras observacoes. */
-    ['orcamento_previsto','dinheiro'],
+    /* ★★★★★ `orcamento_previsto` SAIU DAQUI NA LEVA 83, pelo mesmo motivo
+       do prazo acima e dito por ele: *"isso aqui nao precisa de existir ou
+       perguntar, ja que e nos que estamos passando o orcamento para o
+       cliente"*.
+
+       A pergunta nasceu numa epoca em que o orcamento vinha depois, por
+       e-mail. Agora o preco sai ao vivo das horas e da faixa, na mesma
+       reuniao: perguntar quanto ele pensava em gastar passou a ser pedir
+       uma ancora contra o nosso proprio numero, e o closer que ouve
+       "pensei em 20 mil" tem de defender 75.300 sem ter ganhado nada em
+       troca.
+
+       A coluna fica no banco, como a do prazo, porque apagar dado que
+       clientes antigos ja deram seria perder historico. O que sai e a
+       pergunta e a CONTAGEM. */
     ['suporte','simnao'], ['suporte_obs','area'],
   ]},
   /* ★★★★★ AS OBSERVACOES SAIRAM DE DENTRO DO BLOCO DA REVENDA (leva 70), e
@@ -533,15 +558,31 @@ function pergunta(campo, tipo){
        ★★★★ A LINHA DE BAIXO DIZ ISSO EM PALAVRAS, e ela nao e enfeite: sem
        ela, o closer desmarca "Mobile" na frente do cliente esperando o preco
        cair, e tem de explicar por que nao caiu. */
-    const v = lev ? lev.plataforma : null;
-    const temApp = v === 'web_mobile_app';
-    dentro = '<div class="escolhas">' +
-      '<button type="button" class="escolha ativa" data-plataforma="web_mobile" disabled>' +
-        esc(t('lv.plat_web')) + '</button>' +
-      '<button type="button" class="escolha ativa" data-plataforma="web_mobile" disabled>' +
-        esc(t('lv.plat_mobile')) + '</button>' +
+    /* ★★★★★ WEB E MOBILE NAO SAO BOTAO, e virar isto em botao desligado
+       custou a leva 83. Eu desenhei os tres como `button class="escolha
+       ativa" disabled`: eles PARECEM marcados, e marcado convida a clicar
+       para desmarcar. Ele clicou, nada aconteceu, e a tela nao tinha como
+       explicar que aquilo nunca foi clicavel.
+
+       ★★★★ Controle que nao responde a um clique e pior do que controle
+       ausente: o closer fica sem saber se a tela travou ou se ele errou o
+       alvo, e isso no meio da reuniao. Entao o que ja vem na entrega e
+       TEXTO, com icone de confirmado, e nao fica onde a mao vai bater. */
+    const temApp = !!(lev && lev.plataforma === 'web_mobile_app');
+    dentro = '<div class="jaVem">' +
+      '<span class="selo-ok">' + icone(ICO.certo) + esc(t('lv.plat_web')) + '</span>' +
+      '<span class="selo-ok">' + icone(ICO.certo) + esc(t('lv.plat_mobile')) + '</span>' +
+      '</div>' +
+      /* ★★★★★ UM BOTAO SO, e o estado dele NAO mora no atributo. A versao
+         anterior guardava no `data-plataforma` o valor que o botao ia virar
+         no proximo clique, e o HTML nao se redesenhava depois de salvar: o
+         atributo ficava velho, o segundo clique mandava o mesmo valor que ja
+         estava gravado, a comparacao dava igual e o codigo APAGAVA a
+         resposta. Dois cliques e a plataforma voltava a nao respondida, de
+         graca, sem aviso. Estado em dois lugares sempre chega nisso. */
+      '<div class="escolhas">' +
       '<button type="button" class="escolha' + (temApp ? ' ativa' : '') +
-        '" data-plataforma="' + (temApp ? 'web_mobile' : 'web_mobile_app') + '">' +
+        '" data-plataforma-app="1" aria-pressed="' + (temApp ? 'true' : 'false') + '">' +
         esc(t('lv.plat_app')) + '</button>' +
       '</div><div class="ajuda">' + esc(t('lv.plat_dica')) + '</div>';
   } else {
@@ -1095,17 +1136,26 @@ function ligar(){
     porDentroAberto = !porDentroAberto;
     el('porDentro').classList.toggle('aberta', porDentroAberto);
   });
-  document.querySelectorAll('[data-plataforma]').forEach(function (b) {
+  /* ★★★★★ O APLICATIVO E UM INTERRUPTOR, nao uma escolha entre varias.
+     A versao anterior reusava a pintura do sim/nao, que acende UM botao e
+     apaga os vizinhos. Aqui nao ha vizinho para apagar, e apagar Web e
+     Mobile ao acender o aplicativo foi metade do que ele viu como "nao
+     esta selecionando": dois selos se apagavam no mesmo clique.
+
+     ★★★★ A LEITURA VEM DO `lev`, sempre, e nao do DOM. Depois de salvar o
+     `lev` e a verdade, e o botao se pinta a partir dele. */
+  document.querySelectorAll('[data-plataforma-app]').forEach(function (b) {
     b.addEventListener('click', function () {
-      const x = b.getAttribute('data-plataforma');
-      /* ★★★ tocar de novo na escolha ja marcada DESMARCA: foi assim que o
-         closer desfaz uma resposta que entrou por engano, sem precisar de um
-         botao de limpar em cada pergunta. */
-      const virar = (lev && lev.plataforma === x) ? null : x;
+      const tinha = !!(lev && lev.plataforma === 'web_mobile_app');
+      /* ★★★ desligar o aplicativo volta para `web_mobile`, e NUNCA para
+         null: a plataforma e sempre pelo menos web e mobile, porque o
+         sistema nasce responsivo. Mandar null aqui apagaria uma resposta
+         que o cliente nem precisa dar. */
+      const virar = tinha ? 'web_mobile' : 'web_mobile_app';
       salvar({ plataforma: virar }).then(function () {
-        b.parentElement.querySelectorAll('.escolha').forEach(function (o) {
-          o.classList.toggle('ativa', virar !== null && o === b);
-        });
+        const ligado = !!(lev && lev.plataforma === 'web_mobile_app');
+        b.classList.toggle('ativa', ligado);
+        b.setAttribute('aria-pressed', ligado ? 'true' : 'false');
       });
     });
   });

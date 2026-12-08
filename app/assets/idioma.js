@@ -221,7 +221,11 @@ const TEXTOS = {
     'lv.bloco_sistema': 'O que o sistema precisa ter',
     'lv.bloco_sistema_sub': 'Funcionalidades, gente usando, onde roda e com o que conversa.',
     'lv.bloco_negocio': 'O negocio',
-    'lv.bloco_negocio_sub': 'Prazo, orcamento e suporte. Deixado por ultimo de proposito: perguntar orcamento antes de entender o problema e a maneira mais rapida de ouvir um numero baixo.',
+    /* ★★★★★ O SUBTITULO FALAVA DE PRAZO E DE ORCAMENTO, e as duas perguntas
+       ja tinham saido da tela (leva 70 e leva 83). Texto de tela que
+       descreve o sistema antigo e o mesmo defeito da leva 81: quem le fica
+       esperando um campo que nao vem, e para de confiar no resto do texto. */
+    'lv.bloco_negocio_sub': 'O suporte depois de entregue. O prazo e o valor nao se perguntam aqui: os dois saem do orcamento que voce gera nesta mesma tela.',
     'lv.bloco_observacoes': 'Mais alguma coisa',
     'lv.bloco_observacoes_sub': 'Tudo o que apareceu na conversa e nao coube nas perguntas acima. E o campo que mais ajuda a IA: numero de lojas, CNPJs, particularidades do negocio, o que ele ja tentou e nao deu certo.',
     'lv.bloco_revenda': 'E se voce revender',
@@ -1994,7 +1998,7 @@ const TEXTOS = {
     'lv.bloco_sistema': 'What the system needs to have',
     'lv.bloco_sistema_sub': 'Features, people using it, where it runs and what it talks to.',
     'lv.bloco_negocio': 'The deal',
-    'lv.bloco_negocio_sub': 'Timeline, budget and support. Left for last on purpose: asking about budget before understanding the problem is the fastest way to hear a low number.',
+    'lv.bloco_negocio_sub': 'Support after delivery. Timeline and price are not asked here: both come out of the quote you generate on this same screen.',
     'lv.bloco_observacoes': 'Anything else',
     'lv.bloco_observacoes_sub': 'Everything that came up in the conversation and did not fit the questions above. This is the field that helps the AI most: number of stores, tax IDs, quirks of the business, what they already tried that did not work.',
     'lv.bloco_revenda': 'What if you resell it',
@@ -3766,7 +3770,7 @@ const TEXTOS = {
     'lv.bloco_sistema': 'Que necesita tener el sistema',
     'lv.bloco_sistema_sub': 'Funcionalidades, gente usandolo, donde corre y con que conversa.',
     'lv.bloco_negocio': 'El negocio',
-    'lv.bloco_negocio_sub': 'Plazo, presupuesto y soporte. Dejado para el final a proposito: preguntar el presupuesto antes de entender el problema es la manera mas rapida de escuchar un numero bajo.',
+    'lv.bloco_negocio_sub': 'El soporte despues de entregado. El plazo y el valor no se preguntan aqui: los dos salen del presupuesto que usted genera en esta misma pantalla.',
     'lv.bloco_observacoes': 'Algo mas',
     'lv.bloco_observacoes_sub': 'Todo lo que aparecio en la conversacion y no cupo en las preguntas de arriba. Es el campo que mas ayuda a la IA: numero de tiendas, identificaciones fiscales, particularidades del negocio, lo que ya intento y no funciono.',
     'lv.bloco_revenda': 'Y si usted lo revende',
