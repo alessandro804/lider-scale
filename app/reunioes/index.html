@@ -912,15 +912,90 @@ function resultadoDaProposta(r, p){
   }
 
   const enviando = ocupado === 'pvenv-' + r.id;
+  const fechando = ocupado === 'pvfec-' + r.id;
   html += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
     '<a class="btn btn-secundario" href="../propostas/?id=' + encodeURIComponent(p.id) + '">' +
       esc(t('pv.abrir_proposta')) + '</a>' +
-    '<button class="btn btn-principal" data-pv-enviar="' + r.id + '"' + (enviando ? ' disabled' : '') + '>' +
+    '<button class="btn btn-secundario" data-pv-enviar="' + r.id + '"' + (enviando ? ' disabled' : '') + '>' +
       (enviando ? esc(t('pv.enviando')) : esc(t('pv.enviar'))) + '</button>' +
+    /* ★★★★★ O BOTAO QUE ELE PEDIU EM 09/12: *"Aprovando a apresentacao, o
+       closer ao clicar para prosseguir gera o contrato de imediato"*. Ele
+       fica ao lado do de enviar, e nao no lugar dele: quem nao fecha na
+       reuniao continua mandando o link da proposta, que e o caminho antigo
+       e continua inteiro. */
+    '<button class="btn btn-principal" data-pv-fechar="' + r.id + '"' + (fechando ? ' disabled' : '') + '>' +
+      (fechando ? esc(t('pv.fechando')) : esc(t('pv.fechar_agora'))) + '</button>' +
   '</div>';
   if (p.enviada) {
     html += caixa('certo', t('pv.enviada'));
   }
+  if (propondo[r.id] && propondo[r.id].contrato) html += painelDoContrato(r);
+  return html;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O PAINEL DO CLOSER (leva 85)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE DESCREVEU ESTE PAINEL EM 09/12: *"deve ser abrir um campo para o
+   Closer poder editar alguma coisa ou outra, adicionar uma clausula ou nao, e
+   colocar quando sera o primeiro pagamento do cliente"*. E, para o caso de o
+   negocio empacar: *"o Closer ja fala o que precisa e o contrato e refeito
+   automaticamente atualizado"*.
+
+   ★★★★★ E O LINK SO APARECE DEPOIS, embaixo do texto, de proposito. Mandar o
+   link antes de o closer ler o contrato que acabou de nascer e convidar a
+   mandar sem ler, que e exatamente o risco que a leva 84 cuidava deixando o
+   contrato em rascunho. Aqui a leitura nao sumiu: ela mudou de pessoa e de
+   hora, e acontece neste campo.
+
+   ★★★ A versao fica a vista porque ela e o que o cliente confere: toda
+   alteracao em contrato ja enviado sobe a versao, e a pagina dele recusa
+   assinatura de versao velha pedindo para recarregar.
+*/
+function painelDoContrato(r){
+  const pp = propondo[r.id];
+  const k = pp.contrato;
+  const salvando = ocupado === 'pvaj-' + r.id;
+  let html = '<div style="margin-top:16px;border-top:1px solid var(--borda);padding-top:15px">' +
+    '<div class="rotulinho">' + esc(t('pv.contrato_titulo')
+      .replace('{{n}}', k.numero || '').replace('{{v}}', String(k.versao || 1))) + '</div>';
+
+  /* ★★★★★ CONTRATO ASSINADO NAO ABRE PAINEL DE AJUSTE, e isto foi defeito
+     achado no navegador em 09/12: a tela abria a caixa de texto, o closer
+     digitava a clausula na frente do cliente, e so ao salvar levava a recusa.
+     Painel que abre para nao funcionar e pior do que botao que nao existe,
+     porque ele promete.
+
+     A regra e da leva 21 e nao mudou: contrato assinado nao se edita, nunca.
+     O que a tela faz agora e dizer isso antes, e oferecer o unico caminho que
+     resta, que e ver o papel. */
+  if (k.estado === 'assinado') {
+    html += caixa('certo', t('pv.contrato_assinado')) +
+      '<div style="margin-top:11px"><a class="btn btn-secundario" href="' + esc(pp.link || '#') +
+        '" target="_blank" rel="noopener">' + esc(t('pv.contrato_abrir')) + '</a></div></div>';
+    return html;
+  }
+
+  html +=
+    '<div class="campo"><label for="ctCorpo">' + esc(t('pv.contrato_texto')) + '</label>' +
+      '<textarea id="ctCorpo" rows="9">' + esc(k.corpo || '') + '</textarea></div>' +
+    '<div class="campo"><label for="ctData">' + esc(t('pv.contrato_data')) + '</label>' +
+      '<input id="ctData" type="date" value="' + esc(k.data_primeiro_pagamento || '') + '">' +
+      '<div class="ajuda">' + esc(t('pv.contrato_data_dica')) + '</div></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+      '<button class="btn btn-principal" data-pv-ajustar="' + r.id + '"' + (salvando ? ' disabled' : '') + '>' +
+        (salvando ? esc(t('pv.contrato_salvando')) : esc(t('pv.contrato_salvar'))) + '</button>' +
+      '<a class="btn btn-secundario" href="' + esc(pp.link || '#') + '" target="_blank" rel="noopener">' +
+        esc(t('pv.contrato_abrir')) + '</a>' +
+    '</div>';
+  if (pp.link) {
+    html += '<div class="campo" style="margin-top:12px">' +
+      '<label for="ctLink">' + esc(t('pv.contrato_link')) + '</label>' +
+      '<input id="ctLink" type="text" readonly value="' + esc(pp.link) + '">' +
+      '<div class="ajuda">' + esc(t('pv.contrato_link_dica')) + '</div></div>';
+  }
+  if (pp.erroContrato) html += caixa('erro', pp.erroContrato);
+  html += '</div>';
   return html;
 }
 
@@ -1394,6 +1469,63 @@ async function montarProposta(id){
   }
 }
 
+/* ★★★★★ UM CLIQUE, E O SERVIDOR FAZ AS DUAS COISAS NUMA TRANSACAO SO. A tela
+   nao manda enviar a proposta e depois criar o contrato: proposta enviada sem
+   contrato deixaria o closer na frente do cliente com um link que promete um
+   papel que nao existe, e e exatamente o estado que dois pedidos separados
+   produzem quando o segundo falha. */
+async function fecharNaReuniao(id){
+  const pp = propondo[id];
+  if (!pp || !pp.resultado) return;
+  ocupado = 'pvfec-' + id;
+  pp.erro = '';
+  pp.erroContrato = '';
+  desenhar();
+  try {
+    const r = await chamar('/propostas/' + pp.resultado.id + '/fechar',
+      { method: 'POST', body: JSON.stringify({}) });
+    ocupado = null;
+    pp.resultado.enviada = true;
+    pp.contrato = r.contrato;
+    pp.link = r.link;
+    desenhar();
+  } catch (e) {
+    ocupado = null;
+    pp.erro = e.message;
+    desenhar();
+  }
+}
+
+/* ★★★★ O TEXTO E A DATA SAO LIDOS DOS CAMPOS NA HORA DE SALVAR, e nao a cada
+   tecla: redesenhar enquanto a pessoa digita tira o foco do campo e come a
+   letra no meio. Mesma razao escrita na conta da estimativa, logo acima. */
+async function ajustarContratoDaReuniao(id){
+  const pp = propondo[id];
+  if (!pp || !pp.contrato) return;
+  const corpo = (document.getElementById('ctCorpo') || {}).value;
+  const data = (document.getElementById('ctData') || {}).value;
+  ocupado = 'pvaj-' + id;
+  pp.erroContrato = '';
+  desenhar();
+  try {
+    const r = await chamar('/contratos/' + pp.contrato.id, {
+      method: 'PATCH',
+      body: JSON.stringify({ corpo: corpo, data_primeiro_pagamento: data || null }),
+    });
+    ocupado = null;
+    pp.contrato = Object.assign({}, pp.contrato, {
+      corpo: r.contrato.corpo,
+      versao: r.contrato.versao,
+      data_primeiro_pagamento: (r.contrato.data_primeiro_pagamento || '').slice(0, 10),
+    });
+    desenhar();
+  } catch (e) {
+    ocupado = null;
+    pp.erroContrato = e.message;
+    desenhar();
+  }
+}
+
 async function enviarPropostaDaReuniao(id){
   const pp = propondo[id];
   if (!pp || !pp.resultado) return;
@@ -1489,6 +1621,12 @@ function ligarBotoes(){
   });
   document.querySelectorAll('[data-pv-enviar]').forEach(function (b) {
     b.addEventListener('click', function () { enviarPropostaDaReuniao(Number(b.getAttribute('data-pv-enviar'))); });
+  });
+  document.querySelectorAll('[data-pv-fechar]').forEach(function (b) {
+    b.addEventListener('click', function () { fecharNaReuniao(Number(b.getAttribute('data-pv-fechar'))); });
+  });
+  document.querySelectorAll('[data-pv-ajustar]').forEach(function (b) {
+    b.addEventListener('click', function () { ajustarContratoDaReuniao(Number(b.getAttribute('data-pv-ajustar'))); });
   });
   const ligar = el('btnLigarIa');
   if (ligar) ligar.addEventListener('click', () => mexerNaIa(true));

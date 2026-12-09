@@ -86,6 +86,22 @@ body{
   letter-spacing:.05em; text-transform:uppercase; }
 .dado .val{ font-size:17px; font-weight:720; margin-top:3px; font-variant-numeric:tabular-nums; }
 
+/* ── pagar (leva 85) ── */
+.pagar{ padding:24px 30px 28px; border-top:1px solid var(--borda); }
+.pagar h2{ font-size:17px; font-weight:700; margin-bottom:5px; }
+.pagar .sub{ font-size:13.5px; color: var(--tinta-2); margin-bottom:17px; }
+.pagar .dados{ margin-bottom:16px; }
+.pagar .botoes{ display:flex; gap:10px; flex-wrap:wrap; }
+.pagar .pix{ margin-top:17px; display:flex; gap:17px; align-items:flex-start; flex-wrap:wrap; }
+.pagar .pix img{ width:152px; height:152px; background:#fff; padding:7px; border-radius:9px; }
+.pagar .pix .lado{ flex:1 1 240px; min-width:0; }
+.pagar .codigo{
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
+  line-height:1.6; word-break:break-all; color: var(--tinta-2);
+  border:1px solid var(--borda); border-radius:9px; padding:11px 13px; margin:9px 0 11px;
+}
+.pagar .espera{ font-size:12.5px; color: var(--tinta-2); margin-top:13px; line-height:1.6; }
+
 /* ── assinar ── */
 .assinar{
   border-top:1px solid var(--borda); padding:24px 30px 28px; background: var(--papel-2);
@@ -202,6 +218,17 @@ const FRASES = {
     assinado_quem: 'Assinado por', assinado_doc: 'Documento',
     assinado_quando: 'Data e hora', assinado_resumo: 'Resumo digital do texto assinado',
     assinado_explica: 'Este resumo foi calculado sobre o texto exato que estava na tela no momento da assinatura. Qualquer alteracao posterior faz ele deixar de bater, e e assim que se confere que o contrato continua sendo o mesmo.',
+    pagar_titulo: 'Pagar o primeiro valor',
+    pagar_sub: 'O contrato esta assinado. Agora falta o primeiro pagamento, e ele pode ser feito aqui mesmo.',
+    pagar_valor: 'Valor', pagar_combinado: 'Combinado para',
+    pagar_pix: 'Pagar por Pix', pagar_cartao: 'Pagar por cartao',
+    pagar_gerando: 'Preparando a cobranca',
+    pagar_pix_rotulo: 'Abra o seu banco, escolha Pix copia e cola e use o codigo abaixo.',
+    pagar_copiar: 'Copiar o codigo', pagar_copiado: 'Codigo copiado',
+    pagar_abrir: 'Abrir a pagina de pagamento',
+    pagar_espera: 'Assim que o seu banco confirmar, esta pagina mostra o pagamento como recebido. Isso costuma levar alguns instantes.',
+    pagar_pago: 'Pagamento recebido',
+    pagar_erro: 'Nao foi possivel preparar a cobranca agora. Tente de novo em instantes.',
     vencido: 'O prazo deste contrato venceu.',
     vencido_sub: 'Fale com quem enviou para receber um atualizado.',
     mudou: 'Este contrato foi atualizado depois que esta pagina foi aberta.',
@@ -231,6 +258,17 @@ const FRASES = {
     assinado_quem: 'Signed by', assinado_doc: 'Tax ID',
     assinado_quando: 'Date and time', assinado_resumo: 'Digital digest of the signed text',
     assinado_explica: 'This digest was computed over the exact text on screen at the moment of signing. Any later change makes it stop matching, and that is how the agreement is confirmed to be the same one.',
+    pagar_titulo: 'Pay the first amount',
+    pagar_sub: 'The agreement is signed. The first payment is what is left, and it can be made right here.',
+    pagar_valor: 'Amount', pagar_combinado: 'Agreed for',
+    pagar_pix: 'Pay by Pix', pagar_cartao: 'Pay by card',
+    pagar_gerando: 'Preparing the charge',
+    pagar_pix_rotulo: 'Open your bank, choose Pix copy and paste, and use the code below.',
+    pagar_copiar: 'Copy the code', pagar_copiado: 'Code copied',
+    pagar_abrir: 'Open the payment page',
+    pagar_espera: 'As soon as your bank confirms, this page shows the payment as received. That usually takes a moment.',
+    pagar_pago: 'Payment received',
+    pagar_erro: 'The charge could not be prepared right now. Try again in a moment.',
     vencido: 'This agreement has expired.',
     vencido_sub: 'Contact whoever sent it to receive an updated one.',
     mudou: 'This agreement was updated after this page was opened.',
@@ -260,6 +298,17 @@ const FRASES = {
     assinado_quem: 'Firmado por', assinado_doc: 'Identificacion',
     assinado_quando: 'Fecha y hora', assinado_resumo: 'Resumen digital del texto firmado',
     assinado_explica: 'Este resumen fue calculado sobre el texto exacto que estaba en pantalla en el momento de la firma. Cualquier cambio posterior hace que deje de coincidir, y asi se confirma que el contrato sigue siendo el mismo.',
+    pagar_titulo: 'Pagar el primer importe',
+    pagar_sub: 'El contrato esta firmado. Falta el primer pago, y puede hacerse aqui mismo.',
+    pagar_valor: 'Importe', pagar_combinado: 'Acordado para',
+    pagar_pix: 'Pagar por Pix', pagar_cartao: 'Pagar con tarjeta',
+    pagar_gerando: 'Preparando el cobro',
+    pagar_pix_rotulo: 'Abra su banco, elija Pix copiar y pegar, y use el codigo de abajo.',
+    pagar_copiar: 'Copiar el codigo', pagar_copiado: 'Codigo copiado',
+    pagar_abrir: 'Abrir la pagina de pago',
+    pagar_espera: 'En cuanto su banco confirme, esta pagina muestra el pago como recibido. Suele tardar unos instantes.',
+    pagar_pago: 'Pago recibido',
+    pagar_erro: 'No fue posible preparar el cobro ahora. Intente de nuevo en instantes.',
     vencido: 'El plazo de este contrato vencio.',
     vencido_sub: 'Habla con quien lo envio para recibir uno actualizado.',
     mudou: 'Este contrato fue actualizado despues de abrir esta pagina.',
@@ -344,6 +393,12 @@ function recado(titulo, corpo){
 let contrato = null;
 let token = null;
 let erro = '';
+/* ★★★★★ O PAGAMENTO SO APARECE DEPOIS DA ASSINATURA, e foi a escolha dele em
+   09/12: assina primeiro, cobranca depois. A guarda de verdade esta na rota,
+   que recusa `pagar` sem assinatura: esconder o botao e cortesia com quem le
+   a tela, nunca a regra. */
+let pagamento = null;
+let relogioPagamento = null;
 
 function desenhar(k){
   contrato = k;
@@ -420,14 +475,155 @@ function desenhar(k){
         '</div>' +
       '</div>' +
       fim +
+      blocoDePagar() +
     '</div>' + seletorIdioma();
 
   ligarIdiomas();
   ligarBaixar();
+  ligarPagar();
   const botao = document.getElementById('btnAssinar');
   if (botao) botao.addEventListener('click', assinar);
 
   document.title = f('titulo') + ' ' + (k.numero || '');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O PAGAMENTO, NA MESMA PAGINA (leva 85)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ATE A LEVA 84 O CLIENTE SAIA DAQUI PARA PAGAR. Aceitava a proposta num
+   link, pagava la, e vinha para ca so assinar: duas paginas, duas visitas. No
+   fechamento ao vivo isso quer dizer mandar a pessoa embora da tela em que ela
+   acabou de assinar, com o closer olhando junto.
+
+   ★★★★ E ELE SO EXISTE DEPOIS DA ASSINATURA. Ver um botao de pagar acima de um
+   contrato ainda nao assinado convida a pagar antes de ler, que e o contrario
+   da ordem que ele escolheu.
+*/
+function blocoDePagar(){
+  if (!pagamento || !pagamento.pode) return '';
+  const c = pagamento.cobranca;
+  if (pagamento.recebido_em) {
+    return '<div class="pagar"><h2>' + ICO_CERTO + ' ' + f('pagar_pago') + '</h2></div>';
+  }
+
+  let dentro = '<div class="dados">' +
+    '<div class="dado"><div class="rot">' + f('pagar_valor') + '</div>' +
+      '<div class="val">' + texto(dinheiro(pagamento.valor_centavos)) + '</div></div>' +
+    (pagamento.combinado_para
+      ? '<div class="dado"><div class="rot">' + f('pagar_combinado') + '</div>' +
+        '<div class="val">' + texto(dataCombinada(pagamento.combinado_para)) + '</div></div>'
+      : '') +
+    '</div>';
+
+  if (c && c.copia_e_cola) {
+    dentro += '<div class="pix">' +
+      (c.qrcode ? '<img alt="" src="data:image/png;base64,' + texto(c.qrcode) + '">' : '') +
+      '<div class="lado">' +
+        '<div class="sub">' + f('pagar_pix_rotulo') + '</div>' +
+        '<div class="codigo" id="pixCodigo">' + texto(c.copia_e_cola) + '</div>' +
+        '<button class="btn btn-forte" id="btnCopiar">' + f('pagar_copiar') + '</button>' +
+      '</div></div>' +
+      '<div class="espera">' + f('pagar_espera') + '</div>';
+  } else if (c && c.link_pagamento) {
+    dentro += '<div class="botoes">' +
+      '<a class="btn btn-forte" href="' + texto(c.link_pagamento) + '" target="_blank" rel="noopener">' +
+        f('pagar_abrir') + '</a></div>' +
+      '<div class="espera">' + f('pagar_espera') + '</div>';
+  } else {
+    dentro += '<div class="botoes">' +
+      '<button class="btn btn-forte" id="btnPix">' + f('pagar_pix') + '</button>' +
+      '<button class="btn btn-fraco" id="btnCartao">' + f('pagar_cartao') + '</button>' +
+      '</div>';
+  }
+
+  return '<div class="pagar">' +
+    '<h2>' + f('pagar_titulo') + '</h2>' +
+    '<div class="sub">' + f('pagar_sub') + '</div>' +
+    dentro +
+    '<div id="pagarAviso"></div></div>';
+}
+
+/* ★★★ O dinheiro e formatado aqui e nao no servidor porque a moeda e a lingua
+   da tela andam juntas: o mesmo contrato aberto em espanhol mostra o mesmo
+   valor com a pontuacao que aquele leitor espera. */
+function dinheiro(centavos){
+  const n = Number(centavos || 0) / 100;
+  const mapa = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+  return n.toLocaleString(mapa[idiomaAtual()] || 'pt-BR',
+    { style: 'currency', currency: 'BRL' });
+}
+
+function ligarPagar(){
+  const pix = document.getElementById('btnPix');
+  if (pix) pix.addEventListener('click', function(){ pagar('pix'); });
+  const cartao = document.getElementById('btnCartao');
+  if (cartao) cartao.addEventListener('click', function(){ pagar('cartao'); });
+  const copiar = document.getElementById('btnCopiar');
+  if (copiar) copiar.addEventListener('click', function(){
+    const alvo = document.getElementById('pixCodigo');
+    if (!alvo) return;
+    const pronto = function(){ copiar.textContent = f('pagar_copiado'); };
+    /* ★★★ `navigator.clipboard` nao existe fora de https nem em navegador
+       antigo, e falhar calado seria pior que nao ter o botao: o caminho de
+       baixo seleciona o texto para a pessoa copiar na mao. */
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(alvo.textContent || '').then(pronto).catch(selecionar);
+    } else { selecionar(); }
+    function selecionar(){
+      const faixa = document.createRange();
+      faixa.selectNodeContents(alvo);
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(faixa);
+    }
+  });
+}
+
+async function pagar(forma){
+  const botao = document.getElementById(forma === 'pix' ? 'btnPix' : 'btnCartao');
+  if (botao) { botao.disabled = true; botao.textContent = f('pagar_gerando'); }
+  try {
+    const r = await fetch(API + '/c/' + encodeURIComponent(token) + '/pagar', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ forma: forma }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d && d.erro ? d.erro : f('pagar_erro'));
+    pagamento = Object.assign({}, pagamento, { cobranca: d.cobranca });
+    desenhar(contrato);
+    acompanharPagamento();
+  } catch (e) {
+    const aviso = document.getElementById('pagarAviso');
+    if (aviso) aviso.innerHTML = '<div class="espera">' + texto(e.message || f('pagar_erro')) + '</div>';
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = f(forma === 'pix' ? 'pagar_pix' : 'pagar_cartao');
+    }
+  }
+}
+
+/* ★★★★★ QUEM DIZ QUE O DINHEIRO ENTROU E O WEBHOOK, NUNCA ESTA TELA. Ela
+   apenas pergunta de tempos em tempos e redesenha quando a resposta muda.
+   Marcar como pago aqui seria a tela do cliente dando baixa no caixa.
+
+   ★★★ E o relogio se desliga sozinho quando o pagamento entra: pagina de
+   contrato fica aberta em aba esquecida, e perguntar para sempre e trafego
+   que nao compra nada. */
+function acompanharPagamento(){
+  if (relogioPagamento) { clearInterval(relogioPagamento); relogioPagamento = null; }
+  if (!pagamento || !pagamento.pode || pagamento.recebido_em) return;
+  relogioPagamento = setInterval(async function(){
+    try {
+      const r = await fetch(API + '/c/' + encodeURIComponent(token) + '/pagamento');
+      const d = await r.json();
+      if (!d || !d.ok || !d.pagamento) return;
+      const antes = pagamento && pagamento.recebido_em;
+      pagamento = d.pagamento;
+      if (!antes && pagamento.recebido_em) {
+        clearInterval(relogioPagamento); relogioPagamento = null;
+        desenhar(contrato);
+      }
+    } catch (e) { /* rede que piscou nao muda nada na tela */ }
+  }, 6000);
 }
 
 function botaoDeBaixar(){
@@ -493,7 +689,13 @@ async function assinar(){
 
     if (dados && dados.ok) {
       const atual = await carregar(token);
+      /* ★★★★★ A RESPOSTA DA ASSINATURA JA TRAZ O QUE PAGAR, e e por isso que
+         ela e usada aqui em vez de uma ida nova: o cliente acabou de assinar
+         com o closer olhando, e um segundo de tela sem o pagamento parece
+         que faltou alguma coisa. */
+      if (dados && dados.pagamento) pagamento = dados.pagamento;
       if (atual) desenhar(atual);
+      acompanharPagamento();
       return;
     }
     /* ★★★ O contrato mudou no meio: o recado vem com o botao de recarregar,
@@ -524,6 +726,10 @@ async function carregar(t){
   finally { clearTimeout(relogio); }
   const dados = await r.json().catch(function () { return null; });
   if (!r.ok || !dados || dados.ok === false) return null;
+  /* ★★★★ O PAGAMENTO VEM NA MESMA IDA, e nao numa segunda: quem abre um
+     contrato ja assinado precisa ver o que falta pagar na primeira pintura da
+     tela, e nao depois de um piscar. */
+  pagamento = dados.pagamento || null;
   return dados.contrato;
 }
 
@@ -542,6 +748,10 @@ async function carregar(t){
       return;
     }
     desenhar(k);
+    /* ★★★ quem volta a um contrato ja assinado e ainda nao pago cai aqui: a
+       tela passa a acompanhar sozinha, e mostra "recebido" sem ninguem
+       recarregar nada. */
+    acompanharPagamento();
   } catch (e) {
     recado(f('sem_rede'), f('sem_rede_sub'));
   }
