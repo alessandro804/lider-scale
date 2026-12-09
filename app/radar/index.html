@@ -495,7 +495,13 @@ async function carregar(){
     ]);
     saldo = m && m.saldo ? m.saldo : null;
     rodadaViva = rd && rd.rodada ? rd.rodada : null;
-    if (rd && rd.saldo != null) saldo = rd.saldo;
+    /* ★★★★ O SALDO E UM OBJETO, E `/radar/rodada` MANDA UM NUMERO: a rota da
+       rodada responde `saldo: saldo.total`, enquanto `/radar/moedas` responde
+       o objeto inteiro. Trocar um pelo outro fazia `saldo.total` virar
+       `undefined`, e `fichaDoSaldo` estourava no `toLocaleString`. Como quem
+       desenha a barra morria no meio, a tela inteira ficava nos esqueletos:
+       um numero no lugar errado derrubava o Radar todo, nao so a ficha. */
+    if (rd && rd.saldo != null) saldo = Object.assign({}, saldo || {}, { total: rd.saldo });
     extras.centavos = (rd && rd.centavos) || (m && m.saldo && m.saldo.centavos) || 1;
     extras.minimo_de_compra = (rd && rd.minimo_de_compra) || 1000;
     base = b.base || { pronta: false, tem: {} };
@@ -2319,7 +2325,9 @@ function acompanharRodada(){
     }
     const antes = rodadaViva;
     rodadaViva = r && r.rodada ? r.rodada : null;
-    if (r && r.saldo != null) saldo = r.saldo;
+    /* ★★★ mesma troca da carga inicial, e pelo mesmo motivo: a batida le a
+       rodada, e o saldo dela vem como numero. Ver o comentario la em cima. */
+    if (r && r.saldo != null) saldo = Object.assign({}, saldo || {}, { total: r.saldo });
 
     /* ★★★ a rodada voltou a andar: o pagamento entrou, e o codigo Pix na tela
        nao serve mais. Deixa-lo ali faria a pessoa pagar duas vezes. */
