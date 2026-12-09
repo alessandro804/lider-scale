@@ -232,6 +232,42 @@
   margin:16px 0 4px; font-size:12.5px; color: var(--texto-2);
 }
 .paginacao .btn{ padding:7px 13px; font-size:12.5px; }
+/* ═══════════════════════════════════════════════════════════════════════
+   O PAINEL DA RODADA (leva 84)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★ Ele mora no alto da tela, acima das listas, porque e trabalho
+   acontecendo agora: quem abre o Radar com uma rodada andando precisa ver
+   isso antes de qualquer outra coisa. */
+.rodada{
+  background: var(--superficie-2); border:1px solid var(--violeta-400);
+  border-radius: var(--raio); padding:16px 18px; margin:0 0 16px;
+}
+.rodada.esperando{ border-color: rgba(255,176,46,.45); }
+.rodada-topo{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.rodada-titulo{ font-weight:600; font-size:14.5px }
+.rodada-conta{ font-size:13px; color: var(--texto-2); font-variant-numeric: tabular-nums }
+/* ★★★ A barra e `div`, e nao `progress`: o elemento nativo nao aceita o tema
+   escuro da marca em todos os navegadores sem truque, e aqui o truque custa
+   mais que a barra. */
+.rodada-barra{
+  height:8px; border-radius:999px; background: var(--superficie-3);
+  overflow:hidden; margin:12px 0 10px;
+}
+.rodada-barra i{ display:block; height:100%; background: var(--violeta); transition: width .4s ease }
+.rodada-dizer{ font-size:13px; color: var(--texto-2); line-height:1.6 }
+.rodada-pe{ display:flex; gap:9px; flex-wrap:wrap; margin-top:13px }
+.rodada-pix{
+  margin-top:13px; padding-top:13px; border-top:1px solid var(--borda);
+  display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap;
+}
+.rodada-pix img{ width:148px; height:148px; border-radius: var(--raio-p); background:#fff; padding:7px }
+.rodada-pix .lado{ flex:1 1 240px; min-width:0 }
+.rodada-pix .codigo{
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
+  line-height:1.6; word-break:break-all; color: var(--texto-2);
+  background: var(--superficie); border:1px solid var(--borda);
+  border-radius: var(--raio-p); padding:10px 12px; margin:8px 0 10px;
+}
 .comandos{
   background: var(--superficie-2); border:1px solid var(--borda); border-radius: var(--raio-p);
   padding:12px 14px; margin:10px 0 0; font-size:12px; line-height:1.9;
@@ -389,7 +425,7 @@ function telefoneNaTela(v){
 // ═══════════════════════════════════════════════════════════════════════════
 let base = { pronta: false, tem: {} };
 let extras = { faltam: [], do_dono_do_sistema: false, pode_montar_lista: false, portes: {},
-               teto_padrao: 500, teto_maximo: 2000, teto_contagem: 20000, teto_dia_whatsapp: 40 };
+               teto_padrao: 500, volta: 2000, teto_contagem: 20000, teto_dia_whatsapp: 40 };
 /* a equipe so serve para distribuir a lista, e so quem distribui a carrega */
 let equipe = [];
 let buscas = [];
@@ -418,6 +454,13 @@ let selecionados = new Set();
    Quem muda o saldo e baixar e comprar, e os dois releem. */
 let saldo = null;
 let orcamento = null;
+/* ★★★★★ A RODADA VIVA E UMA SO POR CONTA, e e por isso que a tela nao guarda
+   id nenhum: ela pergunta o que esta acontecendo e recebe a rodada, ou nada.
+   E isso que faz a barra sobreviver a fechar a aba e voltar depois, de outro
+   computador, que e o unico jeito de trabalho em segundo plano valer a pena. */
+let rodadaViva = null;
+let relogioRodada = null;
+let compraPix = null;
 let compra = null;
 
 // a lista sendo montada na gaveta
@@ -443,11 +486,18 @@ async function carregar(){
     /* ★★★ o saldo entra na mesma ida, e a falha dele nao pode derrubar a
        tela: Radar sem saldo visivel ainda e Radar, e `null` faz a ficha
        simplesmente nao aparecer. */
-    const [b, l, m] = await Promise.all([
+    const [b, l, m, rd] = await Promise.all([
       chamar('/radar/base'), chamar('/radar/buscas'),
       chamar('/radar/moedas').catch(function () { return null; }),
+      /* ★★★ a rodada entra na mesma ida, e a falha dela tambem nao derruba a
+         tela: Radar sem a barra de progresso ainda e Radar. */
+      chamar('/radar/rodada').catch(function () { return null; }),
     ]);
     saldo = m && m.saldo ? m.saldo : null;
+    rodadaViva = rd && rd.rodada ? rd.rodada : null;
+    if (rd && rd.saldo != null) saldo = rd.saldo;
+    extras.centavos = (rd && rd.centavos) || (m && m.saldo && m.saldo.centavos) || 1;
+    extras.minimo_de_compra = (rd && rd.minimo_de_compra) || 1000;
     base = b.base || { pronta: false, tem: {} };
     extras = Object.assign(extras, {
       faltam: b.faltam || [],
@@ -455,7 +505,12 @@ async function carregar(){
       pode_montar_lista: !!b.pode_montar_lista,
       portes: b.portes || {},
       teto_padrao: b.teto_padrao || 500,
-      teto_maximo: b.teto_maximo || 2000,
+      /* ★★★★★ `teto_maximo` SAIU NA LEVA 84. Era ele que fazia o botao dizer
+         "Criar a lista com 2.000" enquanto a caixa de preco, logo acima,
+         dizia 50.000: os dois numeros saiam do mesmo campo por caminhos
+         diferentes, e so o botao passava por aqui. O que sobrou e `volta`,
+         que e de quanto em quanto o sistema traz, e nunca corta o pedido. */
+      volta: b.volta || 2000,
       teto_contagem: b.teto_contagem || 20000,
       teto_dia_whatsapp: b.teto_dia_whatsapp || 40,
     });
@@ -475,6 +530,9 @@ async function carregar(){
     return;
   }
   await carregarFila();
+  /* ★★★★ DEPOIS DA FILA, E NAO ANTES: quem abre o Radar com uma rodada
+     andando desde ontem ve a barra junto com a lista, e nao antes dela. */
+  acompanharRodada();
 }
 
 function enderecoDaLista(qual){
@@ -550,6 +608,7 @@ function desenhar(){
   }
   if (!extras.pode_montar_lista) html += caixa('neutro', t('rd.so_dono'));
 
+  html += painelDaRodada();
   html += listas();
   html += abas();
   html += '<div class="busca-linha">' +
@@ -1057,6 +1116,36 @@ function ligar(){
   const filtros = el('btnFiltros');
   if (filtros) filtros.addEventListener('click', function () {
     el('gavetaFiltros').classList.add('aberta');
+  });
+
+  /* ★★★ os botoes da rodada nascem e morrem com o painel, entao eles sao
+     ligados aqui, a cada desenho, e nunca uma vez no fim do arquivo. */
+  const completar = el('btnRodCompletar');
+  if (completar) completar.addEventListener('click', completarORodada);
+  const pararRod = el('btnRodParar');
+  if (pararRod) pararRod.addEventListener('click', pararARodada);
+  const copiar = el('btnRodCopiar');
+  if (copiar) copiar.addEventListener('click', function () {
+    const alvo = el('rodCodigo');
+    if (!alvo) return;
+    /* ★★★ `navigator.clipboard` nao existe fora de https e em navegador
+       antigo, e cair sem dizer nada seria pior que nao ter o botao: o
+       caminho de baixo seleciona o texto para a pessoa copiar na mao. */
+    const texto = alvo.textContent || '';
+    const pronto = function () { copiar.textContent = t('rd.rod_copiado'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(pronto).catch(function () {
+        const faixa = document.createRange();
+        faixa.selectNodeContents(alvo);
+        const sel = window.getSelection();
+        sel.removeAllRanges(); sel.addRange(faixa);
+      });
+    } else {
+      const faixa = document.createRange();
+      faixa.selectNodeContents(alvo);
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(faixa);
+    }
   });
 
   /* ★★★★ marcar NAO redesenha a lista: so a classe do cartao e a barra. */
@@ -1889,11 +1978,18 @@ function criteriosDaTela(){
    pergunta "quantas trazer" so faz sentido depois de a pessoa saber quantas
    existem. Antes do resumo ele vale o padrao, para o criterio da previa ser
    um criterio valido. */
+/* ★★★★★ UM CAMPO, UM NUMERO, E ELE NAO E CORTADO AQUI. Ate a leva 83 esta
+   funcao devolvia `Math.min(teto_maximo, pedido)` e o preco lia o valor cru
+   do campo: a mesma caixa de texto virava dois numeros diferentes na mesma
+   tela, e a pessoa nao tinha como saber qual valia.
+
+   Agora e um so, e ele e o que a pessoa pediu. Quem corta e o saldo, e isso
+   a tela diz com todas as letras logo abaixo do preco. */
 function quantasPedidas(){
   const c = el('campoTeto');
   const n = Number((c || {}).value || 0);
   if (!c || !Number.isFinite(n) || n < 1) return extras.teto_padrao;
-  return Math.min(extras.teto_maximo, Math.round(n));
+  return Math.max(1, Math.round(n));
 }
 
 function temLugar(){ return escolha.lugares.length > 0; }
@@ -1926,11 +2022,31 @@ async function previa(){
   el('listaAviso').innerHTML = '';
   try {
     const r = await chamar('/radar/previa', { method: 'POST', body: JSON.stringify({ criterios: cri }) });
-    resumo = {
-      quantas: Number(r.quantas || 0),
-      passou_do_teto: !!r.passou_do_teto,
-      teto_contagem: Number(r.teto_contagem || 0),
-    };
+    /* ★★★★★ A RESPOSTA INTEIRA, E NAO TRES CAMPOS ESCOLHIDOS A MAO. Esta
+       linha e o conserto do defeito numero um desta base, na setima vez que
+       ele aparece: campo que a rota manda e tela nenhuma desenha.
+
+       A rota manda `saldo`, `novas`, `ja_tenho`, `vai_trazer` e
+       `custa_no_maximo` desde a leva 57. Este objeto guardava `quantas`,
+       `passou_do_teto` e `teto_contagem`, e so. O estrago nao era um campo
+       faltando, eram tres funcoes inteiras que nunca rodaram:
+
+         · a linha do saldo, que o preco so desenha com `resumo.saldo`;
+         · a caixa ambar que avisa que a lista vai ser cortada, pelo mesmo;
+         · a linha "voce ja tem 1.369, vai trazer X novas", que e a leva 51
+           inteira, dependente de `resumo.ja_tenho`.
+
+       Tres pedacos de codigo escritos, revisados e mortos. Ele viu o
+       resultado disso na tela em 09/12: pediu 50.000 com saldo para 2.000 e
+       nada na tela disse uma palavra sobre saldo.
+
+       ★★★★ COPIAR TUDO E A FORMA CERTA, e nao listar os campos de agora: a
+       lista escrita a mao envelhece calada a cada campo novo da rota, que e
+       exatamente como este defeito nasceu. */
+    resumo = Object.assign({}, r);
+    resumo.quantas = Number(r.quantas || 0);
+    resumo.passou_do_teto = !!r.passou_do_teto;
+    resumo.teto_contagem = Number(r.teto_contagem || 0);
   } catch (e) {
     resumo = null;
     el('listaAviso').innerHTML = caixa('erro', e.message);
@@ -1989,9 +2105,13 @@ function desenharResumo(){
     '<div class="quantas">' + esc(quantas) + '</div>' +
     '<div class="dizer">' + esc(resumo.passou_do_teto ? t('rd.resumo_muitas') : t('rd.resumo_achou')) + '</div>' +
     linhaJaTenho +
+    /* ★★★★ O `max` SAIU DO CAMPO JUNTO COM O TETO. Um `max="2000"` num campo
+       de numero nao impede ninguem de digitar 50.000: ele so deixa o
+       navegador marcar o campo como invalido, calado, enquanto o sistema
+       corta por baixo. Agora nao ha o que cortar. */
     '<div class="campo"><label for="campoTeto">' + t('rd.teto') + '</label>' +
-      '<input id="campoTeto" type="number" min="1" max="' + extras.teto_maximo + '" value="' +
-      Math.min(extras.teto_padrao, resumo.passou_do_teto ? extras.teto_maximo : resumo.quantas) + '">' +
+      '<input id="campoTeto" type="number" min="1" value="' +
+      Math.min(extras.teto_padrao, Number(resumo.novas != null ? resumo.novas : resumo.quantas) || 1) + '">' +
       '<div class="ajuda">' + t('rd.teto_dica') + '</div></div>' +
     '<div id="precoDaLista"></div>' +
     '</div>';
@@ -2028,11 +2148,16 @@ function desenharOPreco(){
   const onde = el('precoDaLista');
   if (!onde || !resumo) return;
   const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
-  const campo = el('campoTeto');
-  const pedido = Math.max(1, Number(campo && campo.value) || extras.teto_padrao);
+  /* ★★★★★ O MESMO NUMERO DO BOTAO, PELA MESMA FUNCAO. Ate a leva 83 o preco
+     lia `campoTeto.value` direto e o botao passava por `quantasPedidas()`,
+     que cortava em 2.000: a tela mostrava "custa no maximo 50.000 moedas"
+     logo acima de um botao escrito "Criar a lista com 2.000". Dois numeros
+     da mesma caixa de texto nao podem sair por dois caminhos. */
+  const pedido = quantasPedidas();
   const novas = (resumo.novas == null) ? resumo.quantas : resumo.novas;
   const vaiTrazer = Math.min(pedido, Number(novas || 0));
   const temSaldo = resumo.saldo == null ? null : Number(resumo.saldo);
+  const centavos = Number(resumo.centavos || extras.centavos || 1);
 
   let html = '<div class="orc" style="margin-top:14px">' +
     '<div class="orc-linha forte"><span>' + esc(t('rd.preco_no_maximo')) + '</span>' +
@@ -2044,12 +2169,209 @@ function desenharOPreco(){
   }
   html += '</div>';
 
+  /* ★★★★★ SALDO CURTO DEIXOU DE SER SO UM AVISO E VIROU UMA PERGUNTA, e foi
+     o pedido dele em 09/12: *"automaticamente deve mostrar o aviso que ele
+     nao tem todo o saldo e se gostaria de acrescentar os saldos restantes"*.
+     Avisar que vai cortar e mandar a pessoa resolver sozinha num outro lugar
+     da tela; perguntar e resolver aqui.
+
+     ★★★★ E NAO E VERMELHO, porque nao ha erro nenhum: a lista sai, cortada
+     no que o saldo paga, e a parte que falta espera o pagamento. Vermelho
+     aqui ensinaria a pessoa a ter medo de um caminho que funciona.
+
+     ★★★ O VALOR EM REAIS APARECE JUNTO. "Faltam 48.000 moedas" nao e uma
+     informacao sobre dinheiro para quem nao decorou que a moeda vale um
+     centavo, e e o numero em reais que decide se a pessoa continua. */
   if (temSaldo != null && vaiTrazer > temSaldo) {
+    const faltam = vaiTrazer - temSaldo;
     html += caixa('atencao', t('rd.preco_corta')
       .replace('{{cabem}}', temSaldo.toLocaleString(lingua))
       .replace('{{n}}', vaiTrazer.toLocaleString(lingua)));
+    html += '<div class="comprar">' +
+      '<div class="dizer">' + esc(t('rd.falta_dizer')
+        .replace('{{n}}', faltam.toLocaleString(lingua))
+        .replace('{{valor}}', dinheiro(faltam * centavos))) + '</div>' +
+      '<div class="ajuda">' + esc(t('rd.falta_sobra')) + '</div></div>';
   }
   onde.innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O PAINEL DA RODADA (leva 84)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE EXISTE PORQUE O TETO SUMIU. Ate a leva 83 toda lista nascia e
+   acabava dentro do proprio clique, porque nada passava de 2.000 empresas.
+   Com o pedido solto, uma lista de 50.000 leva minutos, e minutos sem nada na
+   tela sao indistinguiveis de um sistema quebrado.
+
+   ★★★★★ E ELE DIZ POR QUE PAROU, nunca so que parou. "Terminou" quer dizer
+   quatro coisas diferentes para quem le: o pedido saiu inteiro, a base
+   acabou, o saldo acabou, ou alguem mandou parar. Sao quatro telas
+   diferentes, e so uma delas pede acao. */
+function painelDaRodada(){
+  const r = rodadaViva;
+  if (!r) return '';
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const esperando = r.estado === 'esperando_pagamento';
+
+  let dizer = '';
+  if (esperando) {
+    dizer = t('rd.rod_sem_saldo');
+  } else if (r.estado === 'andando' || r.estado === 'esperando') {
+    dizer = t('rd.rod_andando');
+  } else if (r.motivo === 'base') {
+    dizer = t('rd.rod_base');
+  } else if (r.motivo === 'usuario') {
+    dizer = t('rd.rod_parada');
+  } else if (r.motivo === 'erro') {
+    /* ★★★ o recado do servidor aparece traduzido, e nao trocado por um texto
+       nosso dizendo que nao sabemos explicar. Sem recado, a frase generica. */
+    dizer = r.recado || t('rd.rod_erro');
+  } else {
+    dizer = t('rd.rod_pronta');
+  }
+
+  let html = '<div class="rodada' + (esperando ? ' esperando' : '') + '">' +
+    '<div class="rodada-topo">' +
+      '<span class="rodada-titulo">' + esc(t('rd.rod_titulo')) + '</span>' +
+      '<span class="rodada-conta">' +
+        esc(t('rd.rod_conta')
+          .replace('{{n}}', Number(r.trouxe).toLocaleString(lingua))
+          .replace('{{total}}', Number(r.pedidas).toLocaleString(lingua))) +
+      '</span>' +
+    '</div>' +
+    '<div class="rodada-barra"><i style="width:' + Number(r.por_cento) + '%"></i></div>' +
+    '<div class="rodada-dizer">' + esc(dizer) + '</div>';
+
+  /* ★★★★★ O PIX APARECE AQUI DENTRO, e nao noutra tela. Ele pediu em 09/12
+     que o excedente fosse montado e pago na hora, e mandar a pessoa para uma
+     fatura noutra aba e o contrario disso: a lista dela esta parada nesta
+     tela, esperando. */
+  if (esperando) {
+    const faltam = Number(r.moedas_faltam || 0);
+    const centavos = Number(extras.centavos || 1);
+    html += '<div class="rodada-dizer" style="margin-top:9px">' +
+      esc(t('rd.rod_faltam')
+        .replace('{{n}}', faltam.toLocaleString(lingua))
+        .replace('{{valor}}', dinheiro(faltam * centavos))) + '</div>';
+
+    if (compraPix && compraPix.copia_e_cola) {
+      html += '<div class="rodada-pix">' +
+        (compraPix.qrcode
+          ? '<img alt="" src="data:image/png;base64,' + esc(compraPix.qrcode) + '">'
+          : '') +
+        '<div class="lado">' +
+          '<div class="rodada-dizer">' + esc(t('rd.rod_pix_rotulo')) + '</div>' +
+          '<div class="codigo" id="rodCodigo">' + esc(compraPix.copia_e_cola) + '</div>' +
+          '<button class="btn btn-principal" id="btnRodCopiar">' + esc(t('rd.rod_copiar')) + '</button>' +
+        '</div>' +
+      '</div>';
+    }
+  }
+
+  /* ★★★★★ CADA BOTAO E ESCRITO UMA VEZ SO, e a primeira versao disto errou:
+     o botao de parar saia escrito em DOIS ramos do `if`, um para a rodada que
+     espera dinheiro e outro para a que anda. So um aparecia por vez na tela,
+     entao nada quebrava, e mesmo assim `qa_a_tela_acha_o_que_procura` ficou
+     vermelha com razao: `id` repetido no arquivo e armadilha esperando. No
+     dia em que os dois ramos puderem valer juntos, `el()` devolve o primeiro
+     e o segundo botao fica mudo, sem erro nenhum no console.
+
+     ★★★ Entao os botoes sao decididos como LISTA, e desenhados depois. */
+  const botoes = [];
+  if (esperando && !(compraPix && compraPix.copia_e_cola)) {
+    botoes.push('<button class="btn btn-principal" id="btnRodCompletar">'
+      + esc(t('rd.rod_completar')) + '</button>');
+  }
+  if (r.viva) {
+    botoes.push('<button class="btn btn-fantasma" id="btnRodParar">'
+      + esc(t('rd.rod_parar')) + '</button>');
+  }
+  if (botoes.length) html += '<div class="rodada-pe">' + botoes.join('') + '</div>';
+
+  html += '<div id="rodAviso"></div></div>';
+  return html;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ACOMPANHAR
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★ O RELOGIO SO EXISTE ENQUANTO HA RODADA VIVA, e ele se desliga sozinho
+   quando ela acaba. Uma tela de Radar aberta a tarde inteira perguntando de
+   cinco em cinco segundos por uma rodada que terminou de manha e trafego que
+   nao compra nada.
+
+   ★★★★★ E ENQUANTO ELA ESPERA PAGAMENTO O RELOGIO CONTINUA, que e o que faz o
+   "automaticamente em seguida" acontecer na tela sem ninguem apertar nada:
+   quem pagou o Pix no celular ve a barra voltar a andar sozinha. */
+function acompanharRodada(){
+  if (relogioRodada) { clearInterval(relogioRodada); relogioRodada = null; }
+  if (!rodadaViva || !rodadaViva.viva) return;
+  relogioRodada = setInterval(async function () {
+    let r = null;
+    try {
+      r = await chamar('/radar/rodada');
+    } catch (e) {
+      /* ★★★ rede que piscou nao derruba a barra nem mostra erro: a proxima
+         batida resolve, e um vermelho a cada oscilacao ensinaria a pessoa a
+         ignorar vermelho. */
+      return;
+    }
+    const antes = rodadaViva;
+    rodadaViva = r && r.rodada ? r.rodada : null;
+    if (r && r.saldo != null) saldo = r.saldo;
+
+    /* ★★★ a rodada voltou a andar: o pagamento entrou, e o codigo Pix na tela
+       nao serve mais. Deixa-lo ali faria a pessoa pagar duas vezes. */
+    if (antes && antes.estado === 'esperando_pagamento'
+        && rodadaViva && rodadaViva.estado !== 'esperando_pagamento') {
+      compraPix = null;
+      avisar(t('rd.rod_pago'));
+    }
+
+    /* ★★★★ A FILA SO E RECARREGADA QUANDO HA O QUE MOSTRAR DE NOVO, e nao a
+       cada batida: redesenhar 300 cartoes de cinco em cinco segundos tira a
+       lista da mao de quem esta trabalhando nela, e rolagem que volta ao topo
+       sozinha e pior que progresso que demora a aparecer. */
+    const avancou = !antes || !rodadaViva || Number(antes.trouxe) !== Number(rodadaViva.trouxe);
+    if (!rodadaViva || !rodadaViva.viva) {
+      clearInterval(relogioRodada); relogioRodada = null;
+      await recarregarListas();
+      return;
+    }
+    if (avancou) { await carregarFila(); return; }
+    desenhar();
+  }, 4000);
+}
+
+async function completarORodada(){
+  if (!rodadaViva) return;
+  const botao = el('btnRodCompletar');
+  if (botao) { botao.disabled = true; botao.textContent = t('rd.rod_gerando'); }
+  try {
+    const r = await chamar('/radar/rodada/' + rodadaViva.id + '/completar', { method: 'POST', body: '{}' });
+    compraPix = r.compra || null;
+    desenhar();
+  } catch (e) {
+    if (el('rodAviso')) el('rodAviso').innerHTML = caixa('erro', e.message);
+    if (botao) { botao.disabled = false; botao.textContent = t('rd.rod_completar'); }
+  }
+}
+
+async function pararARodada(){
+  if (!rodadaViva) return;
+  const botao = el('btnRodParar');
+  if (botao) botao.disabled = true;
+  try {
+    const r = await chamar('/radar/rodada/' + rodadaViva.id + '/parar', { method: 'POST', body: '{}' });
+    rodadaViva = r.rodada || null;
+    compraPix = null;
+    if (relogioRodada) { clearInterval(relogioRodada); relogioRodada = null; }
+    await recarregarListas();
+  } catch (e) {
+    if (el('rodAviso')) el('rodAviso').innerHTML = caixa('erro', e.message);
+    if (botao) botao.disabled = false;
+  }
 }
 
 async function criar(){
@@ -2076,9 +2398,15 @@ async function criar(){
     el('gavetaLista').classList.remove('aberta');
     buscaAtiva = r.busca_id;
     recorte = 'fila';
+    /* ★★★★★ O QUE O PEDIDO TROUXE E O QUE CONTINUA VINDO SAO DUAS FRASES, e
+       juntar as duas numa so foi tentador e errado: "trouxe 2.000" sozinho
+       faz quem pediu 50.000 achar que o teto voltou. */
+    rodadaViva = r.rodada || null;
+    compraPix = null;
     avisar(t('rd.trouxe').replace('{{n}}', r.gravadas) +
       (r.barrados ? ' ' + t('rd.barrados').replace('{{n}}', r.barrados) : ''));
     await recarregarListas();
+    acompanharRodada();
   } catch (e) {
     el('listaAviso').innerHTML = caixa('erro', e.message);
   } finally {
