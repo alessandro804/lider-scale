@@ -232,6 +232,7 @@
 
 <script src="../assets/idioma.js"></script>
 <script src="../assets/sessao.js"></script>
+<script src="../assets/aviso.js" defer></script>
 <script src="../assets/menu.js"></script>
 <script>
 'use strict';
@@ -271,39 +272,22 @@ let daEstimativa = null;
 let equipe = [];
 let trocando = null;
 
-/* ★★★★★ RESPOSTA QUE NASCE FORA DA VISTA E RESPOSTA QUE NAO EXISTE. Medido
-   percorrendo o sistema em 09/12: na gaveta da proposta, o botao "Montar e
-   enviar" fica no fim de um bloco alto, e a caixa de aviso fica no TOPO.
-   Clicando sem escolher a versao, a validacao funcionava, o texto vermelho
-   aparecia certinho, e o closer nao via NADA acontecer, porque a caixa
-   estava uns dois palmos acima da borda da tela. O mesmo valia para o
-   sucesso: a proposta ia, o link saia, e quem enviou nao via.
+/* ★★★★★ O "TRAZER PARA A VISTA" SAIU DAQUI NA LEVA 97, e a razao e que ele
+   nunca devia ter nascido so aqui. A leva 88 consertou estes tres ajudantes e
+   eu disse que tinha consertado o sistema; nao tinha. So esta tela e o login
+   tem estes ajudantes. As outras dezenove tem cada uma a sua `caixa()`, e o
+   defeito continuava montado em todas elas.
 
-   ★★★★ POR ISSO O CONSERTO E AQUI, NOS TRES AJUDANTES, E NAO NA GAVETA DA
-   PROPOSTA. Quem escreve aviso no sistema inteiro passa por estas tres
-   funcoes. Consertar so a gaveta deixaria a mesma armadilha montada em toda
-   tela que crescer o suficiente para rolar, e a proxima a crescer paga de
-   novo. Uma regra, um lugar.
-
-   ★★★ `block: 'nearest'` e o detalhe que faz isto nao incomodar: se o aviso
-   JA esta visivel, nao mexe em nada. So rola quando precisa, e o minimo. */
-function trazerParaAVista(onde){
-  var caixa = el(onde);
-  if (!caixa || !caixa.firstChild) return;
-  if (typeof caixa.scrollIntoView !== 'function') return;
-  try { caixa.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-  catch (e) { try { caixa.scrollIntoView(); } catch (e2) { /* navegador antigo */ } }
-}
-
+   Agora quem leva o aviso para a vista e `assets/aviso.js`, para toda tela de
+   uma vez e para as que ainda nao existem. Duas regras para a mesma coisa
+   seria a licao da leva 17 de novo. */
 function erro(onde, texto){
   el(onde).innerHTML =
     '<div class="aviso aviso-erro"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg><span>' + esc(texto) + '</span></div>';
-  trazerParaAVista(onde);
 }
 function certo(onde, html){
   el(onde).innerHTML =
     '<div class="aviso aviso-certo"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"></path></svg><span>' + html + '</span></div>';
-  trazerParaAVista(onde);
 }
 /* ★★★★ AMBAR, NAO VERMELHO. "O cliente nao tem WhatsApp" aparece depois de
    um envio que DEU CERTO: a proposta foi, o link existe. Vermelho ali faria
@@ -312,7 +296,6 @@ function certo(onde, html){
 function atencao(onde, html){
   el(onde).innerHTML +=
     '<div class="aviso aviso-atencao"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><span>' + html + '</span></div>';
-  trazerParaAVista(onde);
 }
 function limpar(onde){ el(onde).innerHTML = ''; }
 
