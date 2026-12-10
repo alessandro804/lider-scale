@@ -31,6 +31,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { raiz } = require('./raiz');
+const { esperarPor } = require('./esperar');
 
 let falhas = 0;
 const ok = (m) => console.log('  ok     ' + m);
@@ -107,7 +108,9 @@ const RESPOSTAS = {
   });
 
   const w = dom.window, d = w.document;
-  await new Promise((r) => setTimeout(r, 1200));
+
+  /* ★★★ espera os tres ajudantes existirem, e nao um tempo: ver `esperar.js`. */
+  await esperarPor(() => typeof w.erro === 'function' && d.getElementById('gavetaAviso'));
 
   // ── 1 · os tres ajudantes existem ───────────────────────────────────────
   const nomes = ['erro', 'certo', 'atencao'];

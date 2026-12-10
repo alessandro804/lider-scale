@@ -26,6 +26,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { raiz } = require('./raiz');
+const { esperarPor } = require('./esperar');
 
 let falhas = 0;
 const ok = (m) => console.log('  ok     ' + m);
@@ -146,7 +147,8 @@ const TIPOS = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css',
       };
     },
   });
-  await new Promise((r) => setTimeout(r, 1200));
+  /* ★★★ espera a barra lateral existir, e nao um tempo: ver `esperar.js`. */
+  await esperarPor(() => dom.window.document.querySelectorAll('.sb-item').length > 0);
   const d = dom.window.document;
 
   /* ★★★ O href do menu e RELATIVO (`../leads/`), e nao absoluto: o `base`

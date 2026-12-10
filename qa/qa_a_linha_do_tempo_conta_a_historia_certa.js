@@ -21,6 +21,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { raiz } = require('./raiz');
+const { esperarPor } = require('./esperar');
 
 let falhas = 0;
 const ok = (m) => console.log('  ok     ' + m);
@@ -96,7 +97,9 @@ const CHAVES = ['linha.titulo', 'linha.falta', 'linha.ate_o_dinheiro', 'linha.em
     },
   });
   const w = dom.window;
-  await new Promise((r) => setTimeout(r, 1000));
+
+  /* ★★★ espera a funcao existir, e nao um tempo: ver `esperar.js`. */
+  await esperarPor(() => typeof w.linhaDoTempo === 'function');
 
   if (typeof w.linhaDoTempo !== 'function') {
     mal('a tela nao publicou linhaDoTempo');

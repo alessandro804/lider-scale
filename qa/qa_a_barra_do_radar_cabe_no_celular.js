@@ -31,6 +31,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { raiz } = require('./raiz');
+const { esperarPor } = require('./esperar');
 
 let falhas = 0;
 // ★★★ quantas vezes a tela pediu a fila: e por aqui que se prova que escolher
@@ -138,7 +139,9 @@ const RESPOSTAS = {
 
   const w = dom.window, d = w.document;
   const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-  await esperar(1200);
+
+  /* ★★★ espera o fato, e nao o relogio: ver `esperar.js`. */
+  await esperarPor(() => d.querySelector('.ferramentas'));
 
   if (estourou.length) mal('a tela estourou antes de desenhar: ' + estourou[0]);
 

@@ -35,6 +35,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { raiz } = require('./raiz');
+const { esperarPor } = require('./esperar');
 
 let falhas = 0;
 const ok = (m) => console.log('  ok     ' + m);
@@ -169,7 +170,13 @@ const RESPOSTAS = {
 
   const w = dom.window, d = w.document;
   const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-  await esperar(1500);
+
+  /* ★★★★★ ESPERA O FATO, E NAO O RELOGIO. Ver `esperar.js`: 1500 ms fixos
+     reprovavam esta suite no runner do GitHub com o codigo certo, porque la
+     a tela demora mais para desenhar. */
+  const carregou = await esperarPor(
+    () => d.querySelectorAll('.esqueleto').length === 0 && d.querySelector('.ferramentas'));
+  if (!carregou.ok) mal('a tela nao terminou de desenhar em ' + carregou.esperou + 'ms');
 
   // ── 1 · a tela terminou de desenhar ─────────────────────────────────────
   // ★★★★★ ESTA E A PERGUNTA PRINCIPAL DA SUITE. Esqueleto na tela depois da
