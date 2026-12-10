@@ -209,6 +209,40 @@ async function chamar(caminho, opcoes) {
     //   servidor, que ja diz o que fazer.
   }
 
+  // ═════════════════════════════════════════════════════════════════════════
+  // ★★★★★ O MESMO DESENHO, AGORA PARA O DOCUMENTO DO CLIENTE (leva 98). O de
+  //   cima e o CNPJ da CASA, pedido uma vez por conta. Este e o CPF ou CNPJ de
+  //   QUEM VAI ASSINAR, e muda a cada negocio.
+  //
+  //   Mora aqui pela razao de sempre: `chamar()` e o unico que sabe qual
+  //   chamada foi recusada e consegue refaze-la. Enviar contrato, baixar o PDF
+  //   e fechar a proposta recusam pelo mesmo motivo, e nenhuma das tres telas
+  //   escreve uma linha para ganhar o pedido de um campo.
+  //
+  // ★★★★★ E SO ABRE QUANDO UM CAMPO RESOLVE. O servidor manda
+  //   `pedir_documento_cliente` apenas nesse caso; quando o texto tem mais de
+  //   uma lacuna, preencher o documento nao destrava, e abrir o pedido ali
+  //   seria fazer a pessoa digitar para continuar barrada. Nesses casos o erro
+  //   segue o caminho normal e a tela mostra a frase, que diz para abrir o
+  //   contrato e consertar o texto.
+  //
+  // ★★★★ O ALVO VEM DA RESPOSTA, nao do caminho: no fechamento da proposta o
+  //   contrato e desfeito junto com a transacao, entao quem recebe o numero e
+  //   a oportunidade. O contrato, quando existe, e o alvo melhor, porque o
+  //   PATCH dele ainda fecha a lacuna do texto.
+  if (r.status === 409 && dados && dados.pedir_documento_cliente
+      && !(opcoes && opcoes.naoRepetir)) {
+    const alvo = dados.contrato_id
+      ? { caminho: '/contratos/' + dados.contrato_id }
+      : (dados.oportunidade_id ? { caminho: '/oportunidades/' + dados.oportunidade_id } : null);
+    if (alvo && window.DocumentoDoCliente && window.DocumentoDoCliente.pedir) {
+      const vinculou = await window.DocumentoDoCliente.pedir(alvo.caminho);
+      if (vinculou) {
+        return await chamar(caminho, Object.assign({}, opcoes || {}, { naoRepetir: true }));
+      }
+    }
+  }
+
   if (!r.ok || (dados && dados.ok === false)) {
     const e = new Error((dados && dados.erro) || 'Nao foi possivel concluir agora. Tente de novo em instantes.');
     e.status = r.status;
@@ -547,6 +581,157 @@ const Documento = {
 };
 
 window.Documento = Documento;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// O CPF OU CNPJ DE QUEM VAI ASSINAR
+// ═══════════════════════════════════════════════════════════════════════════
+// ★★★★★ IRMAO DO `Documento`, E NAO O MESMO: aquele pede o documento da CASA,
+//   uma vez por conta, e grava em `contas`. Este pede o de QUEM VAI ASSINAR, e
+//   muda a cada negocio. Juntar os dois num modal com dois campos foi tentado
+//   no papel e nao se sustenta: o da casa e perguntado uma vez na vida da
+//   conta, este toda vez que um negocio chega sem cadastro completo.
+//
+// ★★★★★ ELE NAO RECARREGA A TELA, e e aqui que ele mais difere do irmao. O
+//   `Documento` recarrega porque a tela atras dele foi desenhada com chamadas
+//   recusadas e esta vazia. Aqui a tela esta inteira: o que foi recusado foi UMA
+//   acao, e quem chamou vai refazer ela sozinho assim que este modal resolver
+//   `true`. Recarregar jogaria fora o clique da pessoa e ela teria de procurar
+//   onde estava.
+const DocumentoDoCliente = {
+  aberto: false,
+
+  pedir(caminhoDoAlvo) {
+    if (this.aberto) return Promise.resolve(false);
+    this.aberto = true;
+    const T = (c) => (window.Idioma ? window.Idioma.t(c) : c);
+
+    return new Promise((resolve) => {
+      const fechar = (gravou) => {
+        this.aberto = false;
+        const f = document.getElementById('doccFundo');
+        if (f) f.remove();
+        document.body.style.overflow = '';
+        resolve(gravou);
+      };
+
+      const fundo = document.createElement('div');
+      fundo.id = 'doccFundo';
+      fundo.setAttribute('role', 'dialog');
+      fundo.setAttribute('aria-modal', 'true');
+      fundo.style.cssText =
+        'position:fixed;inset:0;z-index:9998;background:rgba(10,12,18,.72);' +
+        'display:flex;align-items:center;justify-content:center;padding:18px;' +
+        'backdrop-filter:blur(3px)';
+      fundo.innerHTML =
+        '<div style="background:var(--superficie,#171a22);border:1px solid var(--borda,#2a2f3a);' +
+        'border-radius:16px;padding:26px;max-width:420px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.45)">' +
+          '<h2 style="margin:0 0 8px;font-size:19px;font-weight:700">' + T('docc.titulo') + '</h2>' +
+          '<p style="margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--tinta-3,#8b95a7)">' +
+            T('docc.sub') + '</p>' +
+          /* ★★★ a caixa do erro vem ANTES do campo, e vazia: erro embaixo do
+             botao fica fora da vista de quem acabou de clicar nele. */
+          '<div id="doccErro"></div>' +
+          '<div style="margin-bottom:14px">' +
+            '<label for="doccCampo" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px">' +
+              T('docc.campo') + '</label>' +
+            '<input id="doccCampo" type="text" inputmode="numeric" placeholder="' + T('docc.campo_dica') + '"' +
+            ' style="width:100%;box-sizing:border-box;padding:10px 12px;font-size:15px;' +
+            'font-family:inherit;border:1px solid var(--borda,#2a2f3a);border-radius:9px;' +
+            'background:var(--fundo,#12141b);color:var(--tinta,#e8eaf0)">' +
+          '</div>' +
+          '<button id="doccSalvar" style="width:100%;padding:11px;font-size:14.5px;font-weight:650;' +
+            'font-family:inherit;border:0;border-radius:9px;cursor:pointer;' +
+            'background:var(--violeta,#7c5cff);color:#fff">' + T('docc.salvar') + '</button>' +
+          '<div style="text-align:center;margin-top:13px">' +
+            '<a href="#" id="doccDepois" style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' +
+              T('docc.depois') + '</a></div>' +
+        '</div>';
+
+      document.body.appendChild(fundo);
+      document.body.style.overflow = 'hidden';
+      const campo = document.getElementById('doccCampo');
+      campo.focus();
+
+      // ★★★ a mascara muda de forma entre CPF e CNPJ conforme a pessoa digita,
+      //   mesma regra do modal da casa: onze digitos e CPF, catorze e CNPJ.
+      campo.addEventListener('input', function () {
+        let v = this.value.replace(/\D/g, '').slice(0, 14);
+        if (v.length <= 11) {
+          v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2')
+               .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        } else {
+          v = v.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+               .replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
+        }
+        this.value = v;
+      });
+
+      const erro = (texto) => {
+        document.getElementById('doccErro').innerHTML =
+          '<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);' +
+          'color:#fca5a5;border-radius:9px;padding:9px 11px;font-size:12.5px;margin-bottom:13px">' +
+          String(texto) + '</div>';
+      };
+
+      const salvar = async function () {
+        const b = document.getElementById('doccSalvar');
+        const numeros = (campo.value || '').replace(/\D/g, '');
+        /* ★★★★ A CONFERENCIA DE TAMANHO E AQUI, antes de gastar uma ida ao
+           servidor: quem digitou nove numeros ja sabe que falta, e esperar a
+           resposta para ouvir isso e lento sem motivo. Os digitos, quem confere
+           e o servidor, que e o unico lugar onde essa regra tem de morar. */
+        if (numeros.length !== 11 && numeros.length !== 14) return erro(T('docc.tamanho'));
+
+        b.disabled = true;
+        b.textContent = T('docc.salvando');
+        document.getElementById('doccErro').innerHTML = '';
+        try {
+          /* ★★★★ `naoRepetir` NA GRAVACAO, e nao por precaucao: sem ele, uma
+             recusa desta chamada cairia no mesmo tratamento do `chamar()` e
+             abriria outro modal por cima deste. */
+          await chamar(caminhoDoAlvo, {
+            method: 'PATCH',
+            body: JSON.stringify({ cliente_documento: numeros }),
+            naoRepetir: true,
+          });
+          fechar(true);
+          return;
+        } catch (e) {
+          erro(e.message);
+        } finally {
+          /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+             `try` pulava a restauracao e o botao morria (licao da leva 81). */
+          b.disabled = false;
+          b.textContent = T('docc.salvar');
+        }
+      };
+
+      document.getElementById('doccSalvar').addEventListener('click', salvar);
+      campo.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); salvar(); }
+      });
+
+      document.getElementById('doccDepois').addEventListener('click', function (ev) {
+        ev.preventDefault();
+        fechar(false);
+      });
+
+      /* ★★★★ ESTE FECHA NO ESCAPE, AO CONTRARIO DO IRMAO. O modal da casa nao
+         fecha porque sem o documento da conta nao se trabalha: ele e a porta.
+         Este interrompe UMA acao, e a pessoa pode querer sair dela para olhar
+         outra coisa antes de responder. Prender alguem numa caixa por causa de
+         um clique seria castigo. */
+      fundo.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') fechar(false);
+      });
+      fundo.addEventListener('click', function (ev) {
+        if (ev.target === fundo) fechar(false);
+      });
+    });
+  },
+};
+
+window.DocumentoDoCliente = DocumentoDoCliente;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // A CONTA VENCIDA · o que aparece quando a cortesia acabou de verdade
