@@ -24,10 +24,13 @@
 name: Publicar o front
 
 on:
-  # ★★★ Ligar a linha abaixo DEPOIS de trocar a fonte do Pages para GitHub
-  #   Actions. Antes disso ela so produziria vermelho sem sentido.
-  # push:
-  #   branches: [main]
+  # ★★★★★ LIGADO EM 10/12, depois de a fonte do Pages ter sido trocada para
+  #   GitHub Actions e de a publicacao ter sido rodada pelo botao e conferida
+  #   no ar. A ordem importou: rodar pelo botao antes achou DOIS defeitos com
+  #   o site inteiro de pe, o artefato invisivel dentro do mesmo job e a
+  #   suite que esperava relogio em vez de fato.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
