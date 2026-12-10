@@ -69,15 +69,12 @@ jobs:
         run: node qa/rodar-tudo.js
 
   # ═════════════════════════════════════════════════════════════════════════
-  # 2 · publicar, so se o de cima passou
+  # 2 · empacotar, so se o de cima passou
   # ═════════════════════════════════════════════════════════════════════════
-  publicar:
+  empacotar:
     needs: conferir
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.publicacao.outputs.page_url }}
     steps:
       # ★★★★★ CHECKOUT LIMPO, E NAO O DO JOB DE CIMA. O job de conferir roda
       #   `npm ci`, que cria `node_modules` com milhares de arquivos de
@@ -98,6 +95,26 @@ jobs:
         with:
           path: '.'
 
+  # ═════════════════════════════════════════════════════════════════════════
+  # 3 · publicar
+  # ═════════════════════════════════════════════════════════════════════════
+  # ★★★★★ PUBLICAR E UM JOB SEPARADO DE EMPACOTAR, E ISTO FOI MEDIDO, NAO
+  #   COPIADO. Na primeira versao os dois estavam no mesmo job: o passo de
+  #   empacotar terminou com `outcome=success`, e o de publicar logo em
+  #   seguida disse "Found 0 artifact(s)". O artefato e procurado pela API da
+  #   execucao, e dentro do mesmo job ele ainda nao esta listado la.
+  #
+  #   Foi exatamente por isso que esta leva rodou pelo BOTAO antes de ligar o
+  #   gatilho de push: o erro apareceu com o site inteiro no ar, servindo a
+  #   ultima versao publicada pela branch, e ninguem viu nada.
+  publicar:
+    needs: empacotar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
       - name: Publicar
         id: publicacao
         uses: actions/deploy-pages@v4
