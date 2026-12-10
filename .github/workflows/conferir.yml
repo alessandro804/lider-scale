@@ -47,7 +47,24 @@ jobs:
         with:
           node-version: '20'
 
-      # ★★★ Sem `npm ci`: a conferencia nao tem dependencia nenhuma, de
-      #   proposito, entao nao ha o que instalar e nao ha o que quebrar.
+      # ★★★★★ A REGRA DE OURO RODA ANTES DE QUALQUER INSTALACAO, E DE
+      #   PROPOSITO. Ela nao tem dependencia nenhuma, entao roda mesmo que o
+      #   npm esteja fora do ar ou que um pacote suma do registro. O dia em
+      #   que a instalacao falhar, esta conferencia ainda acontece.
       - name: Todo bloco de script parseia
         run: node qa/parsear-os-scripts.js
+
+      # ★★★★ As suites de comportamento mudaram de casa na leva 91. Antes
+      #   moravam no repositorio do backend, que e privado, e por isso nao
+      #   rodavam a cada push aqui: o defeito que deixou o Radar em branco da
+      #   84 ate a 86 entrou por um push neste repositorio.
+      #
+      #   A alternativa era um token de leitura do backend guardado como
+      #   segredo. Foi recusada: token e credencial que vive mais do que a
+      #   atencao de alguem, expira em silencio, e o portao volta a nao
+      #   existir sem avisar. Teste de front ao lado do front nao expira.
+      - name: Instalar o que as suites usam
+        run: npm ci
+
+      - name: As suites de tela
+        run: node qa/rodar-tudo.js

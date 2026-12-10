@@ -1,0 +1,14 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# ★★★★★ ESTE REPOSITORIO E SERVIDO PELO GITHUB PAGES A PARTIR DA RAIZ, entao
+#   tudo que entra aqui vira endereco publico em liderscale.com. `node_modules`
+#   nao e so peso no repositorio: seriam milhares de arquivos de terceiros
+#   publicados no dominio do produto, cada um com endereco proprio.
+#
+#   As dependencias existem so para as suites rodarem, no CI e na maquina de
+#   quem desenvolve. O `package-lock.json` entra, porque e ele que faz o
+#   `npm ci` instalar exatamente a mesma versao que foi conferida aqui.
+node_modules/
+
+# lixo de sistema operacional, que tambem viraria endereco publico
+.DS_Store
+Thumbs.db

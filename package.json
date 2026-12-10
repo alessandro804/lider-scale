@@ -1,0 +1,13 @@
+{
+  "name": "lider-scale-front",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Front do Lider Scale. As conferencias moram em qa/ e rodam a cada push.",
+  "scripts": {
+    "qa": "node qa/parsear-os-scripts.js && node qa/rodar-tudo.js"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0",
+    "jsqr": "^1.4.0"
+  }
+}
