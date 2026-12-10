@@ -1,0 +1,103 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# LIDER SCALE · publicar o front
+# ═══════════════════════════════════════════════════════════════════════════
+# ★★★★★ ISTO EXISTE PARA A CONFERENCIA VIRAR PORTAO DE VERDADE. Ate a leva 93
+#   o Pages publicava direto da branch: o push chegava, a pagina ia ao ar, e a
+#   conferencia rodava em paralelo. Ela AVISAVA depois do estrago. Com a
+#   publicacao passando por aqui, o passo de publicar so acontece se o de
+#   conferir tiver passado: defeito de sintaxe ou suite vermelha param a
+#   pagina ANTES de ela chegar no cliente.
+#
+# ★★★★★ ELE PRECISA TROCAR UMA CHAVE PARA ISTO VALER, e enquanto nao trocar
+#   este arquivo nao faz nada, de proposito. Em Settings > Pages > Build and
+#   deployment > Source, trocar "Deploy from a branch" por "GitHub Actions".
+#
+#   Enquanto a fonte for a branch, este workflow so roda se alguem apertar o
+#   botao, e o passo de publicar falharia, porque o GitHub recusa publicacao
+#   por workflow quando a fonte e a branch. Por isso o gatilho de push esta
+#   comentado e nao escrito: um arquivo deste commitado com push ligado
+#   deixaria todo commit vermelho ate a chave ser trocada, e vermelho que nao
+#   quer dizer nada ensina a ignorar vermelho.
+#
+# ★★★★ DEPOIS DA TROCA, o gatilho de push entra e este arquivo passa a ser o
+#   unico caminho da pagina para o ar.
+name: Publicar o front
+
+on:
+  # ★★★ Ligar a linha abaixo DEPOIS de trocar a fonte do Pages para GitHub
+  #   Actions. Antes disso ela so produziria vermelho sem sentido.
+  # push:
+  #   branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# ★★★★ Uma publicacao de cada vez, e a da vez termina. Cancelar no meio
+#   deixaria a pagina publicada pela metade, que e pior que a versao antiga.
+concurrency:
+  group: publicar-front
+  cancel-in-progress: false
+
+jobs:
+  # ═════════════════════════════════════════════════════════════════════════
+  # 1 · conferir, e e isto que torna o resto um portao
+  # ═════════════════════════════════════════════════════════════════════════
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Pegar o codigo
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # ★★★★ A regra de ouro antes de qualquer instalacao, como na 89: ela nao
+      #   tem dependencia, entao roda mesmo que o npm esteja fora do ar.
+      - name: Todo bloco de script parseia
+        run: node qa/parsear-os-scripts.js
+
+      - name: Instalar o que as suites usam
+        run: npm ci
+
+      - name: As suites de tela
+        run: node qa/rodar-tudo.js
+
+  # ═════════════════════════════════════════════════════════════════════════
+  # 2 · publicar, so se o de cima passou
+  # ═════════════════════════════════════════════════════════════════════════
+  publicar:
+    needs: conferir
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      # ★★★★★ CHECKOUT LIMPO, E NAO O DO JOB DE CIMA. O job de conferir roda
+      #   `npm ci`, que cria `node_modules` com milhares de arquivos de
+      #   terceiros. Reaproveitar aquela arvore publicaria tudo aquilo em
+      #   liderscale.com, cada arquivo com endereco proprio. Aqui a arvore
+      #   nasce limpa e sai exatamente o que esta no repositorio.
+      - name: Pegar o codigo limpo
+        uses: actions/checkout@v4
+
+      - name: Preparar o Pages
+        uses: actions/configure-pages@v5
+
+      # ★★★ A raiz inteira, que e como o site sempre foi servido. `qa/`,
+      #   `package.json` e os workflows vao junto e isso nao e problema: o
+      #   repositorio ja e publico, e nenhum deles tem segredo.
+      - name: Empacotar
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Publicar
+        id: publicacao
+        uses: actions/deploy-pages@v4
