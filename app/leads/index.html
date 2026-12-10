@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="rd.titulo">Leads · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+/* ── as listas de trabalho ────────────────────────────────────────────────
+   ★★★★ A LISTA FICA NO TOPO, E NAO NUMA TELA SEPARADA. O SDR abre o Radar
+   para trabalhar a fila, e nao para administrar buscas: a lista e so o
+   filtro de qual fila ele esta olhando. */
+.listas{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.chip{
+  background: var(--superficie); border:1px solid var(--borda); border-radius:99px;
+  padding:7px 14px; font-size:13px; font-weight:600; color: var(--texto-2);
+  cursor:pointer; transition: var(--transicao); display:inline-flex; align-items:center; gap:8px;
+}
+.chip:hover{ border-color: var(--borda-forte); color: var(--texto); }
+.chip.ativo{ background: var(--violeta-900); border-color: var(--violeta-400); color:#fff; }
+.chip .n{ font-size:11.5px; font-weight:700; opacity:.75; }
+.chip.ativo .n{ opacity:.9; }
+
+.lista-barra{
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:12px 16px; margin-bottom:16px; font-size:13px; color: var(--texto-2);
+}
+.lista-barra .nome{ font-weight:650; color: var(--texto); font-size:14px; }
+.lista-barra .criterio{ color: var(--texto-3); }
+.lista-barra .dir{ margin-left:auto; display:flex; gap:8px; }
+.lista-barra .btn{ padding:7px 12px; font-size:12.5px; }
+
+/* ── as abas da fila ──────────────────────────────────────────────────── */
+.busca-linha{ display:flex; gap:10px; align-items:center; margin:0 0 14px; flex-wrap:wrap; }
+.busca-linha input{
+  flex:1 1 220px; background: var(--superficie-2); border:1px solid var(--borda);
+  border-radius: var(--raio-p); padding:9px 13px; color: var(--texto); font-size:13.5px;
+  font-family:inherit;
+}
+.busca-linha input:focus{ outline:none; border-color: var(--violeta-400); }
+
+/* ── o cartao do lead ─────────────────────────────────────────────────── */
+.lead{
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  padding:16px 18px; margin-bottom:12px;
+}
+.lead .quem{ font-size:15px; font-weight:650; line-height:1.35; }
+.lead .fantasia{ font-size:12.5px; color: var(--texto-3); margin-top:2px; }
+.lead .onde{ font-size:12.5px; color: var(--texto-2); margin-top:7px; line-height:1.6; }
+.lead .contato{ font-size:13px; margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+.lead .contato a{ color: var(--violeta-200); text-decoration:none; font-weight:600; }
+.lead .contato a:hover{ text-decoration:underline; }
+.lead .contato .nada{ color: var(--texto-3); font-size:12.5px; }
+.lead .acoes{ display:flex; gap:7px; flex-wrap:wrap; margin-top:13px; }
+.lead .acoes .btn{ padding:7px 12px; font-size:12.5px; }
+.lead .cab{ display:flex; gap:12px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; }
+.lead .selos{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+
+.selo{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+  letter-spacing:.03em; text-transform:uppercase; padding:3px 9px; border-radius:99px;
+  border:1px solid var(--borda-forte); color: var(--texto-3); white-space:nowrap;
+}
+.selo.novo{ color: var(--violeta-200); border-color: var(--violeta-400); }
+.selo.marcado{ color: var(--ambar); border-color: var(--ambar); }
+.selo.ganho{ color: var(--verde); border-color: var(--verde); }
+
+/* ── a gaveta de escolher ramo e cidade ───────────────────────────────── */
+.escolhidos{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.escolhido{
+  display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600;
+  background: var(--violeta-900); border:1px solid var(--violeta-400); color:#fff;
+  border-radius:99px; padding:5px 10px;
+}
+.escolhido button{
+  background:none; border:none; color:#fff; cursor:pointer; padding:0; line-height:0;
+  opacity:.7;
+}
+.escolhido button:hover{ opacity:1; }
+.sugestoes{
+  border:1px solid var(--borda); border-radius: var(--raio-p); margin-top:8px;
+  max-height:190px; overflow:auto; background: var(--superficie-2);
+}
+.sugestoes button{
+  display:block; width:100%; text-align:left; background:none; border:none;
+  padding:9px 13px; font-size:13px; color: var(--texto-2); cursor:pointer;
+  font-family:inherit; border-bottom:1px solid var(--borda);
+}
+.sugestoes button:last-child{ border-bottom:none; }
+.sugestoes button:hover{ background: var(--superficie-3); color: var(--texto); }
+.sugestoes .codigo{ color: var(--texto-3); font-size:11.5px; margin-left:6px; }
+
+.par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+/* ── o lugar, e o resumo antes de gerar (leva 47) ───────────────────── */
+.sugestoes .tipo{
+  display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.05em;
+  text-transform:uppercase; color: var(--violeta-200); background: var(--violeta-900);
+  border-radius:99px; padding:2px 7px; margin-right:8px; min-width:58px; text-align:center;
+}
+.escolhido .tipo{
+  font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+  opacity:.75; margin-right:2px;
+}
+.resumo-busca{
+  background: var(--superficie-2); border:1px solid var(--borda);
+  border-left:2px solid var(--violeta); border-radius: var(--raio-p);
+  padding:14px 16px; margin-top:16px;
+}
+.resumo-busca .quantas{ font-size:22px; font-weight:750; font-variant-numeric: tabular-nums; }
+.resumo-busca .dizer{ font-size:13px; color: var(--texto-2); line-height:1.5; margin-top:3px; }
+.resumo-busca .campo{ margin-top:14px; margin-bottom:0; }
+@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+
+/* ── o historico do lead ──────────────────────────────────────────────── */
+.toque{
+  border-left:2px solid var(--borda-forte); padding:0 0 12px 14px; margin-left:3px;
+  font-size:13px; color: var(--texto-2);
+}
+.toque:last-child{ padding-bottom:0; }
+.toque .quando{ font-size:11.5px; color: var(--texto-3); }
+.toque .oque{ font-weight:600; color: var(--texto); }
+/* ★★★ Classe usada e nao estilizada ja deixou um formulario colado na lista
+   nesta base de codigo, sem estourar nada. A conferencia das telas cobra
+   isso, e e por isso que esta regra existe aqui e nao em outro arquivo. */
+.esperando{
+  font-size:12.5px; color: var(--texto-3); display:flex; align-items:center;
+  gap:8px; justify-content:center; padding:18px 0;
+}
+/* ── a barra de trabalho da lista (leva 48) ────────────────────────────── */
+.ferramentas{
+  display:flex; gap:9px; flex-wrap:wrap; align-items:center;
+  margin:0 0 12px;
+}
+.ferramentas .espaco{ flex:1 1 auto; }
+/* ★★★★★ A BARRA SO TEM QUATRO PECAS, e isso e regra, nao acaso. Da leva 48 a
+   52 ela foi de quatro para NOVE: cinco controles entraram um por leva, cada
+   um defensavel sozinho, e ninguem olhou o conjunto. Num celular de 390px o
+   resultado media 295px de altura, com cada select numa linha propria e a
+   primeira empresa a 840px do topo, abaixo da dobra. Controle novo da lista
+   entra na gaveta de filtros, nunca aqui. A suite cobra as quatro. */
+.ferramentas .conta{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:18px; height:18px; padding:0 5px; border-radius:99px;
+  background: var(--violeta); color:#fff; font-size:11px; font-weight:700;
+  font-variant-numeric: tabular-nums;
+}
+/* ★★★ Duas colunas iguais no celular, e nao uma fila que quebra sozinha: a
+   quebra do flex deixava as bordas direitas desalinhadas, cada controle com
+   uma largura diferente, o que se le como desarrumado antes de se ler como
+   estreito. */
+@media (max-width: 620px){
+  .ferramentas{ display:grid; grid-template-columns:1fr 1fr; align-items:stretch; }
+  .ferramentas .espaco{ display:none; }
+  .ferramentas > .btn, .ferramentas > .saldo{ width:100%; justify-content:center; }
+  /* ★★★ Baixar ocupa a linha inteira: ele e a unica acao da barra, e meia
+     largura com o resto da linha vazia se le como layout inacabado. Os
+     outros dois sao estado (o que esta filtrado, quanto sobra de moeda) e
+     cabem lado a lado. */
+  .ferramentas > #btnBaixar{ grid-column:1 / -1; }
+}
+
+/* os campos da gaveta de filtros. O que esta fora do padrao se marca, para
+   a contagem do botao ter onde ser conferida. */
+.filtro-campo.mudado label{ color: var(--violeta-200); }
+.filtro-campo.mudado select{ border-color: var(--violeta-400); }
+
+/* o saldo na barra: informacao, nao botao, entao nao parece clicavel */
+.saldo{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:6px 11px; border-radius:999px; font-size:12.5px; font-weight:600;
+  color:var(--texto-2); border:1px solid var(--borda); background:var(--superficie-2);
+  white-space:nowrap;
+}
+.saldo svg{ opacity:.8 }
+/* ★★★ saldo zerado fica em AMBAR, nunca em vermelho: nao ha erro nenhum em
+   ter gastado o bonus do mes. Vermelho e so para erro, pela regra de tela. */
+.saldo.magro{ color:#FFDFA8; border-color:rgba(255,176,46,.3); background:var(--ambar-leve); }
+
+/* o orcamento do arquivo */
+.orc{ border:1px solid var(--borda); border-radius:var(--raio); overflow:hidden; margin:4px 0 14px }
+.orc-linha{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:11px 14px; font-size:13.5px; border-bottom:1px solid var(--borda);
+}
+.orc-linha:last-child{ border-bottom:0 }
+.orc-linha b{ font-variant-numeric:tabular-nums; white-space:nowrap }
+.orc-linha.fraca{ color:var(--texto-3); font-size:12.5px }
+.orc-linha.forte{ background:var(--superficie-2); font-weight:600 }
+.orc-linha.forte b{ color:var(--violeta-300) }
+
+.comprar{ border-top:1px solid var(--borda); padding-top:14px; margin-top:14px }
+.comprar .dizer{ margin-bottom:12px }
+
+/* o que a conta ja tem, dentro do resumo da busca */
+.ja-tenho{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin:10px 0 2px; padding:9px 12px; border-radius:var(--raio);
+  background:var(--superficie-2); border:1px solid var(--borda);
+  font-size:12.5px; color:var(--texto-2);
+}
+.ja-tenho b{ color:var(--violeta-300); white-space:nowrap; font-variant-numeric:tabular-nums }
+
+/* os selos da leva 50. O de contador e AMBAR, nunca vermelho: nao ha erro
+   nenhum numa empresa cujo e-mail e do escritorio, e vermelho e so para erro. */
+.selo.filial{ border-color:rgba(122,162,255,.4); color:#BFD2FF }
+.selo.celular{ border-color:rgba(47,214,127,.35); color:#A5EFC8 }
+.selo.contador{ border-color:rgba(255,176,46,.35); color:#FFDFA8; cursor:help }
+.selecao{
+  position:sticky; top:8px; z-index:5;
+  background: var(--violeta-900); border:1px solid var(--violeta-400);
+  border-radius: var(--raio-p); padding:11px 14px; margin-bottom:12px;
+  display:flex; gap:9px; flex-wrap:wrap; align-items:center;
+  box-shadow: var(--sombra);
+}
+.selecao .quantas{ font-size:13.5px; font-weight:700; color:#fff; margin-right:4px; }
+.selecao select{ width:auto; min-width:150px; padding:7px 10px; font-size:12.5px; }
+.lead .marca{
+  flex:0 0 auto; display:flex; align-items:flex-start; padding-top:2px; margin-right:11px;
+}
+.lead .marca input{ width:17px; height:17px; accent-color: var(--violeta); cursor:pointer; }
+.lead.escolhida{ border-color: var(--violeta-400); }
+.paginacao{
+  display:flex; gap:9px; align-items:center; justify-content:center;
+  margin:16px 0 4px; font-size:12.5px; color: var(--texto-2);
+}
+.paginacao .btn{ padding:7px 13px; font-size:12.5px; }
+/* ═══════════════════════════════════════════════════════════════════════
+   O PAINEL DA RODADA (leva 84)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★ Ele mora no alto da tela, acima das listas, porque e trabalho
+   acontecendo agora: quem abre o Radar com uma rodada andando precisa ver
+   isso antes de qualquer outra coisa. */
+.rodada{
+  background: var(--superficie-2); border:1px solid var(--violeta-400);
+  border-radius: var(--raio); padding:16px 18px; margin:0 0 16px;
+}
+.rodada.esperando{ border-color: rgba(255,176,46,.45); }
+.rodada-topo{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.rodada-titulo{ font-weight:600; font-size:14.5px }
+.rodada-conta{ font-size:13px; color: var(--texto-2); font-variant-numeric: tabular-nums }
+/* ★★★ A barra e `div`, e nao `progress`: o elemento nativo nao aceita o tema
+   escuro da marca em todos os navegadores sem truque, e aqui o truque custa
+   mais que a barra. */
+.rodada-barra{
+  height:8px; border-radius:999px; background: var(--superficie-3);
+  overflow:hidden; margin:12px 0 10px;
+}
+.rodada-barra i{ display:block; height:100%; background: var(--violeta); transition: width .4s ease }
+.rodada-dizer{ font-size:13px; color: var(--texto-2); line-height:1.6 }
+.rodada-pe{ display:flex; gap:9px; flex-wrap:wrap; margin-top:13px }
+.rodada-pix{
+  margin-top:13px; padding-top:13px; border-top:1px solid var(--borda);
+  display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap;
+}
+.rodada-pix img{ width:148px; height:148px; border-radius: var(--raio-p); background:#fff; padding:7px }
+.rodada-pix .lado{ flex:1 1 240px; min-width:0 }
+.rodada-pix .codigo{
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
+  line-height:1.6; word-break:break-all; color: var(--texto-2);
+  background: var(--superficie); border:1px solid var(--borda);
+  border-radius: var(--raio-p); padding:10px 12px; margin:8px 0 10px;
+}
+.comandos{
+  background: var(--superficie-2); border:1px solid var(--borda); border-radius: var(--raio-p);
+  padding:12px 14px; margin:10px 0 0; font-size:12px; line-height:1.9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--texto-2);
+  overflow-x:auto; white-space:pre;
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<div class="conteudo">
+  <header class="topo">
+    <h1 id="tituloTela"></h1>
+    <div class="topo-dir">
+      <button class="btn btn-principal" id="btnNovaLista"></button>
+    </div>
+  </header>
+  <main class="area" id="area">
+    <div class="esqueleto" style="height:78px;margin-bottom:20px"></div>
+    <div class="esqueleto" style="height:44px;margin-bottom:16px"></div>
+    <div class="esqueleto" style="height:120px;margin-bottom:12px"></div>
+    <div class="esqueleto" style="height:120px"></div>
+  </main>
+</div>
+
+<!-- a lista nova -->
+<div class="gaveta" id="gavetaLista">
+  <div class="gaveta-folha">
+    <h2 id="listaTitulo"></h2>
+    <div class="sub" id="listaSub"></div>
+    <div id="listaAviso"></div>
+    <div id="listaCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFecharLista"></button>
+      <button class="btn btn-fantasma" id="btnPrevia"></button>
+      <button class="btn btn-principal" id="btnCriar"></button>
+    </div>
+  </div>
+</div>
+
+<!-- os filtros da lista (leva 53) -->
+<div class="gaveta" id="gavetaFiltros">
+  <div class="gaveta-folha">
+    <h2 id="filtrosTitulo"></h2>
+    <div class="sub" id="filtrosSub"></div>
+    <div id="filtrosCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-fantasma" id="btnLimparFiltros"></button>
+      <button class="btn btn-principal" id="btnFecharFiltros"></button>
+    </div>
+  </div>
+</div>
+
+<!-- o arquivo e as moedas -->
+<div class="gaveta" id="gavetaArquivo">
+  <div class="gaveta-folha">
+    <h2 id="arqTitulo"></h2>
+    <div class="sub" id="arqSub"></div>
+    <div id="arqAviso"></div>
+    <div id="arqCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFecharArq"></button>
+      <button class="btn btn-principal" id="btnConfirmarArq"></button>
+    </div>
+  </div>
+</div>
+
+<!-- o lead -->
+<div class="gaveta" id="gavetaLead">
+  <div class="gaveta-folha">
+    <h2 id="leadTitulo"></h2>
+    <div class="sub" id="leadSub"></div>
+    <div id="leadAviso"></div>
+    <div id="leadCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFecharLead"></button>
+      <button class="btn btn-principal" id="btnConfirmar"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const usuario = Sessao.usuario();
+Menu.montar('leads');
+
+const ICO = {
+  /* moeda: o saldo do Radar, na barra e na gaveta do arquivo */
+  moeda: '<circle cx="12" cy="12" r="9"></circle><path d="M14.5 9.5a2.5 2.5 0 00-2.5-1.5c-1.4 0-2.5.9-2.5 2s1.1 2 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2a2.5 2.5 0 01-2.5-1.5"></path><path d="M12 6.5v11"></path>',
+  /* baixar: o botao que leva a lista para fora do sistema */
+  baixar: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path>',
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  x: '<path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>',
+  /* filtro: o funil da barra, que guarda os seis controles da lista */
+  filtro: '<path d="M3 4h18l-7 8.5V20l-4-2v-5.5z"></path>',
+};
+function icone(c, tam){
+  return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'style="flex:0 0 auto">' + c + '</svg>';
+}
+/* ★★★★ O ICONE TEM DE CONCORDAR COM A COR. A primeira versao desenhava um
+   certo verde em cima de uma caixa ambar, e a frase embaixo dizia que a
+   busca nao achou nenhuma empresa: um visto ao lado de "nao achei" se le
+   como se tivesse dado certo. Alerta para erro e para atencao; certo so
+   quando foi certo mesmo. */
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '">' +
+    icone(tom === 'certo' ? ICO.certo : ICO.alerta, 17) +
+    '<span>' + esc(texto) + '</span></div>';
+}
+
+const mapaLang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+
+/* ★★★ A MOEDA E SEMPRE REAL, mesmo com a tela em ingles ou espanhol: quem
+   paga paga em real, e trocar o simbolo pela lingua escolhida faria a pessoa
+   ler "$0.94" numa cobranca de noventa e quatro centavos de real. O que a
+   lingua muda e o separador, nao a moeda. */
+function dinheiro(centavos){
+  return (Number(centavos || 0) / 100).toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { style: 'currency', currency: 'BRL' });
+}
+function emData(iso){
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { day: '2-digit', month: 'short' });
+}
+function emHora(iso){
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+    { hour: '2-digit', minute: '2-digit' });
+}
+/* ★★ A base devolve o telefone como 37999887766, que e como a Receita publica.
+   Quem le a tela reconhece o numero formatado, e o `tel:` usa os digitos. */
+function telefoneNaTela(v){
+  const d = String(v || '').replace(/\D/g, '');
+  if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+  if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+  return d;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// O ESTADO DA TELA
+// ═══════════════════════════════════════════════════════════════════════════
+let base = { pronta: false, tem: {} };
+let extras = { faltam: [], do_dono_do_sistema: false, pode_montar_lista: false, portes: {},
+               teto_padrao: 500, volta: 2000, teto_contagem: 20000, teto_dia_whatsapp: 40 };
+/* a equipe so serve para distribuir a lista, e so quem distribui a carrega */
+let equipe = [];
+let buscas = [];
+let fila = { leads: [], resumo: {}, canais: [], resultados: [] };
+let recorte = 'fila';
+let buscaAtiva = null;
+let termo = '';
+let erro = '';
+/* ── a lista: pagina, ordem, filtro e selecao (leva 48) ─────────────────
+   ★★★★★ A SELECAO E DA PAGINA, E QUALQUER MUDANCA A LIMPA. Selecionar 40 na
+   pagina 1, virar para a pagina 2 e apertar "tirar da lista" agiria sobre
+   linhas que nao estao na tela, e a pessoa so descobriria depois. Agir sobre
+   o que nao se ve e a versao em lote de cortar em silencio. */
+let pagina = 1;
+let porPagina = 50;
+let ordem = 'fila';
+let disparo = '';
+let telefone = '';
+let estabelecimento = '';
+let emailContador = '';
+let selecionados = new Set();
+
+/* ★★★★★ O SALDO E LIDO UMA VEZ E RELIDO DEPOIS DE CADA ARQUIVO, nunca a cada
+   desenho da lista: mostrar o saldo e informacao, e transformar isso numa
+   consulta por rolagem de pagina seria pagar banco para enfeitar tela.
+   Quem muda o saldo e baixar e comprar, e os dois releem. */
+let saldo = null;
+let orcamento = null;
+/* ★★★★★ A RODADA VIVA E UMA SO POR CONTA, e e por isso que a tela nao guarda
+   id nenhum: ela pergunta o que esta acontecendo e recebe a rodada, ou nada.
+   E isso que faz a barra sobreviver a fechar a aba e voltar depois, de outro
+   computador, que e o unico jeito de trabalho em segundo plano valer a pena. */
+let rodadaViva = null;
+let relogioRodada = null;
+let compraPix = null;
+let compra = null;
+
+// a lista sendo montada na gaveta
+let escolha = { ramos: [], lugares: [] };
+/* o que a previa achou, e a razao de o botao de criar existir (leva 47) */
+let resumo = null;
+let relogioRamo = null;
+let relogioCidade = null;
+
+// o lead aberto na gaveta
+let lead = null;
+let modo = 'toque';
+let canalEscolhido = 'ligacao';
+let ocupado = false;
+
+const RECORTES = ['fila', 'nunca', 'agendados', 'viraram', 'descartados'];
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CARREGAR
+// ═══════════════════════════════════════════════════════════════════════════
+async function carregar(){
+  try {
+    /* ★★★ o saldo entra na mesma ida, e a falha dele nao pode derrubar a
+       tela: Radar sem saldo visivel ainda e Radar, e `null` faz a ficha
+       simplesmente nao aparecer. */
+    const [b, l, m, rd] = await Promise.all([
+      chamar('/radar/base'), chamar('/radar/buscas'),
+      chamar('/radar/moedas').catch(function () { return null; }),
+      /* ★★★ a rodada entra na mesma ida, e a falha dela tambem nao derruba a
+         tela: Radar sem a barra de progresso ainda e Radar. */
+      chamar('/radar/rodada').catch(function () { return null; }),
+    ]);
+    saldo = m && m.saldo ? m.saldo : null;
+    rodadaViva = rd && rd.rodada ? rd.rodada : null;
+    /* ★★★★ O SALDO E UM OBJETO, E `/radar/rodada` MANDA UM NUMERO: a rota da
+       rodada responde `saldo: saldo.total`, enquanto `/radar/moedas` responde
+       o objeto inteiro. Trocar um pelo outro fazia `saldo.total` virar
+       `undefined`, e `fichaDoSaldo` estourava no `toLocaleString`. Como quem
+       desenha a barra morria no meio, a tela inteira ficava nos esqueletos:
+       um numero no lugar errado derrubava o Radar todo, nao so a ficha. */
+    if (rd && rd.saldo != null) saldo = Object.assign({}, saldo || {}, { total: rd.saldo });
+    extras.centavos = (rd && rd.centavos) || (m && m.saldo && m.saldo.centavos) || 1;
+    extras.minimo_de_compra = (rd && rd.minimo_de_compra) || 1000;
+    base = b.base || { pronta: false, tem: {} };
+    extras = Object.assign(extras, {
+      faltam: b.faltam || [],
+      do_dono_do_sistema: !!b.do_dono_do_sistema,
+      pode_montar_lista: !!b.pode_montar_lista,
+      portes: b.portes || {},
+      teto_padrao: b.teto_padrao || 500,
+      /* ★★★★★ `teto_maximo` SAIU NA LEVA 84. Era ele que fazia o botao dizer
+         "Criar a lista com 2.000" enquanto a caixa de preco, logo acima,
+         dizia 50.000: os dois numeros saiam do mesmo campo por caminhos
+         diferentes, e so o botao passava por aqui. O que sobrou e `volta`,
+         que e de quanto em quanto o sistema traz, e nunca corta o pedido. */
+      volta: b.volta || 2000,
+      teto_contagem: b.teto_contagem || 20000,
+      teto_dia_whatsapp: b.teto_dia_whatsapp || 40,
+    });
+    buscas = l.buscas || [];
+    /* ★★★★ A EQUIPE SO E PEDIDA POR QUEM PODE DISTRIBUIR, e numa chamada
+       propria: `/equipe` e do dono e do gestor, e um closer pedindo levaria
+       403 em toda abertura do Radar, com erro vermelho e nada quebrado de
+       verdade. Quem nao distribui nao precisa da lista. */
+    if (extras.pode_montar_lista) {
+      try {
+        const eq = await chamar('/equipe');
+        equipe = (eq.equipe || eq.usuarios || []).filter(function (u) { return u.ativo; });
+      } catch (e2) { equipe = []; }
+    }
+  } catch (e) {
+    el('area').innerHTML = caixa('erro', e.message || t('rd.nao_carregou'));
+    return;
+  }
+  await carregarFila();
+  /* ★★★★ DEPOIS DA FILA, E NAO ANTES: quem abre o Radar com uma rodada
+     andando desde ontem ve a barra junto com a lista, e nao antes dela. */
+  acompanharRodada();
+}
+
+function enderecoDaLista(qual){
+  let e = '/radar/' + qual + '?recorte=' + recorte;
+  if (buscaAtiva) e += '&busca_id=' + buscaAtiva;
+  if (termo) e += '&termo=' + encodeURIComponent(termo);
+  if (ordem && ordem !== 'fila') e += '&ordem=' + encodeURIComponent(ordem);
+  if (disparo) e += '&disparo=' + encodeURIComponent(disparo);
+  /* ★★★★ OS TRES NOVOS ENTRAM AQUI, e e por isso que a lista, o arquivo e o
+     orcamento das moedas pegam os mesmos: os tres chamam esta funcao. Um
+     filtro que valesse na tela e nao no arquivo faria a pessoa pagar por
+     contatos que ela tinha acabado de filtrar fora. */
+  if (telefone) e += '&telefone=' + encodeURIComponent(telefone);
+  if (estabelecimento) e += '&estabelecimento=' + encodeURIComponent(estabelecimento);
+  if (emailContador) e += '&email_contador=' + encodeURIComponent(emailContador);
+  return e;
+}
+
+async function carregarFila(){
+  const endereco = enderecoDaLista('fila') + '&limite=' + porPagina + '&pagina=' + pagina;
+  try {
+    const r = await chamar(endereco);
+    fila = { leads: r.leads || [], resumo: r.resumo || {},
+             canais: r.canais || [], resultados: r.resultados || [],
+             existem: Number(r.existem || 0), couberam: Number(r.couberam || 0),
+             pagina: Number(r.pagina || 1), paginas: Number(r.paginas || 1) };
+    /* ★★★ a pagina pedida pode nao existir mais depois de um descarte em
+       lote: o servidor responde a ultima, e a tela tem de concordar com ele
+       em vez de continuar pedindo uma pagina vazia. */
+    if (fila.pagina !== pagina) pagina = fila.pagina;
+  } catch (e) {
+    erro = e.message;
+    fila = { leads: [], resumo: {}, canais: [], resultados: [],
+             existem: 0, couberam: 0, pagina: 1, paginas: 1 };
+  }
+  /* ★★★★ TROCOU O QUE ESTA NA TELA, A SELECAO MORRE. Ela e de linhas
+     visiveis, e depois de recarregar as linhas visiveis sao outras. */
+  selecionados = new Set();
+  desenhar();
+}
+
+/* ★★★ um lugar so muda a lista e recarrega, para nao haver caminho que troque
+   o filtro e esqueca de voltar para a pagina 1 (a pagina 7 de um filtro novo
+   costuma nao existir, e a tela ficaria vazia sem dizer por que). */
+async function trocarLista(mudanca){
+  Object.keys(mudanca).forEach(function (k) {
+    if (k === 'ordem') ordem = mudanca[k];
+    if (k === 'disparo') disparo = mudanca[k];
+    if (k === 'telefone') telefone = mudanca[k];
+    if (k === 'estabelecimento') estabelecimento = mudanca[k];
+    if (k === 'emailContador') emailContador = mudanca[k];
+    if (k === 'porPagina') porPagina = Number(mudanca[k]) || 50;
+    if (k === 'pagina') pagina = Math.max(1, Number(mudanca[k]) || 1);
+  });
+  if (!Object.prototype.hasOwnProperty.call(mudanca, 'pagina')) pagina = 1;
+  await carregarFila();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DESENHAR
+// ═══════════════════════════════════════════════════════════════════════════
+function desenhar(){
+  let html = '<div class="faixa-painel"><h2>' + t('rd.titulo') + '</h2><p>' + t('rd.sub') + '</p></div>';
+  /* ★★★ O erro primeiro, e cada um na propria caixa: erro grudado com aviso
+     informativo faz o aviso ser lido como instrucao do erro. */
+  if (erro) html += caixa('erro', erro);
+  if (avisoAtual) html += caixa('certo', avisoAtual);
+
+  /* ★★★★★ ERRO E AVISO NUNCA NA MESMA CAIXA, e o erro vem primeiro: base pela
+     metade nao e falha de nada que a pessoa fez, entao e ambar. */
+  if (!base.pronta || !base.pode_escolher_ramo || !base.pode_escolher_cidade) {
+    html += faltaBase();
+  }
+  if (!extras.pode_montar_lista) html += caixa('neutro', t('rd.so_dono'));
+
+  html += painelDaRodada();
+  html += listas();
+  html += abas();
+  html += '<div class="busca-linha">' +
+    '<input id="campoTermo" type="search" placeholder="' + esc(t('rd.procurar')) + '" value="' + esc(termo) + '">' +
+    '</div>';
+  html += ferramentas();
+  /* ★★★ recipiente proprio: marcar uma caixa redesenha so esta barra, e nao
+     a lista inteira. Com 300 cartoes na tela, redesenhar tudo a cada clique
+     deixa a selecao lenta justamente quando ela e usada em lote. */
+  html += '<div id="barraSelecao">' + barraDaSelecao() + '</div>';
+  /* ★★★★★ A LISTA DIZ QUANDO CORTOU, e isto so entrou na leva 47, depois de
+     a Central ja ter pago a mesma licao duas vezes. A fila sempre teve teto e
+     nunca avisou: com 260 leads, 60 sumiam, e aqui some o FIM da fila, que e
+     justamente quem ninguem viu ainda. */
+  if (fila.existem > fila.couberam) {
+    html += caixa('atencao', t('rd.fila_cortada')
+      .replace('{{n}}', Number(fila.couberam).toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR'))
+      .replace('{{total}}', Number(fila.existem).toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR')));
+  }
+  html += fila.leads.length
+    ? fila.leads.map(cartao).join('')
+    : '<div class="cartao" style="text-align:center;padding:34px 20px">' +
+      '<div class="cartao-titulo">' + t('rd.vazia') + '</div>' +
+      '<div class="cartao-sub">' + t('rd.vazia_sub') + '</div></div>';
+  html += paginacao();
+
+  el('area').innerHTML = html;
+  /* ★★★★ A GAVETA E REDESENHADA JUNTO, e de proposito ANTES do `ligar()`: os
+     seis selects moram nela, e e o `ligar()` que os escuta. Redesenhar
+     depois deixaria a gaveta com campos mudos ate o proximo desenho. A
+     gaveta em si e estatica no HTML, entao trocar o corpo nao fecha o que
+     estava aberto: mudar um filtro com ela aberta a mantem aberta. */
+  el('filtrosTitulo').textContent = t('rd.filtros');
+  el('filtrosSub').textContent = t('rd.filtros_sub');
+  desenharOsFiltros();
+  ligar();
+  /* ★★ Mostrados uma vez: avisos que ficam na tela depois de resolvidos
+     ensinam a pessoa a nao ler aviso. */
+  erro = '';
+  avisoAtual = '';
+}
+
+/* ★★★★★ O PASSO A PASSO SO APARECE PARA QUEM PODE EXECUTA-LO. Carregar a base
+   e comando no servidor: mostrar isso para o usuario de uma conta cliente
+   seria linguagem tecnica para quem nao tem servidor nenhum. Para ele, a
+   frase diz que a base esta sendo preparada, e e verdade. */
+function faltaBase(){
+  if (!extras.do_dono_do_sistema) {
+    return caixa('atencao', t('rd.base_preparando'));
+  }
+  let html = caixa('atencao', t('rd.base_falta') + ' ' + t('rd.base_falta_sub'));
+  /* ★★★ desde a leva 9 a carga e automatica: um comando comeca, o outro
+     acompanha. O caminho manual, arquivo por arquivo, continua existindo na
+     ferramenta para quem precisar, mas a tela ensina o caminho simples. */
+  html += '<div class="cartao" style="margin-bottom:16px">' +
+    '<div class="cartao-titulo">' + t('rd.base_passos') + '</div>' +
+    '<div class="cartao-sub">' + t('rd.base_auto') + '</div>' +
+    '<div class="comandos">' +
+      esc("docker exec -d lider-scale-backend sh -c 'node /app/ferramentas/radar.js baixar >> /tmp/radar-baixa.log 2>&1'") +
+      '\n\n' + esc('docker exec lider-scale-backend node /app/ferramentas/radar.js') +
+    '</div></div>';
+  return html;
+}
+
+function listas(){
+  let html = '<div class="listas">';
+  html += '<button class="chip' + (buscaAtiva ? '' : ' ativo') + '" data-lista="">' +
+    t('rd.todas') + '<span class="n">' + (fila.resumo.leads || 0) + '</span></button>';
+  for (const b of buscas) {
+    html += '<button class="chip' + (String(buscaAtiva) === String(b.id) ? ' ativo' : '') +
+      '" data-lista="' + b.id + '">' + esc(b.nome) +
+      '<span class="n">' + (b.novos || 0) + '</span></button>';
+  }
+  html += '</div>';
+
+  const b = buscas.find((x) => String(x.id) === String(buscaAtiva));
+  if (b) {
+    html += '<div class="lista-barra">' +
+      '<span class="nome">' + esc(b.nome) + '</span>' +
+      '<span class="criterio">' +
+        t('rd.trazidas').replace('{{n}}', b.leads || 0).replace('{{total}}', b.achou || b.leads || 0) +
+      '</span>' +
+      (extras.pode_montar_lista
+        ? '<span class="dir">' +
+            '<button class="btn btn-secundario" data-mais="' + b.id + '">' + t('rd.trazer_mais') + '</button>' +
+            '<button class="btn btn-fantasma" data-apagar="' + b.id + '">' + t('rd.apagar_lista') + '</button>' +
+          '</span>'
+        : '') +
+      '</div>';
+  }
+  return html;
+}
+
+function abas(){
+  const r = fila.resumo || {};
+  const quantos = { fila: null, nunca: r.novos, agendados: r.agendados,
+                    viraram: r.viraram, descartados: r.descartados };
+  return '<div class="abas">' + RECORTES.map(function (x) {
+    return '<button class="aba' + (recorte === x ? ' ativa' : '') + '" data-recorte="' + x + '">' +
+      t('rd.' + x) + (quantos[x] != null ? ' (' + quantos[x] + ')' : '') + '</button>';
+  }).join('') + '</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   A BARRA DE TRABALHO DA LISTA (leva 48)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★ A ORDEM PADRAO CONTINUA SENDO A DA FILA, e ela esta primeiro no
+   seletor: ela e a unica que responde "de onde eu continuo". As outras tres
+   respondem outras perguntas, e trocar o padrao faria o SDR recomecar do A
+   toda manha e ligar de novo para quem atendeu ontem. */
+function ferramentas(){
+  const n = quantosForaDoPadrao();
+  return '<div class="ferramentas">' +
+    '<button class="btn btn-secundario" id="btnFiltros" aria-label="' +
+      esc(n ? t('rd.filtros_n').replace('{{n}}', n) : t('rd.filtros')) + '">' +
+      icone(ICO.filtro, 14) + ' ' + esc(t('rd.filtros')) +
+      (n ? ' <span class="conta">' + n + '</span>' : '') +
+    '</button>' +
+    '<span class="espaco"></span>' +
+    fichaDoSaldo() +
+    /* ★★★ o botao fica no canto direito, como ele pediu, e some quando nao ha
+       nada para baixar: botao que baixa arquivo vazio e uma ida e volta
+       para descobrir que nao havia nada. */
+    (fila.existem
+      ? '<button class="btn btn-secundario" id="btnBaixar">' + icone(ICO.baixar, 14) + ' ' +
+        esc(t('rd.baixar')) + '</button>'
+      : '') +
+    '</div>';
+}
+
+/* ★★★★ O PADRAO DE CADA CAMPO MORA AQUI, numa lista so, porque a contagem do
+   botao e a limpeza dos filtros TEM de concordar: duas listas separadas
+   divergem no dia em que um campo novo entra numa e nao na outra, e o botao
+   passa a dizer um numero que a gaveta nao explica.
+
+   ★★★ `porPagina` NAO ENTRA NA CONTA. Ele mora na gaveta por ser controle da
+   lista, mas nao filtra nada: contar ele faria o botao acusar "1 filtro" para
+   quem so quis ver 100 por vez, e a pessoa iria procurar na gaveta um filtro
+   que nao existe. */
+const CAMPOS_DA_LISTA = [
+  { id:'campoOrdem',           rotulo:'rd.ordem',           padrao:'fila', conta:true  },
+  { id:'campoDisparo',         rotulo:'rd.disparo',         padrao:'',     conta:true  },
+  { id:'campoTelefone',        rotulo:'rd.telefone_filtro', padrao:'',     conta:true  },
+  { id:'campoEstabelecimento', rotulo:'rd.estab_filtro',    padrao:'',     conta:true  },
+  { id:'campoContador',        rotulo:'rd.contador_filtro', padrao:'',     conta:true  },
+  { id:'campoPorPagina',       rotulo:'rd.por_pagina',      padrao:'50',   conta:false },
+];
+
+/* ═══════════════════════════════════════════════════════════════════════
+   O QUE ESTA ESCOLHIDO MAS AINDA NAO VALE (leva 54)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE PEDIU O BOTAO DE CONFIRMAR, e a razao e maior do que o botao: na
+   leva 53 cada troca de select refazia a lista na hora. Escolher tres
+   filtros eram TRES idas ao servidor e tres redesenhos da tela por baixo da
+   gaveta aberta, com a lista mudando entre uma escolha e outra. No celular
+   isso e a tela inteira piscando enquanto a pessoa ainda esta decidindo.
+
+   ★★★★ Enquanto a gaveta esta aberta, as escolhas moram AQUI e nao no estado
+   da lista. A contagem do botao na barra continua lendo o estado da lista,
+   nao este: o numero na barra e o que esta valendo agora, e nao o que
+   alguem esta pensando em fazer. */
+let pendente = null;
+
+function escolhaDe(id){
+  if (pendente && Object.prototype.hasOwnProperty.call(pendente, id)) return pendente[id];
+  return String(valorDoCampo(id));
+}
+
+function haPendencia(){
+  if (!pendente) return false;
+  return CAMPOS_DA_LISTA.some(function (c) {
+    return String(pendente[c.id] != null ? pendente[c.id] : valorDoCampo(c.id)) !== String(valorDoCampo(c.id));
+  });
+}
+
+function valorDoCampo(id){
+  if (id === 'campoOrdem') return ordem;
+  if (id === 'campoDisparo') return disparo;
+  if (id === 'campoTelefone') return telefone;
+  if (id === 'campoEstabelecimento') return estabelecimento;
+  if (id === 'campoContador') return emailContador;
+  if (id === 'campoPorPagina') return String(porPagina);
+  return '';
+}
+
+function quantosForaDoPadrao(){
+  return CAMPOS_DA_LISTA.filter(function (c) {
+    return c.conta && String(valorDoCampo(c.id)) !== c.padrao;
+  }).length;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   OS CAMPOS DA LISTA, DENTRO DA GAVETA (leva 53)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★ A ORDEM PADRAO CONTINUA SENDO A DA FILA, e ela esta primeiro no
+   seletor: ela e a unica que responde "de onde eu continuo". As outras tres
+   respondem outras perguntas, e trocar o padrao faria o SDR recomecar do A
+   toda manha e ligar de novo para quem atendeu ontem.
+
+   ★★★★★ AQUI CADA CAMPO GANHOU ROTULO VISIVEL, e isso nao e enfeite da
+   mudanca: na barra o unico indicio do que um select fazia era o texto da
+   opcao escolhida. "Todas as empresas" nao diz que aquilo filtra disparo, e
+   quem nunca mexeu nao tinha como saber que existia o filtro. As chaves de
+   rotulo ja existiam nos tres idiomas desde a leva 48, servindo so de
+   aria-label: ninguem as lia. */
+function camposDeFiltro(){
+  const op = function (valor, atual, rotulo) {
+    return '<option value="' + esc(valor) + '"' + (valor === atual ? ' selected' : '') + '>' +
+      esc(rotulo) + '</option>';
+  };
+  const opcoes = {
+    campoOrdem: ['fila', 'alfabetica', 'porte', 'novos', 'antigas', 'novas'].map(function (x) {
+      return [x, 'rd.ordem_' + x];
+    }),
+    campoDisparo: [['', 'rd.disparo_todos'], ['whatsapp_nao', 'rd.disparo_zap_nao'],
+      ['whatsapp_sim', 'rd.disparo_zap_sim'], ['email_nao', 'rd.disparo_email_nao'],
+      ['email_sim', 'rd.disparo_email_sim']],
+    campoTelefone: [['', 'rd.tel_todos'], ['celular', 'rd.tel_celular'], ['fixo', 'rd.tel_fixo'],
+      ['tem', 'rd.tel_tem'], ['sem', 'rd.tel_sem'], ['indefinido', 'rd.tel_indefinido']],
+    campoEstabelecimento: [['', 'rd.estab_todos'], ['matriz', 'rd.estab_matriz'],
+      ['filial', 'rd.estab_filial']],
+    campoContador: [['', 'rd.contador_todos'], ['nao', 'rd.contador_nao'],
+      ['sim', 'rd.contador_sim']],
+    campoPorPagina: [20, 50, 100, 300].map(function (x) { return [String(x), null, x]; }),
+  };
+  return CAMPOS_DA_LISTA.map(function (c) {
+    const atual = escolhaDe(c.id);
+    const mudado = atual !== c.padrao;
+    return '<div class="campo filtro-campo' + (mudado ? ' mudado' : '') + '">' +
+      '<label for="' + c.id + '">' + esc(t(c.rotulo)) + '</label>' +
+      '<select id="' + c.id + '">' +
+        opcoes[c.id].map(function (par) {
+          const rotulo = par[1] ? t(par[1]) : t('rd.por_pagina_n').replace('{{n}}', par[2]);
+          return op(par[0], atual, rotulo);
+        }).join('') +
+      '</select></div>';
+  }).join('');
+}
+
+/* ★★★★ A GAVETA SE REDESENHA SEM TOCAR NA LISTA, e e isso que o botao de
+   confirmar compra: trocar um select agora mexe so nestes campos, e a
+   tela por baixo fica parada ate a pessoa aplicar. */
+function desenharOsFiltros(){
+  el('filtrosCorpo').innerHTML = camposDeFiltro();
+  const limpar = el('btnLimparFiltros');
+  limpar.textContent = t('rd.filtros_limpar');
+  /* ★★★ "Voltar ao padrao" so aparece quando ha o que voltar, e olha a
+     ESCOLHA e nao o que esta valendo: quem acabou de marcar tres filtros na
+     gaveta precisa poder desmarcar os tres antes de aplicar. */
+  const foraDoPadrao = CAMPOS_DA_LISTA.some(function (c) { return escolhaDe(c.id) !== c.padrao; });
+  limpar.style.display = foraDoPadrao ? '' : 'none';
+  /* ★★★★★ O BOTAO DIZ O QUE VAI ACONTECER: "Aplicar" quando ha escolha
+     esperando, "Fechar" quando nao ha. Assim nunca existe o caso de a pessoa
+     ler "Fechar", apertar, e descobrir depois que jogou fora o que escolheu:
+     se diz Fechar, e porque nao ha nada para jogar fora. */
+  el('btnFecharFiltros').textContent = haPendencia() ? t('rd.filtros_aplicar') : t('rd.fechar');
+  ligarOsFiltros();
+}
+
+function ligarOsFiltros(){
+  CAMPOS_DA_LISTA.forEach(function (c) {
+    const campo = el(c.id);
+    if (!campo) return;
+    campo.addEventListener('change', function () {
+      pendente = pendente || {};
+      pendente[c.id] = campo.value;
+      desenharOsFiltros();
+    });
+  });
+}
+
+/* ★★★ fechar e desistir sao a mesma coisa, entao ha um lugar so que faz as
+   duas: a escolha guardada morre junto com a gaveta, para a proxima abertura
+   nao comecar com o que alguem pensou e nao quis. */
+function fecharOsFiltros(){
+  pendente = null;
+  el('gavetaFiltros').classList.remove('aberta');
+  desenharOsFiltros();
+}
+
+function aplicarOsFiltros(){
+  if (!haPendencia()) return fecharOsFiltros();
+  /* ★★★★ UMA IDA SO AO SERVIDOR, com tudo o que mudou junto. Era esse o
+     preco que a leva 53 pagava: tres filtros eram tres buscas. */
+  const m = {};
+  const chave = { campoOrdem:'ordem', campoDisparo:'disparo', campoTelefone:'telefone',
+                  campoEstabelecimento:'estabelecimento', campoContador:'emailContador',
+                  campoPorPagina:'porPagina' };
+  CAMPOS_DA_LISTA.forEach(function (c) { m[chave[c.id]] = escolhaDe(c.id); });
+  pendente = null;
+  el('gavetaFiltros').classList.remove('aberta');
+  trocarLista(m);
+}
+
+/* ★★★★★ A BARRA SO EXISTE COM ALGO SELECIONADO, e ela diz o numero antes dos
+   botoes: quem aperta "tirar da lista" precisa ler quantas vao sair ANTES de
+   decidir, e nao depois. */
+function barraDaSelecao(){
+  if (!selecionados.size) return '';
+  return '<div class="selecao">' +
+    '<span class="quantas">' + t('rd.selecionadas').replace('{{n}}', selecionados.size) + '</span>' +
+    '<button class="btn btn-secundario" id="btnLoteDescartar">' + esc(t('rd.lote_tirar')) + '</button>' +
+    '<button class="btn btn-secundario" id="btnLoteZap">' + esc(t('rd.lote_whatsapp')) + '</button>' +
+    /* ★★★ a data fica AO LADO do botao, e nao num `prompt` do navegador: a
+       regra do projeto e sem confirm, alert e prompt nativos, e um campo
+       visivel tambem deixa a pessoa ver o que vai gravar antes de gravar. */
+    '<input type="date" id="campoLoteData" style="width:auto;padding:7px 10px;font-size:12.5px">' +
+    '<button class="btn btn-secundario" id="btnLoteAgendar">' + esc(t('rd.lote_depois')) + '</button>' +
+    (extras.pode_montar_lista && equipe.length
+      ? '<select id="campoLoteResponsavel">' +
+        '<option value="">' + esc(t('rd.lote_responsavel')) + '</option>' +
+        equipe.map(function (u) {
+          return '<option value="' + esc(u.id) + '">' + esc(u.nome) + '</option>';
+        }).join('') + '</select>'
+      : '') +
+    '<button class="btn btn-fantasma" id="btnLoteLimpar">' + esc(t('rd.lote_limpar')) + '</button>' +
+    '</div>';
+}
+
+function paginacao(){
+  if (!fila.existem) return '';
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const de = (fila.pagina - 1) * porPagina + 1;
+  const ate = Math.min(fila.existem, de + fila.couberam - 1);
+  return '<div class="paginacao">' +
+    '<button class="btn btn-secundario" id="btnAnterior"' + (fila.pagina <= 1 ? ' disabled' : '') + '>' +
+      esc(t('rd.anterior')) + '</button>' +
+    '<span>' + esc(t('rd.pagina_de')
+      .replace('{{de}}', de.toLocaleString(lingua))
+      .replace('{{ate}}', ate.toLocaleString(lingua))
+      .replace('{{total}}', fila.existem.toLocaleString(lingua))) + '</span>' +
+    '<button class="btn btn-secundario" id="btnProxima"' +
+      (fila.pagina >= fila.paginas ? ' disabled' : '') + '>' + esc(t('rd.proxima')) + '</button>' +
+    '</div>';
+}
+
+function cartao(l){
+  const nome = l.razao_social || l.nome_fantasia || ('CNPJ ' + l.cnpj);
+  const fantasia = l.nome_fantasia && l.nome_fantasia !== l.razao_social ? l.nome_fantasia : '';
+  const onde = [l.cnae_texto, [l.municipio, l.uf].filter(Boolean).join('/'),
+                extras.portes[l.porte] || ''].filter(Boolean).join(' · ');
+
+  let selos = '';
+  if (!l.toques) selos += '<span class="selo novo">' + t('rd.nunca_tocado') + '</span>';
+  else selos += '<span class="selo">' + t('rd.toques_n').replace('{{n}}', l.toques) +
+    (l.ultimo_toque_em ? ' · ' + esc(emData(l.ultimo_toque_em)) : '') + '</span>';
+  if (l.proximo_toque_em) {
+    selos += '<span class="selo marcado">' + t('rd.volta_em') + ' ' + esc(emData(l.proximo_toque_em)) + '</span>';
+  }
+  if (l.estado === 'virou_oportunidade') {
+    selos += '<span class="selo ganho">' + t('rd.viraram') + '</span>';
+  }
+
+  /* ★★★★★ AS TRES ETIQUETAS DA LEVA 50 VEM DO SERVIDOR, prontas. A tela nao
+     recalcula nada: se ela decidisse aqui o que e celular, teriamos duas
+     regras, e o filtro "so celular" poderia nao trazer um cartao marcado
+     como celular sem dar erro nenhum. */
+  if (l.e_filial) selos += '<span class="selo filial">' + t('rd.e_filial') + '</span>';
+  if (l.tipo_telefone === 'celular') {
+    selos += '<span class="selo celular">' + t('rd.e_celular') + '</span>';
+  }
+  /* ★★★★ "PROVAVEL", e a palavra esta no texto da etiqueta, nao so no meu
+     comentario. Isto e peneira de palavras e de dominio, nao e campo da
+     Receita: quem descartar empresa so por causa dela vai perder empresa
+     boa, e a etiqueta tem de avisar isso sozinha. */
+  if (l.parece_contador) {
+    selos += '<span class="selo contador" title="' + esc(t('rd.contador_dica')) + '">' +
+      t('rd.parece_contador') + '</span>';
+  }
+
+  let contato = '<div class="contato">';
+  if (l.telefone) {
+    contato += '<a href="tel:+55' + esc(String(l.telefone).replace(/\D/g, '')) + '">' +
+      esc(telefoneNaTela(l.telefone)) + '</a>';
+  } else {
+    contato += '<span class="nada">' + t('rd.sem_telefone') + '</span>';
+  }
+  if (l.email) contato += '<a href="mailto:' + esc(l.email) + '">' + esc(l.email) + '</a>';
+  if (l.contato_nome) contato += '<span class="nada">' + esc(l.contato_nome) + '</span>';
+  contato += '</div>';
+
+  let acoes = '';
+  if (l.estado !== 'virou_oportunidade') {
+    acoes = '<div class="acoes">' +
+      /* ★★★ O canal vem ANTES do id no atributo, e isso nao e estetica: a
+         conferencia dos idiomas pega texto preso em portugues olhando as
+         strings do arquivo, e com o id na frente sobrava o pedaco
+         `" data-canal="email">`, que ela leu como frase de tela. Com o canal
+         antes, o pedaco comeca em `<button` e ela sabe que e html. */
+      /* ★★★★ O BOTAO PRINCIPAL E O DO DIA A DIA, e nao o da vitoria. "Virou
+         negocio" acontece uma vez por semana; "liguei" acontece cinquenta
+         vezes por dia, e e nele que a mao vai sozinha. Destacar o raro
+         acima do frequente e desenhar para a foto, nao para quem trabalha. */
+      '<button class="btn btn-principal" data-canal="ligacao" data-toque="' + l.id + '">' +
+        t('rd.ligar') + '</button>' +
+      '<button class="btn btn-secundario" data-canal="email" data-toque="' + l.id + '">' +
+        t('rd.mandar_email') + '</button>' +
+      /* ★★★ Sem telefone na base nao ha WhatsApp possivel: o botao existir
+         seria oferecer um caminho que termina em recusa. */
+      (l.telefone
+        ? '<button class="btn btn-secundario" data-zap="' + l.id + '">' + t('rd.whatsapp') + '</button>'
+        : '') +
+      '<button class="btn btn-secundario" data-virou="' + l.id + '">' + t('rd.virou') + '</button>' +
+      (l.estado === 'descartado'
+        ? ''
+        : '<button class="btn btn-fantasma" data-descartar="' + l.id + '">' + t('rd.descartar') + '</button>') +
+      '<button class="btn btn-fantasma" data-bloquear="' + l.id + '">' + t('rd.nao_contatar') + '</button>' +
+      '</div>';
+  } else if (l.oportunidade_id) {
+    acoes = '<div class="acoes">' +
+      '<a class="btn btn-secundario" href="../oportunidades/">' + t('rd.ver_oportunidade') + '</a></div>';
+  }
+
+  const marcada = selecionados.has(Number(l.id));
+  return '<div class="lead' + (marcada ? ' escolhida' : '') + '">' +
+    '<div class="cab">' +
+      /* ★★★ a caixa fica ANTES do nome, onde a mao vai: selecionar em lista
+         longa e movimento repetido, e caixa no fim da linha obriga a mirar. */
+      '<label class="marca"><input type="checkbox" data-marcar="' + l.id + '"' +
+        (marcada ? ' checked' : '') + '></label>' +
+      '<div>' +
+        '<div class="quem">' + esc(nome) + '</div>' +
+        (fantasia ? '<div class="fantasia">' + esc(fantasia) + '</div>' : '') +
+        '<div class="onde">' + esc(onde) + '</div>' +
+      '</div>' +
+      '<div class="selos">' + selos + '</div>' +
+    '</div>' +
+    contato +
+    (l.observacao ? '<div class="onde">' + esc(l.observacao) + '</div>' : '') +
+    acoes +
+  '</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   AS ACOES EM LOTE (leva 48)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ "TIRAR DA LISTA" NAO APAGA, E A TELA DIZ ISSO NO PROPRIO ROTULO. A
+   empresa vira descartada: sai da fila, sai das abas de trabalho e NAO volta
+   na proxima vez que alguem apertar "trazer mais". Apagar de verdade a traria
+   de volta calada, porque a materializacao so pula o que ja existe. */
+async function emLote(acao, extra){
+  if (!selecionados.size) return;
+  const ids = [...selecionados];
+  let r;
+  try {
+    r = await chamar('/radar/leads/lote', {
+      method: 'POST',
+      body: JSON.stringify(Object.assign({ acao: acao, ids: ids }, extra || {})),
+    });
+  } catch (e) {
+    erro = e.message;
+    desenhar();
+    return;
+  }
+
+  if (acao === 'whatsapp') {
+    /* ★★★★★ O RESUMO VAI INTEIRO PARA A TELA, e o caso normal e "nenhuma
+       saiu". A segunda guarda exige que a empresa JA TENHA RESPONDIDO algum
+       contato antes de receber WhatsApp, porque disparo frio queima numero:
+       numa selecao de empresas novas o esperado e zero, e dizer so "0
+       enviadas" faria a pessoa achar que o sistema esta quebrado. */
+    const d = r.resumo || {};
+    const partes = [];
+    if (d.enviados) partes.push(t('rd.zap_enviados').replace('{{n}}', d.enviados));
+    if (d.primeiro_toque) partes.push(t('rd.zap_primeiro').replace('{{n}}', d.primeiro_toque));
+    if (d.sem_telefone) partes.push(t('rd.zap_sem_telefone').replace('{{n}}', d.sem_telefone));
+    if (d.teto) partes.push(t('rd.zap_teto').replace('{{n}}', extras.teto_dia_whatsapp));
+    if (d.numero) partes.push(t('rd.zap_sem_numero'));
+    /* ★★★★★ As duas da 50.1. Sem elas, um lote cujos numeros ainda nao foram
+       conferidos aparecia como erro, e nenhuma das duas e erro: uma e
+       informacao definitiva e util, a outra resolve sozinha. */
+    if (d.sem_whatsapp) partes.push(t('rd.zap_sem_whatsapp').replace('{{n}}', d.sem_whatsapp));
+    if (d.a_conferir) partes.push(t('rd.zap_a_conferir').replace('{{n}}', d.a_conferir));
+    if (d.nao_tentados) partes.push(t('rd.zap_nao_tentados').replace('{{n}}', d.nao_tentados));
+    avisar(partes.join(' '));
+  } else {
+    avisar(t('rd.lote_feito').replace('{{n}}', r.feitos || 0));
+  }
+  await carregarFila();
+}
+
+function ligar(){
+  document.querySelectorAll('[data-lista]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      buscaAtiva = b.getAttribute('data-lista') || null;
+      carregarFila();
+    });
+  });
+  document.querySelectorAll('[data-recorte]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      recorte = b.getAttribute('data-recorte');
+      carregarFila();
+    });
+  });
+  /* ★★★ os seis campos da lista NAO entram aqui desde a leva 54: eles moram
+     na gaveta e so valem depois de aplicados, entao quem os escuta e o
+     `ligarOsFiltros`, que roda a cada redesenho da propria gaveta. */
+
+  const anterior = el('btnAnterior');
+  if (anterior) anterior.addEventListener('click', function () { trocarLista({ pagina: pagina - 1 }); });
+  const proxima = el('btnProxima');
+  if (proxima) proxima.addEventListener('click', function () { trocarLista({ pagina: pagina + 1 }); });
+  const baixar = el('btnBaixar');
+  if (baixar) baixar.addEventListener('click', abrirOArquivo);
+  const filtros = el('btnFiltros');
+  if (filtros) filtros.addEventListener('click', function () {
+    el('gavetaFiltros').classList.add('aberta');
+  });
+
+  /* ★★★ os botoes da rodada nascem e morrem com o painel, entao eles sao
+     ligados aqui, a cada desenho, e nunca uma vez no fim do arquivo. */
+  const completar = el('btnRodCompletar');
+  if (completar) completar.addEventListener('click', completarORodada);
+  const pararRod = el('btnRodParar');
+  if (pararRod) pararRod.addEventListener('click', pararARodada);
+  const copiar = el('btnRodCopiar');
+  if (copiar) copiar.addEventListener('click', function () {
+    const alvo = el('rodCodigo');
+    if (!alvo) return;
+    /* ★★★ `navigator.clipboard` nao existe fora de https e em navegador
+       antigo, e cair sem dizer nada seria pior que nao ter o botao: o
+       caminho de baixo seleciona o texto para a pessoa copiar na mao. */
+    const texto = alvo.textContent || '';
+    const pronto = function () { copiar.textContent = t('rd.rod_copiado'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(pronto).catch(function () {
+        const faixa = document.createRange();
+        faixa.selectNodeContents(alvo);
+        const sel = window.getSelection();
+        sel.removeAllRanges(); sel.addRange(faixa);
+      });
+    } else {
+      const faixa = document.createRange();
+      faixa.selectNodeContents(alvo);
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(faixa);
+    }
+  });
+
+  /* ★★★★ marcar NAO redesenha a lista: so a classe do cartao e a barra. */
+  document.querySelectorAll('[data-marcar]').forEach(function (c) {
+    c.addEventListener('change', function () {
+      const id = Number(c.getAttribute('data-marcar'));
+      if (c.checked) selecionados.add(id); else selecionados.delete(id);
+      const cartaoDele = c.closest('.lead');
+      if (cartaoDele) cartaoDele.classList.toggle('escolhida', c.checked);
+      el('barraSelecao').innerHTML = barraDaSelecao();
+      ligarSelecao();
+    });
+  });
+  ligarSelecao();
+
+  document.querySelectorAll('[data-mais]').forEach(function (b) {
+    b.addEventListener('click', function () { trazerMais(b.getAttribute('data-mais'), b); });
+  });
+  document.querySelectorAll('[data-apagar]').forEach(function (b) {
+    b.addEventListener('click', function () { apagarLista(b.getAttribute('data-apagar')); });
+  });
+  document.querySelectorAll('[data-toque]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      abrirLead(b.getAttribute('data-toque'), 'toque', b.getAttribute('data-canal'));
+    });
+  });
+  document.querySelectorAll('[data-zap]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirLead(b.getAttribute('data-zap'), 'whatsapp'); });
+  });
+  document.querySelectorAll('[data-virou]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirLead(b.getAttribute('data-virou'), 'virou'); });
+  });
+  document.querySelectorAll('[data-descartar]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirLead(b.getAttribute('data-descartar'), 'descartar'); });
+  });
+  document.querySelectorAll('[data-bloquear]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirLead(b.getAttribute('data-bloquear'), 'bloqueio'); });
+  });
+
+  const campo = el('campoTermo');
+  if (campo) {
+    let relogio = null;
+    campo.addEventListener('input', function () {
+      clearTimeout(relogio);
+      relogio = setTimeout(function () {
+        termo = campo.value.trim();
+        carregarFila();
+      }, 400);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TRAZER MAIS, E APAGAR A LISTA
+// ═══════════════════════════════════════════════════════════════════════════
+async function trazerMais(id, botao){
+  erro = '';
+  botao.disabled = true;
+  botao.textContent = t('rd.rodando');
+  try {
+    const r = await chamar('/radar/buscas/' + id + '/rodar', { method: 'POST', body: '{}' });
+    /* ★★★★ A frase diz QUAL das duas coisas aconteceu. "Nada novo" sem
+       explicacao faria a pessoa clicar de novo achando que falhou. */
+    if (r.gravadas) {
+      erro = '';
+      avisar(r.modo === 'novas'
+        ? t('rd.novas_da_base').replace('{{n}}', r.gravadas)
+        : t('rd.trouxe').replace('{{n}}', r.gravadas) +
+          (r.barrados ? ' ' + t('rd.barrados').replace('{{n}}', r.barrados) : ''));
+    } else {
+      avisar(t('rd.nada_novo'));
+    }
+  } catch (e) {
+    erro = e.message;
+  }
+  await recarregarListas();
+}
+
+async function apagarLista(id){
+  lead = null;
+  modo = 'apagar';
+  el('leadTitulo').textContent = t('rd.apagar_lista');
+  el('leadSub').textContent = '';
+  el('leadAviso').innerHTML = caixa('atencao', t('rd.apagar_lista_aviso'));
+  el('leadCorpo').innerHTML = '';
+  el('btnConfirmar').textContent = t('rd.apagar_lista');
+  el('btnConfirmar').setAttribute('data-id', id);
+  el('gavetaLead').classList.add('aberta');
+}
+
+async function recarregarListas(){
+  try {
+    const l = await chamar('/radar/buscas');
+    buscas = l.buscas || [];
+  } catch (e) { /* a fila abaixo ja vai mostrar o estado */ }
+  await carregarFila();
+}
+
+/* ★★★★ O AVISO DE QUE DEU CERTO TEM DE APARECER. A primeira versao guardava
+   o texto numa variavel e nunca o desenhava: "trouxe 37 empresas" ficava so
+   na memoria do navegador, e quem clicou em trazer mais nao recebia resposta
+   nenhuma. Ele sai uma vez, na propria caixa, separado do erro. */
+let avisoAtual = '';
+/* ★★★ a barra se redesenha sozinha, entao os botoes dela se religam sozinhos
+   tambem: deixar isso dentro do `ligar` faria eles pararem de funcionar na
+   primeira vez que a barra fosse redesenhada. */
+function ligarSelecao(){
+  const liga = function (id, fn) { const b = el(id); if (b) b.addEventListener('click', fn); };
+  liga('btnLoteDescartar', function () { emLote('descartar'); });
+  liga('btnLoteZap', function () { emLote('whatsapp'); });
+  liga('btnLoteAgendar', function () {
+    const d = el('campoLoteData');
+    if (!d || !d.value) { erro = t('rd.lote_sem_data'); desenhar(); return; }
+    emLote('agendar', { proximo_toque_em: d.value });
+  });
+  liga('btnLoteLimpar', function () {
+    selecionados = new Set();
+    desenhar();
+  });
+  const quem = el('campoLoteResponsavel');
+  if (quem) quem.addEventListener('change', function () {
+    if (quem.value) emLote('responsavel', { responsavel_id: Number(quem.value) });
+  });
+}
+
+/* ★★★★★ O ARQUIVO E O MESMO RECORTE DA TELA, e nao a lista inteira: os
+   filtros, a busca e a ordem vao na URL. Baixar "a lista" e receber outra
+   coisa seria a pior surpresa possivel num arquivo que vai ser usado fora do
+   sistema, onde nao da para conferir contra nada. */
+/* ★★★★★ O SALDO FICA A VISTA, E NAO SO NA HORA DE PAGAR. Numero que
+   aparece pela primeira vez na tela de cobranca e surpresa: quem viu 894 a
+   manha inteira sabe que 900 contatos nao cabem, e afina o filtro antes de
+   pedir. Quem nao viu descobre depois de montar a lista.
+
+   ★★★★ E E UM NUMERO SO, somando os dois bolsos, porque "bonus" e "comprado"
+   e conversa nossa: para quem usa, o que importa e quantos contatos ele pode
+   levar hoje. A divisao aparece na gaveta, para quem quiser conferir. */
+function fichaDoSaldo(){
+  if (!saldo) return '';
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const magro = saldo.total <= 0;
+  return '<span class="saldo' + (magro ? ' magro' : '') + '" title="' +
+    esc(t('rd.saldo_dica')) + '">' +
+    icone(ICO.moeda, 13) + ' ' +
+    esc(t('rd.saldo_tem').replace('{{n}}', saldo.total.toLocaleString(lingua))) +
+    '</span>';
+}
+
+/* ★★★★★ ELE PEDIU O RESUMO ANTES DE GERAR, e aqui o botao de baixar NAO baixa:
+   ele pergunta o preco e mostra. Baixar direto e cobrar depois existia na
+   leva 48, quando nada custava; com moeda no caminho, um clique sem resumo
+   gastaria credito sem a pessoa ter visto quanto.
+
+   ★★★★ E O RESUMO FALA DOS TRES GRUPOS, porque "1.240 empresas" nao diz nada a
+   quem vai pagar: quantas custam, quantas ja foram pagas antes e quantas saem
+   de graca por nao ter telefone nem e-mail. */
+async function abrirOArquivo(){
+  const b = el('btnBaixar');
+  const antes = b.innerHTML;
+  b.disabled = true;
+  b.textContent = t('rd.calculando');
+  compra = null;
+  try {
+    const r = await chamar(enderecoDaLista('fila.orcamento'));
+    orcamento = r.orcamento || null;
+    saldo = orcamento && orcamento.saldo ? orcamento.saldo : saldo;
+    desenharOArquivo();
+    el('gavetaArquivo').classList.add('aberta');
+  } catch (e) {
+    erro = e.message;
+    desenhar();
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    b.disabled = false;
+    b.innerHTML = antes;
+  }
+}
+
+function desenharOArquivo(){
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const n = function (v) { return Number(v || 0).toLocaleString(lingua); };
+  const o = orcamento;
+  el('arqTitulo').textContent = t('rd.arq_titulo');
+  el('arqSub').textContent = t('rd.arq_sub');
+  el('arqAviso').innerHTML = '';
+
+  if (!o || !o.linhas) {
+    el('arqCorpo').innerHTML = '<div class="dizer">' + esc(t('rd.arq_vazio')) + '</div>';
+    el('btnConfirmarArq').style.display = 'none';
+    el('btnFecharArq').textContent = t('rd.fechar');
+    return;
+  }
+
+  /* ★★★ as linhas que saem de graca aparecem mesmo valendo zero: sem elas a
+     pessoa ve "1.240 empresas, 430 moedas" e acha que perdeu 810. */
+  let linhas = '<div class="orc">' +
+    '<div class="orc-linha"><span>' + esc(t('rd.arq_no_recorte')) + '</span>' +
+      '<b>' + esc(n(o.linhas)) + '</b></div>' +
+    /* ★★★★★ A LINHA DAS REPETIDAS SO APARECE QUANDO HA REPETIDAS, e ela existe
+       porque a tela mostra matriz e filial como empresas diferentes, com
+       CNPJ diferente, e a cobranca as trata como uma empresa so. Sem esta
+       linha, "312 no recorte" e "104 moedas" nao fecham e a pessoa fica
+       achando que foi cobrada por algo que nao entende. */
+    (o.repetidas
+      ? '<div class="orc-linha fraca"><span>' +
+        esc(t('rd.arq_filiais').replace('{{n}}', n(o.repetidas))) + '</span>' +
+        '<b>' + esc(t('rd.arq_empresas').replace('{{n}}', n(o.empresas))) + '</b></div>'
+      : '') +
+    (o.sem_contato
+      ? '<div class="orc-linha fraca"><span>' + esc(t('rd.arq_sem_contato')) + '</span>' +
+        '<b>' + esc(t('rd.arq_de_graca')) + '</b></div>'
+      : '') +
+    (o.ja_pagos
+      ? '<div class="orc-linha fraca"><span>' + esc(t('rd.arq_ja_pagos').replace('{{n}}', n(o.ja_pagos))) +
+        '</span><b>' + esc(t('rd.arq_de_graca')) + '</b></div>'
+      : '') +
+    /* ★★★★★ O ARQUIVO NAO CUSTA NADA DESDE A LEVA 57, e a linha diz POR QUE.
+       Ele escolheu cobrar por empresa que entra na lista, entao estas
+       empresas ja foram pagas quando entraram. Um "0 moedas" sozinho faria a
+       pessoa achar que o sistema errou a conta, ou pior, que e de graca e
+       um dia vai parar de ser. */
+    '<div class="orc-linha forte"><span>' + esc(t('rd.arq_custo')) + '</span>' +
+      '<b>' + esc(t('rd.arq_pago_na_entrada')) + '</b></div>' +
+    '<div class="orc-linha fraca"><span>' + esc(t('rd.arq_pago_na_entrada_sub')) + '</span>' +
+      '<b></b></div>' +
+    '<div class="orc-linha"><span>' + esc(t('rd.arq_saldo')) + '</span>' +
+      '<b>' + esc(n(o.saldo.total)) + '</b></div>' +
+    '</div>';
+
+  /* ★★★★ O CORTE DO TETO ENTRA NO RESUMO, senao ele volta pela porta de tras:
+     a leva 48 tirou o corte calado da tela e do arquivo, e prometer 7.000
+     para entregar 5.000 seria o mesmo defeito num lugar novo. */
+  if (o.cortado) {
+    linhas += caixa('atencao', t('rd.arq_cortado')
+      .replace('{{teto}}', n(o.teto_do_arquivo)).replace('{{n}}', n(o.linhas)));
+  }
+
+  if (o.cabe) {
+    el('arqCorpo').innerHTML = linhas;
+    el('btnConfirmarArq').style.display = '';
+    el('btnConfirmarArq').textContent = t('rd.arq_baixar');
+    el('btnFecharArq').textContent = t('rd.cancelar');
+    return;
+  }
+
+  /* ★★★★★ ABRE PELO GANHO, NUNCA PELO BLOQUEIO, que e a regra dele de 20/11
+     para tudo que depende de plano. "Saldo insuficiente" culpa quem quer
+     trabalhar; o que ele pediu foi oferecer a diferenca, e com o preco
+     escrito. */
+  const quantas = Math.max(o.falta, 1000);
+  linhas += '<div class="comprar">' +
+    '<div class="dizer">' + esc(t('rd.arq_falta')
+      .replace('{{n}}', n(o.falta))
+      .replace('{{valor}}', dinheiro(o.falta_centavos))) + '</div>' +
+    '<div class="campo"><label for="campoMoedas">' + t('rd.arq_quantas') + '</label>' +
+      '<input id="campoMoedas" type="number" min="1000" step="1000" max="100000" value="' +
+      quantas + '">' +
+      '<div class="ajuda" id="precoMoedas"></div></div>' +
+    '</div>';
+  if (compra) {
+    linhas += caixa('certo', t('rd.arq_pix_pronto')) +
+      '<div class="dizer"><a class="btn btn-principal" target="_blank" rel="noopener" href="' +
+      esc(compra.link_pagamento || '#') + '">' + esc(t('rd.arq_pagar')) + '</a></div>';
+  }
+  el('arqCorpo').innerHTML = linhas;
+  el('btnConfirmarArq').style.display = extras.pode_montar_lista ? '' : 'none';
+  el('btnConfirmarArq').textContent = t('rd.arq_comprar');
+  el('btnFecharArq').textContent = t('rd.fechar');
+
+  const campo = el('campoMoedas');
+  if (campo) {
+    const mostrar = function () {
+      const q = Math.max(0, Math.round(Number(campo.value) || 0));
+      el('precoMoedas').textContent = t('rd.arq_preco')
+        .replace('{{n}}', n(q))
+        .replace('{{valor}}', dinheiro(q * (o.saldo.centavos || 1)));
+    };
+    campo.addEventListener('input', mostrar);
+    mostrar();
+  }
+  if (!extras.pode_montar_lista) {
+    el('arqAviso').innerHTML = caixa('atencao', t('rd.arq_so_dono'));
+  }
+}
+
+/* ★★★★ UM BOTAO, DOIS TRABALHOS, E O ESTADO DECIDE QUAL: cabe no saldo, ele
+   baixa; nao cabe, ele compra. Dois botoes no mesmo canto, um deles sempre
+   desligado, e a tela pedindo para a pessoa descobrir qual serve. */
+async function confirmarOArquivo(){
+  if (orcamento && orcamento.cabe) return await baixarALista();
+  return await comprarMoedas();
+}
+
+async function comprarMoedas(){
+  const campo = el('campoMoedas');
+  const quantas = Math.max(0, Math.round(Number(campo ? campo.value : 0) || 0));
+  const b = el('btnConfirmarArq');
+  const antes = b.textContent;
+  b.disabled = true;
+  b.textContent = t('rd.arq_abrindo');
+  el('arqAviso').innerHTML = '';
+  try {
+    const r = await chamar('/radar/moedas/comprar', { moedas: quantas });
+    compra = r.compra || null;
+    desenharOArquivo();
+  } catch (e) {
+    /* ★★★★ O MOTIVO DO PROVEDOR APARECE TRADUZIDO, nunca trocado por um texto
+       nosso dizendo que nao sabemos explicar. Quem nao tem CPF ou CNPJ na
+       conta precisa saber que e isso, e nao "tente mais tarde". */
+    el('arqAviso').innerHTML = caixa('erro', e.message);
+    b.disabled = false;
+    b.textContent = antes;
+    return;
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    b.disabled = false;
+    b.textContent = antes;
+  }
+}
+
+async function baixarALista(){
+  const b = el('btnBaixar');
+  const antes = b.innerHTML;
+  b.disabled = true;
+  b.textContent = t('rd.baixando');
+  try {
+    const r = await fetch(API + enderecoDaLista('fila.csv'), {
+      headers: { Authorization: 'Bearer ' + Sessao.token() },
+    });
+    /* ★★★★★ O MOTIVO QUE O SERVIDOR DEVOLVEU APARECE, nunca trocado por um
+       texto nosso dizendo que nao deu. A gaveta ja mostrou o preco e o
+       saldo: se o arquivo for recusado agora, foi porque OUTRA PESSOA da
+       conta gastou no intervalo, e a pessoa precisa ler isso para entender
+       por que o numero que ela acabou de aprovar nao vale mais. */
+    if (!r.ok) {
+      let dito = '';
+      try { const j = await r.json(); dito = (j && j.erro) || ''; } catch (e2) {}
+      el('arqAviso').innerHTML = caixa('erro', dito || t('rd.baixar_falhou'));
+      b.disabled = false;
+      b.innerHTML = antes;
+      return;
+    }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'radar-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+
+    /* ★★★★ O SALDO E RELIDO DEPOIS DE CADA ARQUIVO, e a gaveta fecha. Deixar
+       a ficha com o numero de antes faria a pessoa baixar de novo achando
+       que nada foi cobrado, que e a surpresa que esta leva existe para
+       acabar. */
+    el('gavetaArquivo').classList.remove('aberta');
+    try {
+      const m = await chamar('/radar/moedas');
+      saldo = m.saldo || saldo;
+      desenhar();
+    } catch (e2) { /* saldo velho na tela nao justifica derrubar o download */ }
+  } catch (e) {
+    erro = e.message;
+    desenhar();
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    b.disabled = false;
+    b.innerHTML = antes;
+  }
+}
+
+function avisar(texto){ avisoAtual = texto; }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA DO LEAD
+// ═══════════════════════════════════════════════════════════════════════════
+async function abrirLead(id, qual, canal){
+  modo = qual;
+  canalEscolhido = canal || 'ligacao';
+  erro = '';
+  el('leadAviso').innerHTML = '';
+  el('leadCorpo').innerHTML = '<div class="esperando"><span class="girando"></span></div>';
+  el('gavetaLead').classList.add('aberta');
+
+  try {
+    const r = await chamar('/radar/leads/' + id);
+    lead = r.lead;
+    lead.toques_feitos = r.toques || [];
+  } catch (e) {
+    el('leadCorpo').innerHTML = caixa('erro', e.message);
+    return;
+  }
+  desenharLead();
+}
+
+function desenharLead(){
+  const nome = lead.razao_social || lead.nome_fantasia || ('CNPJ ' + lead.cnpj);
+  el('leadTitulo').textContent = nome;
+  el('leadSub').textContent = [lead.cnae_texto, [lead.municipio, lead.uf].filter(Boolean).join('/')]
+    .filter(Boolean).join(' · ');
+  el('btnConfirmar').removeAttribute('data-id');
+
+  if (modo === 'virou') {
+    el('leadAviso').innerHTML = caixa('neutro', t('rd.virou_sub'));
+    el('leadCorpo').innerHTML =
+      '<div class="campo"><label>' + t('rd.contato_nome') + '</label>' +
+      '<input id="campoContatoVirou" type="text" value="' + esc(lead.contato_nome || '') + '">' +
+      '<div class="ajuda">' + t('rd.contato_nome_dica') + '</div></div>';
+    el('btnConfirmar').textContent = t('rd.virou');
+    return;
+  }
+  if (modo === 'descartar') {
+    el('leadAviso').innerHTML = caixa('neutro', t('rd.descartar_sub'));
+    el('leadCorpo').innerHTML =
+      '<div class="campo"><label>' + t('rd.observacao') + '</label>' +
+      '<input id="campoNotaDescarte" type="text" value="' + esc(lead.observacao || '') + '"></div>';
+    el('btnConfirmar').textContent = t('rd.descartar');
+    return;
+  }
+  if (modo === 'bloqueio') {
+    el('leadAviso').innerHTML = caixa('atencao', t('rd.bloqueio_sub'));
+    el('leadCorpo').innerHTML =
+      '<div class="campo"><label>' + t('rd.bloqueio_motivo') + '</label>' +
+      '<input id="campoMotivo" type="text" value=""></div>' +
+      '<label class="marcar"><input type="checkbox" id="campoApagar" checked>' +
+      '<span>' + t('rd.bloqueio_apagar') + '</span></label>';
+    el('btnConfirmar').textContent = t('rd.nao_contatar');
+    return;
+  }
+
+  // ── toque e whatsapp compartilham o formulario ─────────────────────────
+  const soWhatsApp = modo === 'whatsapp';
+  let html = '';
+
+  if (soWhatsApp) {
+    /* ★★★★★ A guarda explica NA TELA por que o WhatsApp ainda nao esta
+       liberado, antes de a pessoa clicar e receber um nao.
+       ★★★ E o aviso mora na faixa de aviso, e nao no corpo: no corpo ele
+       ficava embaixo do erro quando o envio era recusado, e os dois juntos
+       diziam coisas diferentes sobre o mesmo clique. */
+    if (!lead.toques_feitos.some(function (x) { return x.resultado === 'respondeu'; })) {
+      el('leadAviso').innerHTML = caixa('atencao', t('rd.whatsapp_so_depois'));
+    }
+    html += '<div class="campo"><label>' + t('rd.contato_nome') + '</label>' +
+      '<input id="campoContatoZap" type="text" value="' + esc(lead.contato_nome || '') + '">' +
+      '<div class="ajuda">' + t('rd.contato_nome_dica') + '</div></div>';
+  } else {
+    html += '<div class="campo"><label>' + t('rd.canal') + '</label>' +
+      '<select id="campoCanal">' + (fila.canais.length ? fila.canais : ['ligacao', 'email'])
+        .filter(function (c) { return c !== 'whatsapp'; })
+        .map(function (c) {
+          return '<option value="' + c + '"' + (c === canalEscolhido ? ' selected' : '') + '>' +
+            t('rd.canal_' + c) + '</option>';
+        }).join('') + '</select></div>';
+
+    html += '<div class="par">' +
+      '<div class="campo"><label>' + t('rd.resultado') + '</label>' +
+      '<select id="campoResultado">' + (fila.resultados.length ? fila.resultados : ['sem_resposta'])
+        .filter(function (x) { return x !== 'enviado'; })
+        .map(function (x) {
+          return '<option value="' + x + '">' + t('rd.res_' + x) + '</option>';
+        }).join('') + '</select></div>' +
+      '<div class="campo"><label>' + t('rd.marcar_proximo') + '</label>' +
+      '<input id="campoProximo" type="date"></div>' +
+      '</div>';
+
+    html += '<div class="campo"><label>' + t('rd.contato_nome') + '</label>' +
+      '<input id="campoContato" type="text" value="' + esc(lead.contato_nome || '') + '">' +
+      '<div class="ajuda">' + t('rd.contato_nome_dica') + '</div></div>';
+    html += '<div class="campo"><label>' + t('rd.observacao') + '</label>' +
+      '<input id="campoNota" type="text" value="">' +
+      '<div class="ajuda">' + t('rd.observacao_dica') + '</div></div>';
+
+    /* ★★★ O contato aparece AQUI tambem. Quem abriu esta gaveta para
+       registrar uma ligacao esta com o telefone na mao; ter de fechar para
+       reler o numero e um passo a mais cinquenta vezes por dia. */
+    if (lead.telefone || lead.email) {
+      html += '<div class="contato" style="margin:0 0 16px">' +
+        (lead.telefone
+          ? '<a href="tel:+55' + esc(String(lead.telefone).replace(/\D/g, '')) + '">' +
+            esc(telefoneNaTela(lead.telefone)) + '</a>' : '') +
+        (lead.email ? '<a href="mailto:' + esc(lead.email) + '">' + esc(lead.email) + '</a>' : '') +
+        '</div>';
+    }
+  }
+
+  html += '<div class="cartao-titulo" style="margin:18px 0 10px">' + t('rd.historico') + '</div>';
+  html += lead.toques_feitos.length
+    ? lead.toques_feitos.map(function (x) {
+        return '<div class="toque">' +
+          '<div class="quando">' + esc(emData(x.criado_em)) + ' ' + esc(emHora(x.criado_em)) +
+          (x.quem ? ' · ' + esc(x.quem) : '') + '</div>' +
+          '<div class="oque">' + t('rd.canal_' + x.canal) +
+          (x.resultado ? ' · ' + t('rd.res_' + x.resultado) : '') + '</div>' +
+          (x.observacao ? '<div>' + esc(x.observacao) + '</div>' : '') +
+          '</div>';
+      }).join('')
+    : '<div class="cartao-sub">' + t('rd.sem_historico') + '</div>';
+
+  el('leadCorpo').innerHTML = html;
+  el('btnConfirmar').textContent = soWhatsApp ? t('rd.whatsapp_envia') : t('rd.salvar');
+}
+
+/* ★★★ A data marcada vale para as 9 da manha do dia escolhido, e nao para a
+   meia-noite: ninguem liga para empresa a meia-noite, e um lead que volta
+   para a fila de madrugada aparece no dia certo mesmo assim. */
+function proximoEscolhido(){
+  const campo = el('campoProximo');
+  if (!campo || !campo.value) return null;
+  const partes = String(campo.value).split('-');
+  if (partes.length !== 3) return null;
+  const d = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]), 9, 0, 0);
+  return d.toISOString();
+}
+
+async function confirmar(){
+  if (ocupado) return;
+  ocupado = true;
+  const botao = el('btnConfirmar');
+  const antes = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = t('rd.salvando');
+  el('leadAviso').innerHTML = '';
+
+  try {
+    if (modo === 'apagar') {
+      await chamar('/radar/buscas/' + botao.getAttribute('data-id'), { method: 'DELETE' });
+      if (String(buscaAtiva) === String(botao.getAttribute('data-id'))) buscaAtiva = null;
+      fechar();
+      await recarregarListas();
+      return;
+    }
+    if (modo === 'virou') {
+      const r = await chamar('/radar/leads/' + lead.id + '/oportunidade', {
+        method: 'POST',
+        body: JSON.stringify({ contato_nome: (el('campoContatoVirou') || {}).value || '' }),
+      });
+      fechar();
+      avisar(t('rd.virou_feito'));
+      await carregarFila();
+      return;
+    }
+    if (modo === 'descartar') {
+      await chamar('/radar/leads/' + lead.id, {
+        method: 'PATCH',
+        body: JSON.stringify({ estado: 'descartado', observacao: (el('campoNotaDescarte') || {}).value || '' }),
+      });
+      fechar();
+      await carregarFila();
+      return;
+    }
+    if (modo === 'bloqueio') {
+      const apagar = (el('campoApagar') || {}).checked;
+      const motivo = (el('campoMotivo') || {}).value || '';
+      const pedido = apagar ? 'apagar' : 'nao_contatar';
+      /* ★★★ O pedido vale para o telefone e para o e-mail: quem pede para nao
+         receber nao pediu por um canal so. Sem telefone nem e-mail, bloqueia
+         pelo CNPJ, que e o que sempre existe. */
+      const partes = [];
+      if (lead.telefone) partes.push({ tipo: 'telefone', valor: lead.telefone });
+      if (lead.email) partes.push({ tipo: 'email', valor: lead.email });
+      if (!partes.length) partes.push({ tipo: 'cnpj', valor: lead.cnpj });
+      for (const p of partes) {
+        await chamar('/radar/bloqueios', {
+          method: 'POST',
+          body: JSON.stringify({ tipo: p.tipo, valor: p.valor, pedido, motivo }),
+        });
+      }
+      await chamar('/radar/leads/' + lead.id, {
+        method: 'PATCH', body: JSON.stringify({ estado: 'descartado' }),
+      });
+      fechar();
+      avisar(t('rd.bloqueio_feito'));
+      await carregarFila();
+      return;
+    }
+    if (modo === 'whatsapp') {
+      const id = lead.id;
+      const r = await chamar('/radar/leads/' + id + '/whatsapp', {
+        method: 'POST',
+        body: JSON.stringify({ contato_nome: (el('campoContatoZap') || {}).value || '' }),
+      });
+      const recado = r.sai_as
+        ? t('rd.whatsapp_segurado').replace('{{hora}}', emHora(r.sai_as))
+        : t('rd.whatsapp_enviado');
+      /* ★★★ O historico tem de aparecer com o toque novo dentro, entao a
+         gaveta e redesenhada ANTES do recado: desenhar primeiro apagaria o
+         recado, que foi o que aconteceu na primeira versao. */
+      await abrirLead(id, 'whatsapp');
+      el('leadAviso').innerHTML = caixa('certo', recado);
+      await carregarFila();
+      return;
+    }
+
+    // o toque comum
+    await chamar('/radar/leads/' + lead.id + '/toque', {
+      method: 'POST',
+      body: JSON.stringify({
+        canal: (el('campoCanal') || {}).value || canalEscolhido,
+        resultado: (el('campoResultado') || {}).value || null,
+        observacao: (el('campoNota') || {}).value || '',
+        contato_nome: (el('campoContato') || {}).value || '',
+        proximo_toque_em: proximoEscolhido(),
+      }),
+    });
+    fechar();
+    await carregarFila();
+  } catch (e) {
+    /* ★★★★★ A guarda recusando NAO e falha do sistema, e o motivo dela e o
+       que diz a pessoa o que fazer. Sai em vermelho porque e um nao, e
+       sozinho na propria caixa. */
+    el('leadAviso').innerHTML = caixa('erro', motivoDaGuarda(e));
+  } finally {
+    ocupado = false;
+    botao.disabled = false;
+    botao.textContent = antes;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   O MOTIVO DA GUARDA, NA LINGUA DE QUEM LE
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ O SERVIDOR DEVOLVE O MOTIVO EM PORTUGUES, sempre, porque ele nao
+   sabe quem esta olhando. Numa tela em ingles aquilo aparecia inteiro em
+   portugues, e isso e o tipo de coisa que so se ve olhando a tela.
+
+   ★★★★ A traducao e pelo CODIGO da guarda, e nao pela frase: comparar texto
+   quebraria no dia em que alguem ajustasse uma virgula no servidor. E
+   quando o codigo e desconhecido, o que o servidor disse aparece como veio,
+   nunca trocado por um texto nosso dizendo que nao sabemos explicar. */
+function motivoDaGuarda(e){
+  const guarda = e && e.dados && e.dados.guarda ? String(e.dados.guarda) : '';
+  if (guarda === 'numero')         return t('rd.guarda_numero');
+  if (guarda === 'primeiro_toque') return t('rd.guarda_primeiro_toque');
+  if (guarda === 'teto')           return t('rd.guarda_teto').replace('{{n}}', extras.teto_dia_whatsapp);
+  return e && e.message ? e.message : t('rd.nao_carregou');
+}
+
+function fechar(){
+  el('gavetaLead').classList.remove('aberta');
+  lead = null;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A GAVETA DA LISTA NOVA
+// ═══════════════════════════════════════════════════════════════════════════
+function abrirLista(){
+  escolha = { ramos: [], lugares: [] };
+  resumo = null;
+  el('listaTitulo').textContent = t('rd.nova_lista');
+  el('listaSub').textContent = t('rd.sub');
+  el('listaAviso').innerHTML = '';
+  el('listaCorpo').innerHTML =
+    '<div class="campo"><label>' + t('rd.nome_da_lista') + '</label>' +
+      '<input id="campoNome" type="text" value="">' +
+      '<div class="ajuda">' + t('rd.nome_da_lista_dica') + '</div></div>' +
+    /* ★★★★★ O LUGAR VEM PRIMEIRO, E ELE E OBRIGATORIO. Ate a leva 46 a
+       primeira pergunta era o ramo, e o lugar vinha depois, em DOIS campos.
+       Ele disse em 05/12 que isso confundia: *"fica confuso para o usuario
+       colocar a cidade e deixar o campo estado em branco"*. Agora a pergunta
+       e uma, e a resposta pode ser uma cidade, um estado, uma regiao ou o
+       Brasil inteiro, tudo na mesma lista. */
+    '<div class="campo"><label>' + t('rd.onde') + '</label>' +
+      '<input id="campoLugar" type="text" autocomplete="off" placeholder="' + esc(t('rd.onde_exemplo')) + '">' +
+      '<div class="ajuda">' + t('rd.onde_dica') + '</div>' +
+      '<div class="escolhidos" id="escolhidosLugar"></div>' +
+      '<div id="sugereLugar"></div>' +
+    '</div>' +
+    /* ★★★★ O RAMO PASSOU A SER OPCIONAL, com "todos" como padrao VISIVEL:
+       ele pediu em 05/12 que "por padrao esteja selecionado todos, e ja pre
+       preenchido". Campo vazio que significa "todos" nao se adivinha; a
+       ficha escrita na tela diz o que vai acontecer. */
+    '<div class="campo"><label>' + t('rd.ramo') + '</label>' +
+      '<input id="campoRamo" type="text" autocomplete="off">' +
+      '<div class="ajuda">' + t('rd.ramo_dica_todos') + '</div>' +
+      '<div class="escolhidos" id="escolhidosRamo"></div>' +
+      '<div id="sugereRamo"></div>' +
+    '</div>' +
+    '<div class="campo"><label>' + t('rd.porte') + '</label>' +
+      '<select id="campoPorte"><option value="">' + t('rd.qualquer_porte') + '</option>' +
+      Object.keys(extras.portes).map(function (k) {
+        return '<option value="' + k + '">' + esc(extras.portes[k]) + '</option>';
+      }).join('') + '</select></div>' +
+    '<label class="marcar"><input type="checkbox" id="campoComTelefone" checked>' +
+      '<span>' + t('rd.com_telefone') + '</span></label>' +
+    '<label class="marcar"><input type="checkbox" id="campoComEmail">' +
+      '<span>' + t('rd.com_email') + '</span></label>' +
+    '<div id="resumoBusca"></div>';
+
+  el('gavetaLista').classList.add('aberta');
+  ligarEscolha();
+  desenharEscolhidos();
+  desenharBotoes();
+}
+
+function ligarEscolha(){
+  el('campoRamo').addEventListener('input', function () {
+    clearTimeout(relogioRamo);
+    relogioRamo = setTimeout(function () { sugerir('ramos', el('campoRamo').value, 'sugereRamo'); }, 350);
+  });
+  el('campoLugar').addEventListener('input', function () {
+    clearTimeout(relogioCidade);
+    relogioCidade = setTimeout(function () { sugerir('lugares', el('campoLugar').value, 'sugereLugar'); }, 350);
+  });
+  /* ★★★★ QUALQUER MUDANCA APAGA O RESUMO, e isto nao e zelo: o resumo diz
+     "a busca encontra 8.000", e o botao de criar nasce dele. Mexer no filtro
+     depois de conferir e antes de criar produziria uma tela afirmando um
+     numero e um botao criando outra coisa. Sem resumo, nao ha botao. */
+  ['campoPorte', 'campoComTelefone', 'campoComEmail'].forEach(function (id) {
+    const c = el(id);
+    if (c) c.addEventListener('change', limparResumo);
+  });
+}
+
+function limparResumo(){
+  resumo = null;
+  const onde = el('resumoBusca');
+  if (onde) onde.innerHTML = '';
+  desenharBotoes();
+}
+
+/* ★★★★ A ESCOLHA E DE LISTA, E NAO DIGITADA. O criterio gravado e o codigo, e
+   codigo nao se digita: quem tentar escrever o CNAE de cabeca vai errar um
+   digito e a busca devolve zero sem dizer por que. */
+async function sugerir(qual, texto, onde){
+  const alvo = el(onde);
+  if (!alvo) return;
+  if (String(texto || '').trim().length < 3) { alvo.innerHTML = ''; return; }
+  let lista = [];
+  try {
+    const r = await chamar('/radar/' + qual + '?termo=' + encodeURIComponent(texto));
+    lista = r.lista || [];
+  } catch (e) {
+    alvo.innerHTML = caixa('erro', e.message);
+    return;
+  }
+  if (!lista.length) { alvo.innerHTML = ''; return; }
+
+  /* ★★★ O lugar mostra o TIPO antes do nome, e e isso que responde a duvida
+     dele: "Sao Paulo" aparece duas vezes, uma como estado e outra como
+     cidade, e quem escolhe le a diferenca em vez de adivinhar. O ramo
+     continua mostrando o codigo, que e o que o distingue. */
+  alvo.innerHTML = '<div class="sugestoes">' + lista.map(function (x) {
+    const codigo = qual === 'lugares' ? x.chave : x.codigo;
+    const lado = qual === 'lugares'
+      ? '<span class="tipo">' + esc(t('rd.tipo_' + x.tipo)) + '</span>'
+      : '';
+    const fim = qual === 'lugares'
+      ? '<span class="codigo">' + esc(x.detalhe || '') + '</span>'
+      : '<span class="codigo">' + esc(x.codigo) + '</span>';
+    return '<button type="button" data-escolher="' + qual + '" data-codigo="' + esc(codigo) +
+      '" data-nome="' + esc(x.nome) + '" data-tipo="' + esc(x.tipo || '') + '">' +
+      lado + esc(x.nome) + fim + '</button>';
+  }).join('') + '</div>';
+
+  alvo.querySelectorAll('[data-escolher]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const chave = qual === 'ramos' ? 'ramos' : 'lugares';
+      const codigo = b.getAttribute('data-codigo');
+      const tipo = b.getAttribute('data-tipo');
+      /* ★★★★★ ESCOLHER O BRASIL LIMPA O RESTO, e o servidor faz o mesmo:
+         "Brasil e tambem o Parana" nao quer dizer nada, e deixar as duas
+         fichas na tela faria o usuario ler um recorte e receber outro. */
+      if (chave === 'lugares' && tipo === 'brasil') escolha.lugares = [];
+      if (chave === 'lugares' && escolha.lugares.some(function (x) { return x.codigo === 'brasil'; })) {
+        escolha.lugares = [];
+      }
+      if (!escolha[chave].some(function (x) { return x.codigo === codigo; })) {
+        escolha[chave].push({ codigo: codigo, nome: b.getAttribute('data-nome'), tipo: tipo });
+      }
+      alvo.innerHTML = '';
+      el(qual === 'ramos' ? 'campoRamo' : 'campoLugar').value = '';
+      desenharEscolhidos();
+      limparResumo();
+    });
+  });
+}
+
+function desenharEscolhidos(){
+  const desenha = function (chave, onde) {
+    el(onde).innerHTML = escolha[chave].map(function (x) {
+      const tipo = x.tipo ? '<span class="tipo">' + esc(t('rd.tipo_' + x.tipo)) + '</span>' : '';
+      return '<span class="escolhido">' + tipo + esc(x.nome) +
+        '<button type="button" data-tirar="' + chave + '" data-codigo="' + esc(x.codigo) + '">' +
+        icone(ICO.x, 12) + '</button></span>';
+    }).join('');
+  };
+  desenha('ramos', 'escolhidosRamo');
+  desenha('lugares', 'escolhidosLugar');
+
+  /* ★★★★ O RAMO VAZIO MOSTRA A FICHA "TODOS OS RAMOS", e ela nao tem botao
+     de tirar: ela nao e uma escolha que se desfaz, e a descricao do que vai
+     acontecer se ninguem escolher nada. Sem ela, campo vazio e silencio, e
+     silencio nao diz se traz tudo ou se nao traz nada. */
+  if (!escolha.ramos.length) {
+    el('escolhidosRamo').innerHTML =
+      '<span class="escolhido" style="opacity:.75">' + esc(t('rd.todos_os_ramos')) + '</span>';
+  }
+
+  document.querySelectorAll('[data-tirar]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const chave = b.getAttribute('data-tirar');
+      escolha[chave] = escolha[chave].filter(function (x) { return x.codigo !== b.getAttribute('data-codigo'); });
+      desenharEscolhidos();
+      limparResumo();
+    });
+  });
+}
+
+function criteriosDaTela(){
+  const porte = String((el('campoPorte') || {}).value || '');
+  return {
+    /* lista vazia quer dizer TODOS os ramos, e a ficha na tela diz isso */
+    cnaes: escolha.ramos.map(function (x) { return x.codigo; }),
+    /* ★★★ um campo so, e o servidor desdobra: regiao vira os estados dela,
+       Brasil vira a ausencia de recorte, cidade vira o codigo da Receita */
+    lugares: escolha.lugares.map(function (x) { return x.codigo; }),
+    portes: porte ? [porte] : [],
+    com_telefone: !!(el('campoComTelefone') || {}).checked,
+    com_email: !!(el('campoComEmail') || {}).checked,
+    teto: quantasPedidas(),
+  };
+}
+
+/* ★★★★ O NUMERO MORA NO RESUMO, e nao no formulario, desde a leva 47: a
+   pergunta "quantas trazer" so faz sentido depois de a pessoa saber quantas
+   existem. Antes do resumo ele vale o padrao, para o criterio da previa ser
+   um criterio valido. */
+/* ★★★★★ UM CAMPO, UM NUMERO, E ELE NAO E CORTADO AQUI. Ate a leva 83 esta
+   funcao devolvia `Math.min(teto_maximo, pedido)` e o preco lia o valor cru
+   do campo: a mesma caixa de texto virava dois numeros diferentes na mesma
+   tela, e a pessoa nao tinha como saber qual valia.
+
+   Agora e um so, e ele e o que a pessoa pediu. Quem corta e o saldo, e isso
+   a tela diz com todas as letras logo abaixo do preco. */
+function quantasPedidas(){
+  const c = el('campoTeto');
+  const n = Number((c || {}).value || 0);
+  if (!c || !Number.isFinite(n) || n < 1) return extras.teto_padrao;
+  return Math.max(1, Math.round(n));
+}
+
+function temLugar(){ return escolha.lugares.length > 0; }
+
+/* ★★★★★ O BOTAO DE CRIAR SO EXISTE DEPOIS DO RESUMO. Ele pediu em 05/12:
+   *"antes de gerar sempre quero que gere o resumo, para o usuario ver a
+   quantidade antes de realmente gerar"*. Esconder o botao e mais forte do
+   que avisar: enquanto nao houver numero na tela, nao ha o que clicar. */
+function desenharBotoes(){
+  const criar = el('btnCriar');
+  const previa = el('btnPrevia');
+  if (!criar || !previa) return;
+  const pode = !!(resumo && resumo.quantas > 0);
+  criar.style.display = pode ? '' : 'none';
+  criar.textContent = pode
+    ? t('rd.criar_com').replace('{{n}}', quantasPedidas().toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR'))
+    : t('rd.criar');
+  previa.textContent = resumo ? t('rd.conferir_de_novo') : t('rd.previa');
+}
+
+async function previa(){
+  if (!temLugar()) {
+    el('listaAviso').innerHTML = caixa('erro', t('rd.escolha_lugar'));
+    return;
+  }
+  const cri = criteriosDaTela();
+  const botao = el('btnPrevia');
+  botao.disabled = true;
+  botao.textContent = t('rd.conferindo');
+  el('listaAviso').innerHTML = '';
+  try {
+    const r = await chamar('/radar/previa', { method: 'POST', body: JSON.stringify({ criterios: cri }) });
+    /* ★★★★★ A RESPOSTA INTEIRA, E NAO TRES CAMPOS ESCOLHIDOS A MAO. Esta
+       linha e o conserto do defeito numero um desta base, na setima vez que
+       ele aparece: campo que a rota manda e tela nenhuma desenha.
+
+       A rota manda `saldo`, `novas`, `ja_tenho`, `vai_trazer` e
+       `custa_no_maximo` desde a leva 57. Este objeto guardava `quantas`,
+       `passou_do_teto` e `teto_contagem`, e so. O estrago nao era um campo
+       faltando, eram tres funcoes inteiras que nunca rodaram:
+
+         · a linha do saldo, que o preco so desenha com `resumo.saldo`;
+         · a caixa ambar que avisa que a lista vai ser cortada, pelo mesmo;
+         · a linha "voce ja tem 1.369, vai trazer X novas", que e a leva 51
+           inteira, dependente de `resumo.ja_tenho`.
+
+       Tres pedacos de codigo escritos, revisados e mortos. Ele viu o
+       resultado disso na tela em 09/12: pediu 50.000 com saldo para 2.000 e
+       nada na tela disse uma palavra sobre saldo.
+
+       ★★★★ COPIAR TUDO E A FORMA CERTA, e nao listar os campos de agora: a
+       lista escrita a mao envelhece calada a cada campo novo da rota, que e
+       exatamente como este defeito nasceu. */
+    resumo = Object.assign({}, r);
+    resumo.quantas = Number(r.quantas || 0);
+    resumo.passou_do_teto = !!r.passou_do_teto;
+    resumo.teto_contagem = Number(r.teto_contagem || 0);
+  } catch (e) {
+    resumo = null;
+    el('listaAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    botao.disabled = false;
+  }
+  desenharResumo();
+  desenharBotoes();
+}
+
+/* ★★★★★ O RESUMO E UM BLOCO, E NAO UMA CAIXA DE AVISO. Ele responde duas
+   coisas de uma vez: quantas existem e quantas vao entrar na lista. A
+   segunda e uma pergunta, com campo, e por isso ela nao cabe numa frase de
+   aviso: ele pediu que o usuario escolha, nao que leia. */
+function desenharResumo(){
+  const onde = el('resumoBusca');
+  if (!onde) return;
+  if (!resumo) { onde.innerHTML = ''; return; }
+
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  if (!resumo.quantas) {
+    onde.innerHTML = '<div class="resumo-busca">' +
+      '<div class="dizer">' + esc(t('rd.previa_nenhuma')) + '</div></div>';
+    return;
+  }
+
+  const quantas = resumo.passou_do_teto
+    ? t('rd.mais_de').replace('{{n}}', resumo.teto_contagem.toLocaleString(lingua))
+    : resumo.quantas.toLocaleString(lingua);
+
+  /* ★★★★★ O QUE ELE JA TEM APARECE ANTES DE ELE PEDIR, e e o pedido de
+     06/12: pesquisar Nova Serrana hoje e de novo daqui a um ano, com o
+     mesmo filtro. A lista nunca duplicou, porque a gravacao pula o que ja
+     existe, mas a tela nao dizia isso: mostrava "20.000 empresas" e a
+     pessoa nao tinha como saber que 1.369 delas ja estavam na mao dela.
+
+     ★★★★ A LINHA SO APARECE QUANDO HA O QUE DIZER. Escrever "voce ja tem 0"
+     numa busca nova e ruido: a pessoa le, processa e descobre que nao era
+     nada. */
+  const jaTenho = Number(resumo.ja_tenho || 0);
+  const linhaJaTenho = jaTenho > 0
+    ? '<div class="ja-tenho">' +
+        '<span>' + esc(t('rd.ja_tenho').replace('{{n}}', jaTenho.toLocaleString(lingua))) + '</span>' +
+        /* ★★★ com a contagem da base no teto, `novas` e um piso e nao um
+           numero: dizer "19.692 novas" quando o total e "mais de 20.000"
+           seria inventar precisao que ninguem tem. */
+        '<b>' + esc(resumo.passou_do_teto
+          ? t('rd.novas_mais_de').replace('{{n}}', Number(resumo.novas || 0).toLocaleString(lingua))
+          : t('rd.novas').replace('{{n}}', Number(resumo.novas || 0).toLocaleString(lingua))) + '</b>' +
+      '</div>'
+    : '';
+
+  onde.innerHTML = '<div class="resumo-busca">' +
+    '<div class="quantas">' + esc(quantas) + '</div>' +
+    '<div class="dizer">' + esc(resumo.passou_do_teto ? t('rd.resumo_muitas') : t('rd.resumo_achou')) + '</div>' +
+    linhaJaTenho +
+    /* ★★★★ O `max` SAIU DO CAMPO JUNTO COM O TETO. Um `max="2000"` num campo
+       de numero nao impede ninguem de digitar 50.000: ele so deixa o
+       navegador marcar o campo como invalido, calado, enquanto o sistema
+       corta por baixo. Agora nao ha o que cortar. */
+    '<div class="campo"><label for="campoTeto">' + t('rd.teto') + '</label>' +
+      '<input id="campoTeto" type="number" min="1" value="' +
+      Math.min(extras.teto_padrao, Number(resumo.novas != null ? resumo.novas : resumo.quantas) || 1) + '">' +
+      '<div class="ajuda">' + t('rd.teto_dica') + '</div></div>' +
+    '<div id="precoDaLista"></div>' +
+    '</div>';
+
+  /* ★★★ mexer no numero so muda o rotulo do botao: ele nao invalida o
+     resumo, porque o total encontrado continua o mesmo. O que invalida e
+     mexer no FILTRO, e isso quem trata e o `limparResumo`. */
+  const campo = el('campoTeto');
+  if (campo) campo.addEventListener('input', function () {
+    desenharBotoes();
+    desenharOPreco();
+  });
+  desenharOPreco();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   O PRECO APARECE ANTES DE CRIAR A LISTA (leva 57)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE ESCOLHEU EM 06/12 COBRAR POR EMPRESA QUE ENTRA NA LISTA, e isso
+   move o preco de lugar: ate a 56 ele aparecia na gaveta de baixar, que e
+   depois. Com a cobranca na entrada, saber o custo depois seria descobrir a
+   conta com ela ja paga.
+
+   ★★★★★ "NO MAXIMO", e nao um numero exato, porque aqui nao se sabe QUAIS
+   empresas virao, so quantas. Empresa sem telefone e sem e-mail nao custa, e
+   empresa que esta conta ja pagou um dia tambem nao. Um numero exato seria
+   inventar precisao, e este projeto ja pagou essa licao com o "mais de
+   20.000" que ele reclamou na mesma conversa.
+
+   ★★★★ SALDO CURTO NAO E ERRO AQUI, e por isso NAO e vermelho: o servidor
+   corta a lista no que o saldo paga em vez de recusar a rodada inteira, e a
+   pessoa precisa saber quantas vao entrar, nao levar um bloqueio. */
+function desenharOPreco(){
+  const onde = el('precoDaLista');
+  if (!onde || !resumo) return;
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  /* ★★★★★ O MESMO NUMERO DO BOTAO, PELA MESMA FUNCAO. Ate a leva 83 o preco
+     lia `campoTeto.value` direto e o botao passava por `quantasPedidas()`,
+     que cortava em 2.000: a tela mostrava "custa no maximo 50.000 moedas"
+     logo acima de um botao escrito "Criar a lista com 2.000". Dois numeros
+     da mesma caixa de texto nao podem sair por dois caminhos. */
+  const pedido = quantasPedidas();
+  const novas = (resumo.novas == null) ? resumo.quantas : resumo.novas;
+  const vaiTrazer = Math.min(pedido, Number(novas || 0));
+  const temSaldo = resumo.saldo == null ? null : Number(resumo.saldo);
+  const centavos = Number(resumo.centavos || extras.centavos || 1);
+
+  let html = '<div class="orc" style="margin-top:14px">' +
+    '<div class="orc-linha forte"><span>' + esc(t('rd.preco_no_maximo')) + '</span>' +
+      '<b>' + esc(t('rd.arq_moedas').replace('{{n}}', vaiTrazer.toLocaleString(lingua))) + '</b></div>' +
+    '<div class="orc-linha fraca"><span>' + esc(t('rd.preco_porque')) + '</span><b></b></div>';
+  if (temSaldo != null) {
+    html += '<div class="orc-linha"><span>' + esc(t('rd.arq_saldo')) + '</span>' +
+      '<b>' + esc(temSaldo.toLocaleString(lingua)) + '</b></div>';
+  }
+  html += '</div>';
+
+  /* ★★★★★ SALDO CURTO DEIXOU DE SER SO UM AVISO E VIROU UMA PERGUNTA, e foi
+     o pedido dele em 09/12: *"automaticamente deve mostrar o aviso que ele
+     nao tem todo o saldo e se gostaria de acrescentar os saldos restantes"*.
+     Avisar que vai cortar e mandar a pessoa resolver sozinha num outro lugar
+     da tela; perguntar e resolver aqui.
+
+     ★★★★ E NAO E VERMELHO, porque nao ha erro nenhum: a lista sai, cortada
+     no que o saldo paga, e a parte que falta espera o pagamento. Vermelho
+     aqui ensinaria a pessoa a ter medo de um caminho que funciona.
+
+     ★★★ O VALOR EM REAIS APARECE JUNTO. "Faltam 48.000 moedas" nao e uma
+     informacao sobre dinheiro para quem nao decorou que a moeda vale um
+     centavo, e e o numero em reais que decide se a pessoa continua. */
+  if (temSaldo != null && vaiTrazer > temSaldo) {
+    const faltam = vaiTrazer - temSaldo;
+    html += caixa('atencao', t('rd.preco_corta')
+      .replace('{{cabem}}', temSaldo.toLocaleString(lingua))
+      .replace('{{n}}', vaiTrazer.toLocaleString(lingua)));
+    html += '<div class="comprar">' +
+      '<div class="dizer">' + esc(t('rd.falta_dizer')
+        .replace('{{n}}', faltam.toLocaleString(lingua))
+        .replace('{{valor}}', dinheiro(faltam * centavos))) + '</div>' +
+      '<div class="ajuda">' + esc(t('rd.falta_sobra')) + '</div></div>';
+  }
+  onde.innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O PAINEL DA RODADA (leva 84)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE EXISTE PORQUE O TETO SUMIU. Ate a leva 83 toda lista nascia e
+   acabava dentro do proprio clique, porque nada passava de 2.000 empresas.
+   Com o pedido solto, uma lista de 50.000 leva minutos, e minutos sem nada na
+   tela sao indistinguiveis de um sistema quebrado.
+
+   ★★★★★ E ELE DIZ POR QUE PAROU, nunca so que parou. "Terminou" quer dizer
+   quatro coisas diferentes para quem le: o pedido saiu inteiro, a base
+   acabou, o saldo acabou, ou alguem mandou parar. Sao quatro telas
+   diferentes, e so uma delas pede acao. */
+function painelDaRodada(){
+  const r = rodadaViva;
+  if (!r) return '';
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const esperando = r.estado === 'esperando_pagamento';
+
+  let dizer = '';
+  if (esperando) {
+    dizer = t('rd.rod_sem_saldo');
+  } else if (r.estado === 'andando' || r.estado === 'esperando') {
+    dizer = t('rd.rod_andando');
+  } else if (r.motivo === 'base') {
+    dizer = t('rd.rod_base');
+  } else if (r.motivo === 'usuario') {
+    dizer = t('rd.rod_parada');
+  } else if (r.motivo === 'erro') {
+    /* ★★★ o recado do servidor aparece traduzido, e nao trocado por um texto
+       nosso dizendo que nao sabemos explicar. Sem recado, a frase generica. */
+    dizer = r.recado || t('rd.rod_erro');
+  } else {
+    dizer = t('rd.rod_pronta');
+  }
+
+  let html = '<div class="rodada' + (esperando ? ' esperando' : '') + '">' +
+    '<div class="rodada-topo">' +
+      '<span class="rodada-titulo">' + esc(t('rd.rod_titulo')) + '</span>' +
+      '<span class="rodada-conta">' +
+        esc(t('rd.rod_conta')
+          .replace('{{n}}', Number(r.trouxe).toLocaleString(lingua))
+          .replace('{{total}}', Number(r.pedidas).toLocaleString(lingua))) +
+      '</span>' +
+    '</div>' +
+    '<div class="rodada-barra"><i style="width:' + Number(r.por_cento) + '%"></i></div>' +
+    '<div class="rodada-dizer">' + esc(dizer) + '</div>';
+
+  /* ★★★★★ O PIX APARECE AQUI DENTRO, e nao noutra tela. Ele pediu em 09/12
+     que o excedente fosse montado e pago na hora, e mandar a pessoa para uma
+     fatura noutra aba e o contrario disso: a lista dela esta parada nesta
+     tela, esperando. */
+  if (esperando) {
+    const faltam = Number(r.moedas_faltam || 0);
+    const centavos = Number(extras.centavos || 1);
+    html += '<div class="rodada-dizer" style="margin-top:9px">' +
+      esc(t('rd.rod_faltam')
+        .replace('{{n}}', faltam.toLocaleString(lingua))
+        .replace('{{valor}}', dinheiro(faltam * centavos))) + '</div>';
+
+    if (compraPix && compraPix.copia_e_cola) {
+      html += '<div class="rodada-pix">' +
+        (compraPix.qrcode
+          ? '<img alt="" src="data:image/png;base64,' + esc(compraPix.qrcode) + '">'
+          : '') +
+        '<div class="lado">' +
+          '<div class="rodada-dizer">' + esc(t('rd.rod_pix_rotulo')) + '</div>' +
+          '<div class="codigo" id="rodCodigo">' + esc(compraPix.copia_e_cola) + '</div>' +
+          '<button class="btn btn-principal" id="btnRodCopiar">' + esc(t('rd.rod_copiar')) + '</button>' +
+        '</div>' +
+      '</div>';
+    }
+  }
+
+  /* ★★★★★ CADA BOTAO E ESCRITO UMA VEZ SO, e a primeira versao disto errou:
+     o botao de parar saia escrito em DOIS ramos do `if`, um para a rodada que
+     espera dinheiro e outro para a que anda. So um aparecia por vez na tela,
+     entao nada quebrava, e mesmo assim `qa_a_tela_acha_o_que_procura` ficou
+     vermelha com razao: `id` repetido no arquivo e armadilha esperando. No
+     dia em que os dois ramos puderem valer juntos, `el()` devolve o primeiro
+     e o segundo botao fica mudo, sem erro nenhum no console.
+
+     ★★★ Entao os botoes sao decididos como LISTA, e desenhados depois. */
+  const botoes = [];
+  if (esperando && !(compraPix && compraPix.copia_e_cola)) {
+    botoes.push('<button class="btn btn-principal" id="btnRodCompletar">'
+      + esc(t('rd.rod_completar')) + '</button>');
+  }
+  if (r.viva) {
+    botoes.push('<button class="btn btn-fantasma" id="btnRodParar">'
+      + esc(t('rd.rod_parar')) + '</button>');
+  }
+  if (botoes.length) html += '<div class="rodada-pe">' + botoes.join('') + '</div>';
+
+  html += '<div id="rodAviso"></div></div>';
+  return html;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ACOMPANHAR
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★ O RELOGIO SO EXISTE ENQUANTO HA RODADA VIVA, e ele se desliga sozinho
+   quando ela acaba. Uma tela de Radar aberta a tarde inteira perguntando de
+   cinco em cinco segundos por uma rodada que terminou de manha e trafego que
+   nao compra nada.
+
+   ★★★★★ E ENQUANTO ELA ESPERA PAGAMENTO O RELOGIO CONTINUA, que e o que faz o
+   "automaticamente em seguida" acontecer na tela sem ninguem apertar nada:
+   quem pagou o Pix no celular ve a barra voltar a andar sozinha. */
+function acompanharRodada(){
+  if (relogioRodada) { clearInterval(relogioRodada); relogioRodada = null; }
+  if (!rodadaViva || !rodadaViva.viva) return;
+  relogioRodada = setInterval(async function () {
+    let r = null;
+    try {
+      r = await chamar('/radar/rodada');
+    } catch (e) {
+      /* ★★★ rede que piscou nao derruba a barra nem mostra erro: a proxima
+         batida resolve, e um vermelho a cada oscilacao ensinaria a pessoa a
+         ignorar vermelho. */
+      return;
+    }
+    const antes = rodadaViva;
+    rodadaViva = r && r.rodada ? r.rodada : null;
+    /* ★★★ mesma troca da carga inicial, e pelo mesmo motivo: a batida le a
+       rodada, e o saldo dela vem como numero. Ver o comentario la em cima. */
+    if (r && r.saldo != null) saldo = Object.assign({}, saldo || {}, { total: r.saldo });
+
+    /* ★★★ a rodada voltou a andar: o pagamento entrou, e o codigo Pix na tela
+       nao serve mais. Deixa-lo ali faria a pessoa pagar duas vezes. */
+    if (antes && antes.estado === 'esperando_pagamento'
+        && rodadaViva && rodadaViva.estado !== 'esperando_pagamento') {
+      compraPix = null;
+      avisar(t('rd.rod_pago'));
+    }
+
+    /* ★★★★ A FILA SO E RECARREGADA QUANDO HA O QUE MOSTRAR DE NOVO, e nao a
+       cada batida: redesenhar 300 cartoes de cinco em cinco segundos tira a
+       lista da mao de quem esta trabalhando nela, e rolagem que volta ao topo
+       sozinha e pior que progresso que demora a aparecer. */
+    const avancou = !antes || !rodadaViva || Number(antes.trouxe) !== Number(rodadaViva.trouxe);
+    if (!rodadaViva || !rodadaViva.viva) {
+      clearInterval(relogioRodada); relogioRodada = null;
+      await recarregarListas();
+      return;
+    }
+    if (avancou) { await carregarFila(); return; }
+    desenhar();
+  }, 4000);
+}
+
+async function completarORodada(){
+  if (!rodadaViva) return;
+  const botao = el('btnRodCompletar');
+  if (botao) { botao.disabled = true; botao.textContent = t('rd.rod_gerando'); }
+  try {
+    const r = await chamar('/radar/rodada/' + rodadaViva.id + '/completar', { method: 'POST', body: '{}' });
+    compraPix = r.compra || null;
+    desenhar();
+  } catch (e) {
+    if (el('rodAviso')) el('rodAviso').innerHTML = caixa('erro', e.message);
+    if (botao) { botao.disabled = false; botao.textContent = t('rd.rod_completar'); }
+  }
+}
+
+async function pararARodada(){
+  if (!rodadaViva) return;
+  const botao = el('btnRodParar');
+  if (botao) botao.disabled = true;
+  try {
+    const r = await chamar('/radar/rodada/' + rodadaViva.id + '/parar', { method: 'POST', body: '{}' });
+    rodadaViva = r.rodada || null;
+    compraPix = null;
+    if (relogioRodada) { clearInterval(relogioRodada); relogioRodada = null; }
+    await recarregarListas();
+  } catch (e) {
+    if (el('rodAviso')) el('rodAviso').innerHTML = caixa('erro', e.message);
+    if (botao) botao.disabled = false;
+  }
+}
+
+async function criar(){
+  /* ★★★ a trava de verdade e o botao nao existir sem resumo; esta aqui e a
+     rede de baixo, para o dia em que alguem chamar isto de outro lugar. */
+  if (!resumo || !resumo.quantas) { desenharBotoes(); return; }
+  const cri = criteriosDaTela();
+  if (!temLugar()) {
+    el('listaAviso').innerHTML = caixa('erro', t('rd.escolha_lugar'));
+    return;
+  }
+  const nome = String((el('campoNome') || {}).value || '').trim() ||
+    [(escolha.ramos[0] ? escolha.ramos[0].nome : t('rd.todos_os_ramos')),
+     (escolha.lugares[0] ? escolha.lugares[0].nome : '')].filter(Boolean).join(' · ');
+
+  const botao = el('btnCriar');
+  botao.disabled = true;
+  botao.textContent = t('rd.criando');
+  el('listaAviso').innerHTML = '';
+  try {
+    const r = await chamar('/radar/buscas', {
+      method: 'POST', body: JSON.stringify({ nome: nome, criterios: cri }),
+    });
+    el('gavetaLista').classList.remove('aberta');
+    buscaAtiva = r.busca_id;
+    recorte = 'fila';
+    /* ★★★★★ O QUE O PEDIDO TROUXE E O QUE CONTINUA VINDO SAO DUAS FRASES, e
+       juntar as duas numa so foi tentador e errado: "trouxe 2.000" sozinho
+       faz quem pediu 50.000 achar que o teto voltou. */
+    rodadaViva = r.rodada || null;
+    compraPix = null;
+    avisar(t('rd.trouxe').replace('{{n}}', r.gravadas) +
+      (r.barrados ? ' ' + t('rd.barrados').replace('{{n}}', r.barrados) : ''));
+    await recarregarListas();
+    acompanharRodada();
+  } catch (e) {
+    el('listaAviso').innerHTML = caixa('erro', e.message);
+  } finally {
+    /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
+       `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    botao.disabled = false;
+  }
+  desenharBotoes();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DE PE
+// ═══════════════════════════════════════════════════════════════════════════
+el('tituloTela').textContent = t('rd.titulo');
+el('btnNovaLista').textContent = t('rd.nova_lista');
+el('btnFecharLista').textContent = t('rd.fechar');
+el('btnPrevia').textContent = t('rd.previa');
+el('btnCriar').textContent = t('rd.criar');
+el('btnFecharLead').textContent = t('rd.fechar');
+
+el('btnNovaLista').addEventListener('click', abrirLista);
+el('btnFecharLista').addEventListener('click', function () {
+  el('gavetaLista').classList.remove('aberta');
+});
+el('btnPrevia').addEventListener('click', previa);
+el('btnCriar').addEventListener('click', criar);
+el('btnFecharLead').addEventListener('click', fechar);
+el('btnConfirmar').addEventListener('click', confirmar);
+
+/* ★★★ Clique no fundo fecha, como nas outras telas. */
+/* ★★★ Limpar devolve TODOS os campos ao padrao de uma vez, inclusive os que
+   nao entram na contagem: quem aperta "limpar" quer a lista como ela nasce,
+   e deixar `porPagina` de fora faria a lista voltar quase ao padrao, que e
+   o pior dos dois mundos. Uma ida ao servidor so, e nao seis. */
+/* ★★★ Voltar ao padrao ESCOLHE o padrao, nao aplica: a gaveta e um
+   formulario, e um botao dela que agisse sozinho faria dois comportamentos
+   diferentes no mesmo rodape. Quem quer a lista limpa aperta este e depois
+   Aplicar, e ve o que vai acontecer antes de acontecer. */
+el('btnLimparFiltros').addEventListener('click', function () {
+  pendente = {};
+  CAMPOS_DA_LISTA.forEach(function (c) { pendente[c.id] = c.padrao; });
+  desenharOsFiltros();
+});
+el('btnFecharFiltros').addEventListener('click', aplicarOsFiltros);
+el('gavetaFiltros').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaFiltros')) fecharOsFiltros();
+});
+
+el('btnFecharArq').addEventListener('click', function () {
+  el('gavetaArquivo').classList.remove('aberta');
+});
+el('btnConfirmarArq').addEventListener('click', confirmarOArquivo);
+el('gavetaArquivo').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaArquivo')) el('gavetaArquivo').classList.remove('aberta');
+});
+
+el('gavetaLista').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaLista')) el('gavetaLista').classList.remove('aberta');
+});
+el('gavetaLead').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaLead')) fechar();
+});
+document.addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Escape') return;
+  el('gavetaLista').classList.remove('aberta');
+  el('gavetaArquivo').classList.remove('aberta');
+  fechar();
+});
+
+carregar();
+</script>
+</body>
+</html>

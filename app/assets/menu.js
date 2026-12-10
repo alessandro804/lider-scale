@@ -12,10 +12,15 @@
 const MENU = [
   { grupo: 'comercial' },
   { id:'inicio',        papeis:'*' },
-  // ★★★ O RADAR VEM ANTES DAS OPORTUNIDADES porque e de onde elas saem. O
+  // ★★★ LEADS VEM ANTES DAS OPORTUNIDADES porque e de onde elas saem. O
   //   menu segue o caminho do dinheiro: procurar, conversar, propor, fechar.
   //   Quem abre o sistema pela manha e o SDR, e a primeira tela dele e esta.
-  { id:'radar',         papeis:'*' },
+  //
+  //   ★★★★ O `id` manda em TRES coisas de uma vez: a URL (`/app/leads/`), o
+  //   rotulo (`menu.leads` no idioma) e o icone (a chave no mapa la embaixo).
+  //   Por isso o rename da tela e esta linha mais o icone, e nao uma troca de
+  //   texto: mudar so o rotulo deixaria a URL dizendo `radar` para sempre.
+  { id:'leads',         papeis:'*' },
   { id:'oportunidades', papeis:'*' },
   // ★★★ A Central fica em COMERCIAL e nao em PLATAFORMA: ela e do time que
   //   vende e entrega, nao do dono do sistema.
@@ -117,7 +122,8 @@ const ICONES = {
   sistema:'<path d="M3 3h7v7H3z"></path><path d="M14 3h7v7h-7z"></path><path d="M14 14h7v7h-7z"></path><path d="M3 14h7v7H3z"></path>',
   inicio:'<path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path>',
   oportunidades:'<path d="M3 6h18"></path><path d="M7 12h10"></path><path d="M10 18h4"></path>',
-  radar:'<circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4.5"></circle><path d="M12 12l6.5-5"></path>',
+  /* leads: o antigo icone do Radar, mantido: a tela e a mesma, o nome e que mudou */
+  leads:'<circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4.5"></circle><path d="M12 12l6.5-5"></path>',
   propostas:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path>',
   contratos:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M8 16c1.5-2 3-2 4 0s2.5 2 4 0"></path>',
   catalogo:'<path d="M20 7H4"></path><path d="M20 12H4"></path><path d="M20 17H4"></path>',

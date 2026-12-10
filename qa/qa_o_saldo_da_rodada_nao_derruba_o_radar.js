@@ -116,7 +116,7 @@ const RESPOSTAS = {
   const porta = servidor.address().port;
 
   const html = await new Promise((r) => {
-    http.get('http://127.0.0.1:' + porta + '/app/radar/', (s) => {
+    http.get('http://127.0.0.1:' + porta + '/app/leads/', (s) => {
       let b = ''; s.on('data', (d) => { b += d; }); s.on('end', () => r(b));
     });
   });
@@ -147,7 +147,7 @@ const RESPOSTAS = {
 
   let batidas = 0;
   const dom = new JSDOM(html, {
-    url: 'http://127.0.0.1:' + porta + '/app/radar/',
+    url: 'http://127.0.0.1:' + porta + '/app/leads/',
     runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true,
     virtualConsole: vc,
     beforeParse(j) {
