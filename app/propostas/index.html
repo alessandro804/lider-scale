@@ -159,6 +159,8 @@ const ICO = {
   dinheiro: '<path d="M12 2v20"></path><path d="M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"></path>',
   /* mandar: o codigo do Pix indo para o WhatsApp do cliente */
   mandar: '<path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4 20-7z"></path>',
+  /* trilha: a linha do tempo do negocio, os seis carimbos em ordem */
+  trilha: '<path d="M12 2v20"></path><circle cx="12" cy="6" r="2"></circle><circle cx="12" cy="18" r="2"></circle>',
 };
 function icone(c, tam){
   return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
@@ -183,6 +185,79 @@ function emData(iso){
 }
 /* P-0007 e apresentacao, nunca chave: a porta publica so abre por token */
 function numeroDe(p){ return 'P-' + String(p.id).padStart(4, '0'); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   A LINHA DO TEMPO · os seis carimbos do Tempo ate o Dinheiro (leva 90)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ O DADO EXISTE DESDE A LEVA 1 E NUNCA TEVE TELA. Os seis carimbos sao
+   gravados desde a primeira migracao, e ate aqui o closer so sabia que a
+   proposta tinha sido aceita porque ela sumia de uma aba e aparecia em
+   outra. Nao sabia QUANDO, nao sabia se a cobranca ja tinha nascido, e nao
+   sabia quanto tempo cada perna levou. A informacao estava espalhada por
+   tres telas e nenhuma mostrava a hora.
+
+   ★★★★ A CONTA E FEITA AQUI, E NAO NO SERVIDOR, por causa dos tres idiomas e
+   do relogio: a mesma resposta serve pt, en e es, e quem sabe em que lingua
+   a tela esta, e que horas sao para quem olha, e a tela. */
+function duracaoHumana(ms){
+  if (!(ms > 0)) return t('linha.minuto');
+  const min = Math.floor(ms / 60000);
+  const hor = Math.floor(min / 60);
+  const dia = Math.floor(hor / 24);
+  if (dia >= 1) return dia === 1 ? t('linha.dia')  : t('linha.dias').replace('{{n}}', dia);
+  if (hor >= 1) return hor === 1 ? t('linha.hora') : t('linha.horas').replace('{{n}}', hor);
+  return min <= 1 ? t('linha.minuto') : t('linha.minutos').replace('{{n}}', min);
+}
+
+/* ★★★ A ordem e a do funil, nao a do objeto: um carimbo fora de ordem conta
+   uma historia errada, e o nome de cada um ja esta traduzido desde a leva 20
+   em `carimbo.*`. */
+const CARIMBOS_EM_ORDEM = [
+  'primeiro_contato_em', 'reuniao_realizada_em', 'proposta_enviada_em',
+  'aceite_em', 'assinatura_em', 'primeiro_pagamento_em',
+];
+
+function linhaDoTempo(c){
+  if (!c) return '';
+
+  let passos = '';
+  for (const chave of CARIMBOS_EM_ORDEM) {
+    const quando = c[chave];
+    const feito = !!quando;
+    /* ★★★ Carimbo que falta fica AMBAR e nao vermelho: ainda nao acontecer
+       nao e defeito, e vermelho ali faria o closer achar que algo quebrou.
+       Mesma regra da leva 46 para o aviso do WhatsApp. */
+    passos += '<div class="fe-passo">' +
+      '<div class="fe-marca ' + (feito ? 'certo' : 'espera') + '">' +
+        icone(feito ? ICO.certo : ICO.relogio, 13) +
+      '</div>' +
+      '<div class="fe-texto">' + esc(t('carimbo.' + chave)) +
+        '<div class="d">' +
+          (feito ? esc(emData(quando) + ' ' + emHora(quando)) : esc(t('linha.falta'))) +
+        '</div>' +
+      '</div></div>';
+  }
+
+  /* ★★★★ O rodape responde a pergunta que da nome a metrica estrela. Com o
+     pagamento confirmado ele fecha a conta; sem ele, diz ha quanto tempo
+     este negocio esta correndo, que e o numero que incomoda. */
+  let rodape = '';
+  const inicio = c.primeiro_contato_em ? new Date(c.primeiro_contato_em).getTime() : null;
+  if (!inicio) {
+    rodape = esc(t('linha.sem_comeco'));
+  } else if (c.primeiro_pagamento_em) {
+    const fim = new Date(c.primeiro_pagamento_em).getTime();
+    rodape = esc(t('linha.ate_o_dinheiro').replace('{{quanto}}', duracaoHumana(fim - inicio)));
+  } else {
+    rodape = esc(t('linha.em_andamento').replace('{{quanto}}', duracaoHumana(Date.now() - inicio)));
+  }
+
+  return '<div class="fe">' +
+    '<div class="fe-topo">' + icone(ICO.trilha, 14) + '<span>' + esc(t('linha.titulo')) + '</span></div>' +
+    '<div class="fe-corpo">' + passos +
+      '<div class="fe-passo"><div class="fe-texto"><b>' + rodape + '</b></div></div>' +
+    '</div></div>';
+}
 
 /* a hora de quando o aviso sai, quando a fila o segura (leva 46) */
 function emHora(iso){
@@ -685,11 +760,14 @@ const Fechamento = {
 
     const rodape = this.parou ? botaoAtualizar() : '';
 
+    /* ★★★ O que fazer agora vem primeiro, e a historia logo abaixo: quem abre
+       esta gaveta com o cliente na linha precisa do botao antes do passado. */
     el('fechamento').innerHTML =
       '<div class="fe">' +
         '<div class="fe-topo">' + icone(ICO.dinheiro, 14) + '<span>' + esc(t('fe.titulo')) + '</span></div>' +
         '<div class="fe-corpo"><div id="feAviso"></div>' + passos + rodape + '</div>' +
-      '</div>';
+      '</div>' +
+      linhaDoTempo(f && f.carimbos);
   },
 
   ligar(f) {
