@@ -219,6 +219,7 @@ let planoAtual = '';
    cinza o numero que sera herdado, para quem nao preencher saber o que vai
    valer em vez de ficar imaginando. */
 let padraoDoFator = {};
+let fatorDaConta = 1;
 
 async function carregar(){
   try {
@@ -240,8 +241,13 @@ async function carregar(){
   try {
     const p = await chamar('/precificacao');
     padraoDoFator = p.padrao || {};
+    /* ★★★ o fator da CONTA vira o cinza do campo do produto, porque campo
+       vazio ali quer dizer exatamente "usa o da conta": placeholder com o
+       numero certo responde sozinho a pergunta "e se eu deixar em branco". */
+    fatorDaConta = (p.tabela && p.tabela.fator_horas != null) ? p.tabela.fator_horas : 1;
   } catch (e) {
     padraoDoFator = {};
+    fatorDaConta = 1;
   }
 
   desenhar();
@@ -515,7 +521,17 @@ function abrir(id){
             esc(p.horas_por_semana == null ? '' : String(p.horas_por_semana).replace('.', ',')) +
             '" placeholder="40">' +
           '<div class="ajuda">' + t('cat.capacidade_dica') + '</div></div>' +
-        '<div class="campo"></div>' +
+        /* ★★★★★ O FATOR DE HORAS MORA AQUI, NA GAVETA (leva 99), e o lugar nao
+           e indiferente: na leva 69 ele tirou a precificacao da pagina do
+           Catalogo e disse com todas as letras que *"isso aqui precisa ser
+           dentro do servico selecionado, nao aqui escancarado na pagina"*. O
+           fator e precificacao, entao entra onde a hora e a capacidade ja
+           moram, no campo que estava vazio ao lado da capacidade. */
+        '<div class="campo"><label for="campoFatorHoras">' + t('cat.fator_horas') + '</label>' +
+          '<input id="campoFatorHoras" type="text" inputmode="decimal" value="' +
+            esc(p.fator_horas == null ? '' : String(p.fator_horas).replace('.', ',')) +
+            '" placeholder="' + esc(String(fatorDaConta).replace('.', ',')) + '">' +
+          '<div class="ajuda">' + t('cat.fator_horas_dica') + '</div></div>' +
       '</div>' +
       '<div class="rotulinho" style="margin-top:6px">' + t('cat.fatores') + '</div>' +
       '<div class="ajuda" style="margin-bottom:8px">' + t('cat.fatores_dica') + '</div>' +
@@ -921,6 +937,7 @@ function oQueFoiEditado(){
     servico: el('campoServico') ? el('campoServico').value : undefined,
     piso_faixa: el('campoPisoFaixa') ? el('campoPisoFaixa').value : undefined,
     horas_por_semana: el('campoCapacidade') ? el('campoCapacidade').value : undefined,
+    fator_horas: el('campoFatorHoras') ? el('campoFatorHoras').value : undefined,
     /* ★★★ campo vazio nao entra no objeto: vazio quer dizer "usa o padrao da
        conta", e mandar string vazia faria o servidor gravar zero, que e
        outra coisa. */
