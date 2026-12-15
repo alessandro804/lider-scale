@@ -328,6 +328,7 @@ let noPiso = false;
    e ela precisa aparecer com a conta FECHADA, porque o objetivo e o closer ver
    antes de mandar o papel. Duas perguntas diferentes, dois lugares diferentes. */
 let pisoPagaMais = false;
+let trabalhoCentavos = 0;
 
 /* ★★★ os blocos sao a ORDEM DA CONVERSA, e nao a ordem das colunas no banco:
    quem e o cliente, o que doi, o que o sistema precisa ter, e so no fim
@@ -745,9 +746,9 @@ function oOrcamento(){
      ★★★ TOM `atencao`, e nao `erro`: vermelho e para erro, e isto nao e um.
      Pode ser venda barata de proposito, e quem sabe e quem esta vendendo. */
   let html = '';
-  if (pisoPagaMais && precoPorHora > 0) {
+  if (pisoPagaMais && trabalhoCentavos > 0) {
     html += caixa('atencao', t('lv.piso_paga_mais')
-      .replace('{{hora}}', emReais(precoPorHora))
+      .replace('{{hora}}', emReais(trabalhoCentavos))
       .replace('{{piso}}', emReais(e.preco_centavos)));
   }
   html += '<div class="entrega"><h3>' + esc(t('lv.o_que_entregamos')) + '</h3>' +
@@ -990,6 +991,12 @@ async function estimar(){
       acimaDaFaixa = !!r.acima_da_faixa;
       noPiso = !!r.no_piso;
       pisoPagaMais = !!r.piso_paga_mais_que_o_trabalho;
+      /* ★★★★★ O NUMERO DA FRASE E `trabalho_centavos`, e nao `preco_por_hora`.
+         A leva 108 descobriu que `preco_por_hora_centavos` ja traz o piso do
+         PRODUTO aplicado por dentro: no produto 9 ele vale R$ 20.000, entao a
+         frase diria "este escopo soma R$ 20.000 de trabalho" para um site de
+         R$ 2.580. O aviso perderia justamente o numero que o torna util. */
+      trabalhoCentavos = Number(r.trabalho_centavos || 0);
       precoPorHora = Number(r.preco_por_hora_centavos) || 0;
     }
   } catch (e) {

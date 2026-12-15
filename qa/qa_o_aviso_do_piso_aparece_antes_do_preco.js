@@ -47,7 +47,12 @@ function estimativa(pisoPagaMais) {
       modulos: MODULOS, premissas: [], riscos: [], perguntas: [],
       horas: 20, preco_centavos: 2500000, semanas: 1, faixa: 'simples',
       faixa_porque: '1 modulo, 0 integracoes.', bonus: null, criada_em: '2026-12-15T12:00:00Z' },
-    preco_por_hora_centavos: 240000,
+    /* ★★★★ OS DOIS CAMPOS COMO A PRODUCAO MANDA: `preco_por_hora_centavos`
+       traz o piso do produto por dentro (R$ 20.000 no produto 9) e
+       `trabalho_centavos` e a soma limpa das horas (R$ 2.400). A caixa tem de
+       escrever o SEGUNDO: foi a diferenca entre os dois que derrubou a 107. */
+    preco_por_hora_centavos: 2000000,
+    trabalho_centavos: 240000,
     no_piso: true,
     piso_paga_mais_que_o_trabalho: pisoPagaMais,
     acima_da_faixa: false, faixa_sugerida: null, servico: 'sistema_prova',
