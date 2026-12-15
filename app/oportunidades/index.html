@@ -174,6 +174,7 @@
   <header class="topo">
     <h1 id="tituloPagina"></h1>
     <div class="topo-dir">
+      <button class="btn btn-secundario" id="btnArquivo"></button>
       <button class="btn btn-principal" id="btnNova"></button>
     </div>
   </header>
@@ -248,6 +249,7 @@ Menu.montar('oportunidades');
 /* ★★ os rotulos fixos da pagina, preenchidos no idioma escolhido */
 el('tituloPagina').textContent = t('op.titulo');
 el('btnNova').textContent = t('op.nova');
+el('btnArquivo').textContent = t('op.ver_arquivo');
 el('btnFecharMover').textContent = t('op.cancelar');
 el('lblMotivoLivre').textContent = t('op.motivo_livre');
 el('btnMotivoLivre').textContent = t('op.salvar');
@@ -323,14 +325,77 @@ function recadoDoAviso(aviso){
 const ETAPAS = ['novo','contato','reuniao','proposta','negociacao','ganho','perdido'];
 let funil = null;
 let etapaNaTela = 'novo';
+/* ★★★★ O ARQUIVO E OUTRA TELA, e nao um filtro no kanban. Oportunidade
+   arquivada nao tem etapa util: ela saiu do funil. Desenhada em coluna, ela
+   voltaria a ocupar o lugar que arquivar existe para liberar. */
+let vendoArquivo = false;
+let arquivadas = [];
+let arquivando = null;   // id com a confirmacao aberta na carta
 let motivos = [];
 let cartaParaMover = null;
 
 const ICO_MOVER = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3"></path><path d="M9 5l3-3 3 3"></path><path d="M15 19l-3 3-3-3"></path><path d="M19 9l3 3-3 3"></path><path d="M2 12h20"></path><path d="M12 2v20"></path></svg>';
 
+/* ★★★ icone caixa-arquivo e icone seta-voltar, com o nome escrito aqui na
+   origem, como manda o padrao de tela do projeto. */
+const ICO_ARQUIVAR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v3H3z"></path><path d="M5 10v9h14v-9"></path><path d="M10 14h4"></path></svg>';
+const ICO_VOLTAR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-5-5 5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-3"></path></svg>';
+
 function nomeDaEtapa(id){ return t('op.etapa.' + id); }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   O ARQUIVO
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ ARQUIVAR SO E HONESTO SE O ARQUIVO FOR ALCANCAVEL. Botao que faz a
+   coisa sumir e nao tem tela de volta e sumico, e quem arquivou por engano
+   nao tem para onde ir. Por isso o arquivo e uma tela de verdade, com
+   reabrir em toda linha.
+
+   ★★★★ E EXCLUIR SO APARECE PARA QUEM PODE, porque a rota recusa com 403 de
+   qualquer jeito: botao que existe para levar recusa ensina a pessoa a
+   desconfiar da tela. */
+function podeExcluir(){
+  const u = Sessao.usuario() || {};
+  return u.papel === 'dono' || u.papel === 'gestor' || u.papel === 'super_adm';
+}
+
+function desenharArquivo(){
+  el('trocador').innerHTML = '';
+  if (!arquivadas.length) {
+    el('quadro').innerHTML =
+      '<div class="cartao"><div class="cartao-titulo">' + t('op.arquivo_vazio') + '</div>' +
+      '<div class="cartao-sub">' + t('op.arquivo_vazio_sub') + '</div></div>';
+    return;
+  }
+  el('quadro').innerHTML = '<div class="cartao">' +
+    '<div class="cartao-titulo">' + t('op.arquivo_titulo') + '</div>' +
+    '<div class="cartao-sub">' + t('op.arquivo_sub') + '</div>' +
+    arquivadas.map(function (o) {
+      return '<div class="carta" style="cursor:default">' +
+        '<div class="emp">' + esc(o.cliente_empresa || o.titulo) + '</div>' +
+        '<div class="pes">' + esc(o.cliente_nome || t('op.sem_contato')) + '</div>' +
+        '<div class="pe" style="gap:8px">' +
+          '<button type="button" class="btn btn-secundario" data-reabrir="' + o.id + '">' +
+            ICO_VOLTAR + ' ' + t('op.reabrir') + '</button>' +
+          (podeExcluir()
+            ? '<button type="button" class="btn btn-fantasma" data-excluir="' + o.id + '">' +
+                t('op.excluir') + '</button>'
+            : '') +
+        '</div>' +
+      '</div>';
+    }).join('') +
+  '</div>';
+  /* ★★★★★ SEM ESTA LINHA OS BOTOES DO ARQUIVO NASCEM MORTOS, e foi a suite de
+     tela desta leva que pegou. `ligarQuadro()` mora no fim de
+     `desenharQuadro`, e esta funcao RETORNA antes dele: reabrir e excluir
+     eram desenhados, pintados, clicaveis, e sem ouvinte nenhum. Defeito que
+     nao estoura, nao escreve no console e nao aparece em revisao de codigo:
+     so aparece clicando. */
+  ligarQuadro();
+}
+
 function desenharQuadro(){
+  if (vendoArquivo) return desenharArquivo();
   if (!funil) return;
 
   /* ★★★ Funil inteiramente vazio nao vira sete colunas vazias. Quem abre a
@@ -415,6 +480,28 @@ function desenharCarta(o){
     '<div class="pe">' + valor + parada + chave +
       '<button type="button" class="btn-mover" data-mover="' + o.id + '" ' +
         'title="' + esc(t('op.mover')) + '" aria-label="' + esc(t('op.mover')) + '">' + ICO_MOVER + '</button>' +
+      '<button type="button" class="btn-mover" data-arquivar="' + o.id + '" ' +
+        'title="' + esc(t('op.arquivar')) + '" aria-label="' + esc(t('op.arquivar')) + '">' +
+        ICO_ARQUIVAR + '</button>' +
+    '</div>' +
+    confirmaDeArquivar(o) +
+  '</div>';
+}
+
+/* ★★★★★ A CONFIRMACAO E DENTRO DA CARTA, e nao `confirm` do navegador, que o
+   padrao de tela deste projeto proibe. Ela existe mesmo arquivar sendo
+   reversivel porque o kanban e uma tela de arrastar: clique errado aqui e
+   comum, e a carta sumir sem aviso parece defeito. E a frase diz que da para
+   desfazer, que e o que tira o medo de clicar. */
+function confirmaDeArquivar(o){
+  if (!arquivando || Number(arquivando) !== Number(o.id)) return '';
+  return '<div class="troca-gente">' +
+    '<div class="ajuda">' + t('op.arquivar_pergunta') + '</div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">' +
+      '<button type="button" class="btn btn-secundario" data-arquivar-nao="1">' +
+        t('op.cancelar_troca') + '</button>' +
+      '<button type="button" class="btn btn-principal" data-arquivar-sim="' + o.id + '">' +
+        t('op.arquivar') + '</button>' +
     '</div>' +
   '</div>';
 }
@@ -579,7 +666,13 @@ function ligarQuadro(){
     const id = Number(c.getAttribute('data-id'));
 
     c.addEventListener('click', function(ev){
+      /* ★★★★ NO ARQUIVO A LINHA NAO ABRE NADA. Ela usa a mesma classe `carta`
+         para herdar o desenho, entao sem esta guarda clicar em qualquer ponto
+         de uma arquivada abriria a gaveta de montar proposta para uma
+         oportunidade que saiu do funil. */
+      if (vendoArquivo) return;
       if (ev.target.closest('[data-mover]')) return;
+      if (ev.target.closest('[data-arquivar]')) return;
       const o = acharCarta(id);
       if (o) abrirGaveta(o);
     });
@@ -597,6 +690,33 @@ function ligarQuadro(){
       ev.stopPropagation();
       abrirMover(Number(b.getAttribute('data-mover')));
     });
+  });
+
+  document.querySelectorAll('[data-arquivar]').forEach(function(b){
+    b.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      arquivando = Number(b.getAttribute('data-arquivar'));
+      desenharQuadro();
+    });
+  });
+  document.querySelectorAll('[data-arquivar-nao]').forEach(function(b){
+    b.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      arquivando = null;
+      desenharQuadro();
+    });
+  });
+  document.querySelectorAll('[data-arquivar-sim]').forEach(function(b){
+    b.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      arquivar(Number(b.getAttribute('data-arquivar-sim')));
+    });
+  });
+  document.querySelectorAll('[data-reabrir]').forEach(function(b){
+    b.addEventListener('click', function(){ reabrir(Number(b.getAttribute('data-reabrir'))); });
+  });
+  document.querySelectorAll('[data-excluir]').forEach(function(b){
+    b.addEventListener('click', function(){ excluir(Number(b.getAttribute('data-excluir'))); });
   });
 
   document.querySelectorAll('.coluna-corpo').forEach(function(corpo){
@@ -723,12 +843,63 @@ async function mover(id, para, motivo){
   }
 }
 
+/* ── arquivar, reabrir, excluir ─────────────────────────────────────────── */
+/* ★★★★★ O MOTIVO QUE A ROTA DEVOLVE VAI PARA A TELA, e nao um texto nosso
+   dizendo que nao deu. Arquivar recusa oportunidade com proposta ACEITA e
+   excluir recusa qualquer proposta: as duas frases explicam o que fazer, e
+   trocar isso por "nao foi possivel" tiraria da pessoa a unica informacao
+   util da recusa. */
+async function arquivar(id){
+  arquivando = null;
+  try {
+    await chamar('/oportunidades/' + id + '/arquivar', { method: 'POST', body: '{}' });
+    await carregar(false);
+  } catch (e) {
+    await carregar(false);
+    erro('aviso', e.message);
+  }
+}
+
+async function reabrir(id){
+  try {
+    await chamar('/oportunidades/' + id + '/desarquivar', { method: 'POST', body: '{}' });
+    await carregar(false);
+  } catch (e) { erro('aviso', e.message); }
+}
+
+/* ★★★★ EXCLUIR PEDE CONFIRMACAO NA PROPRIA LINHA, e so ele: arquivar da para
+   desfazer, excluir nao. A pergunta diz que nao da para desfazer, porque e a
+   unica operacao deste sistema que apaga carimbo de tempo. */
+let excluindo = null;
+async function excluir(id){
+  if (excluindo !== id) {
+    excluindo = id;
+    const b = document.querySelector('[data-excluir="' + id + '"]');
+    if (b) { b.textContent = t('op.excluir_confirmar'); b.classList.add('btn-perigo'); }
+    return;
+  }
+  excluindo = null;
+  try {
+    await chamar('/oportunidades/' + id, { method: 'DELETE' });
+    await carregar(false);
+  } catch (e) {
+    await carregar(false);
+    erro('aviso', e.message);
+  }
+}
+
 /* ── carregar ──────────────────────────────────────────────────────────── */
 async function carregar(mostrarErro){
   try {
     funil = await chamar('/oportunidades/funil');
     motivos = funil.motivos || [];
     equipe = funil.equipe || [];
+    /* ★★★ O arquivo so e pedido quando a tela dele esta aberta: quem nunca
+       clica nao paga uma consulta a cada carregada do kanban. */
+    if (vendoArquivo) {
+      const r = await chamar('/oportunidades?arquivadas=1');
+      arquivadas = r.oportunidades || [];
+    }
     desenharQuadro();
   } catch (e) {
     if (mostrarErro !== false) erro('aviso', e.message);
@@ -1076,6 +1247,18 @@ el('btnMontar').addEventListener('click', async function () {
 /* ── nova oportunidade ────────────────────────────────────────────────── */
 el('btnNova').addEventListener('click', function () {
   window.location.href = 'nova/';
+});
+
+/* ★★★ O BOTAO TROCA DE TEXTO, e nao abre outra pagina: o arquivo e a mesma
+   tela com outra lista, e voltar tem de ser um clique no mesmo lugar. */
+el('btnArquivo').addEventListener('click', async function () {
+  vendoArquivo = !vendoArquivo;
+  arquivando = null;
+  excluindo = null;
+  el('btnArquivo').textContent = vendoArquivo ? t('op.ver_funil') : t('op.ver_arquivo');
+  el('btnNova').style.display = vendoArquivo ? 'none' : '';
+  el('quadro').innerHTML = '<div class="esqueleto" style="height:62px"></div>';
+  await carregar(false);
 });
 
 el('btnFecharMover').addEventListener('click', fecharMover);
