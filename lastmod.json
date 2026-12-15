@@ -1,7 +1,7 @@
 {
  "/": {
-  "data": "2026-12-05",
-  "marca": "333bf2ff1e85a8b7"
+  "data": "2026-12-15",
+  "marca": "ef0bab8b0e0eb2ef"
  },
  "/alternativas/pipedrive/": {
   "data": "2026-12-05",
@@ -15,9 +15,13 @@
   "data": "2026-12-05",
   "marca": "e58888067f77623a"
  },
+ "/calculadora-de-cac/": {
+  "data": "2026-12-15",
+  "marca": "fb17967cce5ca6f0"
+ },
  "/calculadora-de-funil-de-vendas/": {
-  "data": "2026-12-05",
-  "marca": "107ea1dfa6ba2b71"
+  "data": "2026-12-15",
+  "marca": "e08e5c813bb9d7dc"
  },
  "/comissao/": {
   "data": "2026-12-05",
