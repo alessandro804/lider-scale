@@ -1,31 +1,35 @@
 {
  "/": {
   "data": "2026-12-15",
-  "marca": "ef0bab8b0e0eb2ef"
+  "marca": "3f398b22dfa5a3ea"
  },
  "/alternativas/pipedrive/": {
-  "data": "2026-12-05",
-  "marca": "52ae2ce65006fffc"
+  "data": "2026-12-15",
+  "marca": "b8eb7a841bf6cf4b"
  },
  "/alternativas/piperun/": {
-  "data": "2026-12-05",
-  "marca": "49507d4e961aca3c"
+  "data": "2026-12-15",
+  "marca": "3d21c0d95791947f"
  },
  "/alternativas/ploomes/": {
-  "data": "2026-12-05",
-  "marca": "e58888067f77623a"
+  "data": "2026-12-15",
+  "marca": "7ee683d2fc39ff05"
  },
  "/calculadora-de-cac/": {
   "data": "2026-12-15",
-  "marca": "fb17967cce5ca6f0"
+  "marca": "94161b02283079c0"
+ },
+ "/calculadora-de-comissao-de-vendas/": {
+  "data": "2026-12-15",
+  "marca": "ac24dc3eac8acfe0"
  },
  "/calculadora-de-funil-de-vendas/": {
   "data": "2026-12-15",
-  "marca": "e08e5c813bb9d7dc"
+  "marca": "0f107fc2a5ba0403"
  },
  "/comissao/": {
-  "data": "2026-12-05",
-  "marca": "42f8e1618bec17b3"
+  "data": "2026-12-15",
+  "marca": "582ca11019bc85aa"
  },
  "/en/": {
   "data": "2026-12-05",
@@ -83,33 +87,37 @@
   "data": "2026-12-04",
   "marca": "791d2bd6dd1517cd"
  },
+ "/ferramentas/": {
+  "data": "2026-12-15",
+  "marca": "e0a33cc62c63e5ef"
+ },
  "/pagamento-na-proposta/": {
-  "data": "2026-12-05",
-  "marca": "1bd8d608048ced7b"
+  "data": "2026-12-15",
+  "marca": "9069f0df32221483"
  },
  "/para/agencias/": {
-  "data": "2026-12-05",
-  "marca": "f0a2f2b1a204da8f"
+  "data": "2026-12-15",
+  "marca": "95e73c2a38afcf63"
  },
  "/para/equipe-sdr-closer/": {
-  "data": "2026-12-05",
-  "marca": "cbc32e42e55e9383"
+  "data": "2026-12-15",
+  "marca": "680218898c59e80a"
  },
  "/planilha-de-comissao/": {
-  "data": "2026-12-05",
-  "marca": "b7467def617e176a"
+  "data": "2026-12-15",
+  "marca": "2657a3a43ab6470e"
  },
  "/privacidade/": {
   "data": "2026-12-04",
   "marca": "2579f82a06ea451d"
  },
  "/proposta-e-assinatura/": {
-  "data": "2026-12-05",
-  "marca": "476eaa5dee1b8eed"
+  "data": "2026-12-15",
+  "marca": "b53c11e544288dc1"
  },
  "/proposta-que-trava-a-venda/": {
-  "data": "2026-12-05",
-  "marca": "de29fde8805e6ab0"
+  "data": "2026-12-15",
+  "marca": "7052a3608d4746fd"
  },
  "/termos/": {
   "data": "2026-12-04",
