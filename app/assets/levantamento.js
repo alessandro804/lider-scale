@@ -858,14 +858,30 @@ function oOrcamento(){
             esc(e.bonus.porque) + '</div>'
         : '') +
       (posto
-        ? '<div class="onde">' + icone(ICO.certo, 13) + esc(t('lv.bonus_no_papel')) + '</div>'
+        ? '<div class="onde">' + icone(ICO.certo, 13) + esc(t('lv.bonus_no_papel')) + '</div>' +
+          /* ★★★★★ O PEDIDO DE OUTRO APARECE TAMBEM NO APROVADO (leva 101), e e
+             o caso que doeu: ele ficou com *"dono, gerente, operador,
+             repositor, acougueiro e faxineira"* num escritorio contabil, ja
+             aprovado, e nao havia o que fazer. Aqui vai como link discreto e
+             nao como botao, porque trocar um bonus ja aprovado e excecao: o
+             comum e aprovar e seguir. */
+          '<div class="acoes" style="padding-top:6px">' +
+            '<button type="button" class="btn btn-fantasma" id="btnBonusTrocar">' +
+              esc(t('lv.bonus_trocar')) + '</button>' +
+          '</div>'
         : '<div class="porque" style="border:0;padding-top:4px">' +
             esc(t('lv.bonus_sugerido')) + '</div>' +
           '<div class="acoes">' +
-            '<button type="button" class="btn btn-primario" id="btnBonusSim">' +
+            /* ★★★★ `btn-primario` NAO EXISTE no base.css, e nunca existiu: a
+               classe e `btn-principal`. O botao mais importante do cartao do
+               bonus saiu sem o violeta desde que nasceu, so com o `.btn` base.
+               Achado na leva 101, procurando onde encaixar o botao de trocar. */
+            '<button type="button" class="btn btn-principal" id="btnBonusSim">' +
               esc(t('lv.bonus_aprovar')) + '</button>' +
             '<button type="button" class="btn btn-secundario" id="btnBonusNao">' +
               esc(t('lv.bonus_recusar')) + '</button>' +
+            '<button type="button" class="btn btn-fantasma" id="btnBonusTrocar">' +
+              esc(t('lv.bonus_trocar')) + '</button>' +
           '</div>') +
     '</div>';
   }
@@ -1126,6 +1142,45 @@ function ligar(){
   }
   decidirOBonus('aprovar');
   decidirOBonus('recusar');
+
+  /* ★★★★★ O CLIQUE QUE A MIGRACAO 062 PROMETEU E NUNCA EXISTIU. O comentario
+     dela diz que *"trocar e possivel, por clique do closer, nunca sozinho"*, e
+     o congelamento foi construido contando com esta saida.
+
+     ★★★★ ELE ESPERA A IA, com o mesmo teto do estimar: a troca chama o modelo
+     de novo, e sem `tempo` a chamada morreria no teto curto no meio da reuniao
+     (licao da leva 78).
+
+     ★★★★ E O BOTAO VOLTA NO `finally`: o `return` do `try` pulava a restauracao
+     e o botao ficava morto na tela (licao da leva 81). */
+  (function pedirOutroBonus() {
+    const b = el('btnBonusTrocar');
+    if (!b) return;
+    b.addEventListener('click', async function () {
+      const antes = b.textContent;
+      b.disabled = true;
+      b.textContent = t('lv.bonus_trocando');
+      const sim = el('btnBonusSim');
+      const nao = el('btnBonusNao');
+      if (sim) sim.disabled = true;
+      if (nao) nao.disabled = true;
+      try {
+        const r = await chamar('/estimativas/' + estimativa.id + '/bonus/trocar', {
+          tempo: window.TEMPO_IA,
+          method: 'POST',
+          body: '{}',
+        });
+        estimativa = r.estimativa || estimativa;
+        erroDaEstimativa = '';
+      } catch (e) {
+        erroDaEstimativa = e.message || t('lv.bonus_erro');
+      } finally {
+        b.disabled = false;
+        b.textContent = antes;
+      }
+      desenhar();
+    });
+  })();
 
   const estimarBtn = el('btnEstimar');
   if (estimarBtn) estimarBtn.addEventListener('click', estimar);
