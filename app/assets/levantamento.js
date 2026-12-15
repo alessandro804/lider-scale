@@ -321,6 +321,13 @@ let precoPorHora = 0;
 /* ★★★ o piso entrou e segurou o preco: unico caso em que ele nao e a conta
    por hora (leva 77). */
 let noPiso = false;
+/* ★★★★★ A LEVA 107 TEM BANDEIRA PROPRIA, e nao e o `noPiso` com um `if` em
+   cima. `noPiso` responde "o preco veio do piso e nao da hora", que o closer le
+   DENTRO da conta por dentro, que nasce fechada por ser numero da nossa casa.
+   Esta responde outra coisa: "o piso esta pagando mais que o proprio trabalho",
+   e ela precisa aparecer com a conta FECHADA, porque o objetivo e o closer ver
+   antes de mandar o papel. Duas perguntas diferentes, dois lugares diferentes. */
+let pisoPagaMais = false;
 
 /* ★★★ os blocos sao a ORDEM DA CONVERSA, e nao a ordem das colunas no banco:
    quem e o cliente, o que doi, o que o sistema precisa ter, e so no fim
@@ -726,7 +733,24 @@ function oOrcamento(){
      comentario antigo dizia que hora e conta da nossa casa. Ele decidiu o
      contrario, e para o cliente: *"quero que o usuario possa ver em horas o
      que vamos entregar, assim para aumentar o valor percebido"*. */
-  let html = '<div class="entrega"><h3>' + esc(t('lv.o_que_entregamos')) + '</h3>' +
+  /* ★★★★★ O AVISO VEM ANTES DE TUDO, e o lugar e a decisao. Medido em 14/12:
+     um site de uma pagina somou 21,5 horas de trabalho, R$ 2.580, e saiu com
+     proposta de R$ 25.000, que e o piso da faixa simples. O papel imprime a
+     soma das horas desde a leva 82, de proposito, para o cliente conferir na
+     calculadora do celular: ele dividia e achava R$ 1.111 por hora.
+
+     ★★★★ ACIMA DA LISTA DE MODULOS E DO PRECO, porque depois deles o closer ja
+     leu o orcamento e seguiu. Aviso que chega depois da decisao nao e aviso.
+
+     ★★★ TOM `atencao`, e nao `erro`: vermelho e para erro, e isto nao e um.
+     Pode ser venda barata de proposito, e quem sabe e quem esta vendendo. */
+  let html = '';
+  if (pisoPagaMais && precoPorHora > 0) {
+    html += caixa('atencao', t('lv.piso_paga_mais')
+      .replace('{{hora}}', emReais(precoPorHora))
+      .replace('{{piso}}', emReais(e.preco_centavos)));
+  }
+  html += '<div class="entrega"><h3>' + esc(t('lv.o_que_entregamos')) + '</h3>' +
     '<div class="dica-modulos">' + esc(t('lv.modulos_dica')) + '</div><ul class="ligaveis">' +
     modulos.map(function (m, i) {
       const fora = m.desligado === true;
@@ -965,6 +989,7 @@ async function estimar(){
       estimativa = r.estimativa || null;
       acimaDaFaixa = !!r.acima_da_faixa;
       noPiso = !!r.no_piso;
+      pisoPagaMais = !!r.piso_paga_mais_que_o_trabalho;
       precoPorHora = Number(r.preco_por_hora_centavos) || 0;
     }
   } catch (e) {
