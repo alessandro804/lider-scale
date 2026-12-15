@@ -1,7 +1,7 @@
 {
  "/": {
   "data": "2026-12-15",
-  "marca": "3f398b22dfa5a3ea"
+  "marca": "c0d2303ba4dcd997"
  },
  "/alternativas/pipedrive/": {
   "data": "2026-12-15",
@@ -26,6 +26,10 @@
  "/calculadora-de-funil-de-vendas/": {
   "data": "2026-12-15",
   "marca": "0f107fc2a5ba0403"
+ },
+ "/calculadora-de-meta-de-vendas/": {
+  "data": "2026-12-15",
+  "marca": "4c1a25ddb2f1be14"
  },
  "/comissao/": {
   "data": "2026-12-15",
@@ -89,7 +93,7 @@
  },
  "/ferramentas/": {
   "data": "2026-12-15",
-  "marca": "e0a33cc62c63e5ef"
+  "marca": "8e1badae333857ca"
  },
  "/pagamento-na-proposta/": {
   "data": "2026-12-15",
