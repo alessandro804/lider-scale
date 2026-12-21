@@ -174,6 +174,7 @@ function desenhar() {
   if (aba === 'emails')   html += desenharEmails();
 
   el('area').innerHTML = html;
+  irAteOHash();
 
   el('area').querySelectorAll('[data-aba]').forEach(function (b) {
     b.addEventListener('click', function () { aba = b.dataset.aba; desenhar(); });
@@ -206,7 +207,11 @@ function desenharCenarios() {
     //   regra dos tres niveis: isto e importante e nao e obrigatorio.
     const mandaEmail = d.canal === 'email' || d.canal === 'ambos';
     const semAssunto = mandaEmail && !String(d.assunto || '').trim();
-    html += '<div data-cenario="' + esc(d.slug) + '" class="ce' + (d.ativo ? '' : ' fria') + '">' +
+    /* ★★★★ O ID COM O SLUG E O ALVO DO ATALHO DA TELA DE LEADS (leva 110.2).
+       O painel do WhatsApp manda para `/app/disparos/#radar-primeira-conversa`,
+       e sem um elemento com esse id a pessoa cai no topo de uma lista de
+       dezenove cenarios para procurar um a mao. */
+    html += '<div id="' + esc(d.slug) + '" data-cenario="' + esc(d.slug) + '" class="ce' + (d.ativo ? '' : ' fria') + '">' +
       '<div class="quem">' +
         '<div class="nome">' + esc(d.nome || d.slug) + '</div>' +
         '<div class="sub">' + esc(String(d.texto || '').slice(0, 118)) +
@@ -403,6 +408,26 @@ function abrirCenario(slug) {
     }
   };
 }
+
+/* ★★★★★ ROLAR ATE O CENARIO PEDIDO, e isto so funciona DEPOIS do desenho: o
+   navegador resolve o `#slug` da URL quando a pagina carrega, e nessa hora a
+   lista ainda nao existe, porque ela vem de uma chamada a API. Sem esta
+   funcao, o link do painel de Leads abre a aba no topo e nao acontece mais
+   nada, que e pior do que nao ter link: parece que o atalho quebrou.
+   ★★★ ele tambem ACENDE o cartao por um instante, porque rolar para o meio de
+   uma lista sem dizer qual linha importa deixa a pessoa procurando de novo. */
+function irAteOHash() {
+  const alvo = String(window.location.hash || '').replace('#', '');
+  if (!alvo) return;
+  const linha = document.getElementById(alvo);
+  if (!linha) return;
+  linha.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  linha.style.outline = '2px solid var(--violeta-400)';
+  linha.style.borderRadius = '10px';
+  setTimeout(function () { linha.style.outline = ''; }, 2600);
+}
+
+window.addEventListener('hashchange', irAteOHash);
 
 // ── de pe ──────────────────────────────────────────────────────────────────
 el('tituloTela').textContent = t('msg.titulo');

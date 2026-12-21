@@ -274,6 +274,40 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--texto-2);
   overflow-x:auto; white-space:pre;
 }
+
+/* ── o painel do WhatsApp (leva 110.2) ────────────────────────────────────
+   ★★★★★ O BALAO IMITA O WHATSAPP DE PROPOSITO. A pessoa nao esta conferindo
+   um campo de formulario: esta lendo o que uma empresa vai receber. Texto
+   dentro de uma caixa de texto se le como configuracao; o mesmo texto dentro
+   de um balao se le como mensagem, e e ai que se percebe que ela comeca com
+   "Como conversamos" para quem nunca conversou. */
+.balao{
+  margin-top:10px; padding:11px 13px; border-radius:14px 14px 14px 4px;
+  background: var(--violeta-900); border:1px solid var(--violeta-400);
+  color:#fff; font-size:13.5px; line-height:1.5; white-space:pre-wrap;
+  word-break:break-word; min-height:22px;
+}
+.balao.vazio{ color: var(--texto-3); background:transparent; border-style:dashed; }
+.balao-de{ font-size:11.5px; color: var(--texto-3); margin-top:9px; }
+.zap-linha{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+.zap-linha select{ width:auto; max-width:100%; padding:6px 9px; font-size:12.5px; }
+.zap-linha .btn{ padding:6px 11px; font-size:12.5px; }
+.zap-grupo{ border-top:1px solid var(--borda-forte); padding-top:15px; margin-top:15px; }
+.zap-grupo:first-child{ border-top:0; padding-top:0; margin-top:0; }
+.zap-grupo textarea{
+  width:100%; min-height:96px; resize:vertical; font:inherit; font-size:13.5px;
+  line-height:1.5; padding:10px 12px;
+}
+.zap-quantas{ font-size:12px; color: var(--texto-3); font-weight:600; }
+/* ★★★ a caixa de marcar todas mora numa linha propria, acima dos cartoes: a
+   barra de selecao so existe com algo selecionado, e marcar todas precisa
+   existir justamente quando nada esta selecionado. */
+.cab-lista{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:9px 13px; margin-bottom:10px;
+  border:1px solid var(--borda-forte); border-radius:10px;
+}
+.cab-lista label{ display:flex; align-items:center; gap:9px; cursor:pointer; margin:0; }
 </style>
 </head>
 <body>
@@ -347,6 +381,19 @@
     <div class="pe">
       <button class="btn btn-secundario" id="btnFecharLead"></button>
       <button class="btn btn-principal" id="btnConfirmar"></button>
+    </div>
+  </div>
+</div>
+
+<!-- o WhatsApp em lote (leva 110.2) -->
+<div class="gaveta" id="gavetaZap">
+  <div class="gaveta-folha">
+    <h2 id="zapTitulo"></h2>
+    <div class="sub" id="zapSub"></div>
+    <div id="zapCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFecharZap"></button>
+      <button class="btn btn-principal" id="btnConfirmarZap"></button>
     </div>
   </div>
 </div>
@@ -631,6 +678,11 @@ function desenhar(){
      a lista inteira. Com 300 cartoes na tela, redesenhar tudo a cada clique
      deixa a selecao lenta justamente quando ela e usada em lote. */
   html += '<div id="barraSelecao">' + barraDaSelecao() + '</div>';
+  /* ★★★★ MARCAR TODAS DA PAGINA, e nao da lista inteira: a selecao ja zera ao
+     trocar de pagina, de proposito, e uma caixa que marcasse 1.374 empresas
+     sem elas estarem na tela prometeria um lote que o teto do dia nao
+     entrega. A pagina vai ate 300, que e o teto do lote. */
+  if (fila.leads.length) html += '<div id="cabecalhoLista">' + cabecalhoDaLista() + '</div>';
   /* ★★★★★ A LISTA DIZ QUANDO CORTOU, e isto so entrou na leva 47, depois de
      a Central ja ter pago a mesma licao duas vezes. A fila sempre teve teto e
      nunca avisou: com 260 leads, 60 sumiam, e aqui some o FIM da fila, que e
@@ -918,6 +970,54 @@ function aplicarOsFiltros(){
 /* ★★★★★ A BARRA SO EXISTE COM ALGO SELECIONADO, e ela diz o numero antes dos
    botoes: quem aperta "tirar da lista" precisa ler quantas vao sair ANTES de
    decidir, e nao depois. */
+/* ★★★★★ O ESTADO INTERMEDIARIO E O QUE FAZ A CAIXA NAO MENTIR. Com 300 na
+   pagina e 7 marcadas, uma caixa simplesmente vazia diz "nada selecionado",
+   e a pessoa a marca achando que vai marcar as 300: marca, e perde as 7 que
+   escolheu a mao. `indeterminate` nao se escreve no HTML, so em JavaScript,
+   entao ele e posto no `ligar()`. */
+function cabecalhoDaLista(){
+  const naPagina = fila.leads.map(function (l) { return Number(l.id); });
+  const marcadas = naPagina.filter(function (x) { return selecionados.has(x); }).length;
+  return '<div class="cab-lista">' +
+    '<label><input type="checkbox" id="marcarTodas"' +
+      (marcadas && marcadas === naPagina.length ? ' checked' : '') + '>' +
+      '<span>' + esc(t('rd.marcar_todas').replace('{{n}}', naPagina.length)) + '</span></label>' +
+    (marcadas
+      ? '<span class="zap-quantas">' + esc(t('rd.marcadas_na_pagina')
+          .replace('{{n}}', marcadas).replace('{{total}}', naPagina.length)) + '</span>'
+      : '') +
+    '</div>';
+}
+
+function redesenharSelecao(){
+  const cab = el('cabecalhoLista');
+  if (cab) { cab.innerHTML = cabecalhoDaLista(); ligarMarcarTodas(); }
+  el('barraSelecao').innerHTML = barraDaSelecao();
+  ligarSelecao();
+}
+
+function ligarMarcarTodas(){
+  const caixaTodas = el('marcarTodas');
+  if (!caixaTodas) return;
+  const naPagina = fila.leads.map(function (l) { return Number(l.id); });
+  const marcadas = naPagina.filter(function (x) { return selecionados.has(x); }).length;
+  caixaTodas.indeterminate = marcadas > 0 && marcadas < naPagina.length;
+  caixaTodas.addEventListener('change', function () {
+    /* ★★★ marcar todas usa o estado QUE A PESSOA VE, e nao o `checked` que o
+       navegador acabou de inventar para uma caixa que estava intermediaria:
+       com parte marcada, o clique completa a pagina, nunca esvazia. */
+    const completar = marcadas < naPagina.length;
+    for (const x of naPagina) { if (completar) selecionados.add(x); else selecionados.delete(x); }
+    document.querySelectorAll('[data-marcar]').forEach(function (c) {
+      const id = Number(c.getAttribute('data-marcar'));
+      c.checked = selecionados.has(id);
+      const cartaoDele = c.closest('.lead');
+      if (cartaoDele) cartaoDele.classList.toggle('escolhida', c.checked);
+    });
+    redesenharSelecao();
+  });
+}
+
 function barraDaSelecao(){
   if (!selecionados.size) return '';
   return '<div class="selecao">' +
@@ -1061,6 +1161,349 @@ function cartao(l){
    empresa vira descartada: sai da fila, sai das abas de trabalho e NAO volta
    na proxima vez que alguem apertar "trazer mais". Apagar de verdade a traria
    de volta calada, porque a materializacao so pula o que ja existe. */
+/* ═══════════════════════════════════════════════════════════════════════
+   O PAINEL DO WHATSAPP (leva 110.2)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE EXISTE POR CAUSA DE 21/12. O botao "Mandar WhatsApp" mandava na
+   hora, e ninguem nesta casa tinha lido o texto que saia: a primeira pessoa a
+   ler foi o dono de uma loja de calcados, que recebeu "Como conversamos,
+   estou te chamando por aqui para continuarmos" sem nunca ter conversado.
+   Nenhuma guarda estava quebrada. O que faltava era a tela mostrar a frase.
+
+   ★★★★★ A AMOSTRA VEM DO SERVIDOR, E ISSO NAO E PREGUICA. Montar a frase aqui
+   com um `replace` seria uma segunda implementacao de `preencher`, e no dia
+   em que as duas divergissem a tela mostraria um texto e a fila mandaria
+   outro, que e o defeito de 21/12 com uma tela bonita na frente. O servidor
+   monta a amostra com as MESMAS funcoes do envio.
+
+   ★★★★ SEM `confirm`, `alert` OU `prompt`, pela regra do projeto, e tambem
+   porque nenhum dos tres cabe texto de quatro linhas dentro. */
+const ZAP_GRUPOS = ['primeira_conversa', 'retomada'];
+let zap = null;
+let zapRelogio = null;
+
+function zapVazio(ids, umLead, contato){
+  return {
+    ids: ids, umLead: umLead || null, contato: contato || '',
+    textos: {}, padroes: null, tocado: {},
+    grupos: {}, fora: {}, desligados: [], erros: {}, amostras: {}, exemplos: {},
+    escolha: {}, cabem_hoje: null, teto: null, enviados_hoje: null, daConta: null,
+    carregando: true, pendente: false, erroRede: null, enviando: false,
+  };
+}
+
+function gruposNaTela(){
+  if (!zap) return [];
+  return ZAP_GRUPOS.filter(function (g) { return Number((zap.grupos || {})[g] || 0) > 0; });
+}
+
+/* ★★★ so os textos que a pessoa MEXEU sobem como proprios; o resto o servidor
+   preenche com o padrao do banco. Mandar o padrao de volta como se fosse
+   digitado faria "voltar ao texto padrao" nunca mais ter efeito visivel. */
+function textosParaMandar(){
+  const saida = {};
+  for (const g of ZAP_GRUPOS) {
+    if (zap.textos[g] != null) saida[g] = zap.textos[g];
+  }
+  return saida;
+}
+
+async function previaDoZap(soTextos){
+  if (!zap) return;
+  const corpo = { ids: zap.ids, textos: textosParaMandar() };
+  if (zap.umLead && zap.contato) corpo.contato_nome = zap.contato;
+  if (Object.keys(zap.escolha).length) corpo.amostras = zap.escolha;
+  if (soTextos) {
+    corpo.so_textos = true;
+    /* ★★★★ O MODO BARATO MANDA SO AS EMPRESAS DA AMOSTRA. Reclassificar 300
+       empresas a cada tecla seria uma volta ao banco por empresa, dez vezes
+       por frase digitada, e digitar nao muda quem pode receber. */
+    const alvos = [];
+    for (const g of gruposNaTela()) {
+      const escolhido = zap.escolha[g] || ((zap.amostras[g] || [])[0] || {}).lead_id;
+      if (escolhido) { alvos.push(escolhido); corpo.amostras = Object.assign({}, corpo.amostras); corpo.amostras[g] = escolhido; }
+    }
+    if (!alvos.length) return;
+    corpo.ids = alvos;
+  }
+  try {
+    const r = await chamar('/radar/leads/lote/previa', { method: 'POST', body: JSON.stringify(corpo) });
+    if (!aTelaAindaEsta()) return;
+    zap.erroRede = null;
+    zap.padroes = r.padroes || zap.padroes || {};
+    zap.erros = r.erros || {};
+    zap.amostras = r.amostras || {};
+    zap.desligados = r.desligados || [];
+    if (!r.so_textos) {
+      zap.grupos = r.grupos || {};
+      zap.fora = r.fora || {};
+      zap.exemplos = r.exemplos || {};
+      zap.cabem_hoje = r.cabem_hoje;
+      zap.teto = r.teto;
+      zap.enviados_hoje = r.enviados_hoje;
+      zap.daConta = r.daConta || null;
+    }
+  } catch (e) {
+    if (!aTelaAindaEsta()) return;
+    /* ★★★ previa que falha NAO libera o envio: sem saber o que sai, nao sai. */
+    zap.erroRede = (e && e.dados && e.dados.erro) || (e && e.message) || t('rd.nao_carregou');
+  }
+  if (!aTelaAindaEsta()) return;
+  zap.carregando = false;
+  zap.pendente = false;
+  pintarZap();
+}
+
+/* ★★★★ A ESPERA DE 400 ms E PARA A PESSOA, e nao para o servidor: a cada tecla
+   o balao piscaria uma frase pela metade, e ler frase pela metade cansa mais
+   do que esperar meio segundo. Enquanto ela corre, ENVIAR fica desligado:
+   nao se aprova um texto que ainda nao foi visto. */
+function textoMudou(g, valor){
+  if (!zap) return;
+  zap.textos[g] = valor;
+  zap.tocado[g] = true;
+  zap.pendente = true;
+  pintarZap();
+  clearTimeout(zapRelogio);
+  zapRelogio = setTimeout(function () { previaDoZap(true); }, 400);
+}
+
+function tituloDoGrupo(g){
+  return t(g === 'primeira_conversa' ? 'rd.zap_grupo_frio' : 'rd.zap_grupo_quente');
+}
+
+function blocoDoZap(){
+  if (!zap) return '';
+  if (zap.carregando && !zap.padroes) {
+    return '<div class="ajuda">' + esc(t('rd.zap_preparando')) + '</div>';
+  }
+  const grupos = gruposNaTela();
+  if (!grupos.length) {
+    return '<div id="zapErro"></div><div id="zapInfo"></div>';
+  }
+  let html = '';
+  for (const g of grupos) {
+    const padrao = (zap.padroes || {})[g] || '';
+    const valor = zap.textos[g] != null ? zap.textos[g] : padrao;
+    html += '<div class="zap-grupo">' +
+      '<div class="campo">' +
+        '<label>' + esc(tituloDoGrupo(g)) + ' ' +
+          '<span class="zap-quantas">' + esc(t('rd.zap_quantas_no_grupo')
+            .replace('{{n}}', Number(zap.grupos[g] || 0))) + '</span></label>' +
+        '<textarea id="zapTexto_' + g + '" rows="4">' + esc(valor) + '</textarea>' +
+        '<div class="ajuda">' + esc(t('rd.zap_variaveis')) + '</div>' +
+      '</div>' +
+      '<div class="zap-linha">' +
+        (((zap.exemplos || {})[g] || []).length > 1
+          ? '<select id="zapExemplo_' + g + '">' +
+            (zap.exemplos[g] || []).map(function (x) {
+              return '<option value="' + esc(x.id) + '"' +
+                (Number(zap.escolha[g]) === Number(x.id) ? ' selected' : '') + '>' +
+                esc(x.rotulo) + '</option>';
+            }).join('') + '</select>'
+          : '') +
+        '<button class="btn btn-fantasma" id="btnZapPadrao_' + g + '">' +
+          esc(t('rd.zap_voltar_padrao')) + '</button>' +
+      '</div>' +
+      '<div class="balao-de">' + esc(t('rd.zap_assim_chega')) + '</div>' +
+      '<div class="balao" id="zapBalao_' + g + '"></div>' +
+    '</div>';
+  }
+  /* ★★★★★ O ERRO VEM ANTES DA CAIXA INFORMATIVA, E EM CAIXA PROPRIA. Regra do
+     projeto, e aqui ela tem dente: a informativa diz "28 nao vao, 40 cabem
+     hoje", e grudada num erro de texto ela se le como se o erro fosse o
+     motivo das 28. */
+  html += '<div id="zapErro"></div>';
+  html += '<div id="zapInfo"></div>';
+  if (usuario && usuario.papel === 'super_adm') {
+    /* ★★★ so o super ADM: as rotas /plataforma exigem esse papel, e o menu so
+       mostra Disparos para ele. Botao que leva a uma tela que recusa a pessoa
+       e pior do que botao nenhum. */
+    html += '<div class="zap-linha">' +
+      '<button class="btn btn-fantasma" id="btnZapModelos">' +
+      esc(t('rd.zap_editar_modelos')) + '</button></div>';
+  }
+  return html;
+}
+
+/* ★★★★★ PINTAR NAO REDESENHA OS CAMPOS DE TEXTO, e isto nao e detalhe: trocar
+   o `innerHTML` do painel a cada tecla tiraria o cursor de dentro da caixa, e
+   a pessoa digitaria uma letra por clique. So o balao, as duas caixas e o
+   botao mudam. */
+/* ★★★★★ A PREVIA PODE VOLTAR DEPOIS DE A TELA TER IDO EMBORA. Ela e uma ida ao
+   servidor com ate 400 ms de espera na frente, e nesse meio tempo a pessoa pode
+   ter fechado o painel, trocado de pagina ou saido da tela. Sem esta guarda, a
+   resposta atrasada tenta pintar um balao que nao existe mais e derruba TUDO o
+   que estiver rodando junto, porque o estouro sobe por cima do resto do script.
+   Foi assim que a suite do primeiro toque, que abre a gaveta de WhatsApp e
+   abandona a tela, passou a estourar. */
+function aTelaAindaEsta(){
+  return !!zap && typeof document !== 'undefined' && !!document;
+}
+
+function pintarZap(){
+  if (!aTelaAindaEsta()) return;
+  for (const g of gruposNaTela()) {
+    const alvo = el('zapBalao_' + g);
+    if (!alvo) continue;
+    const amostra = (zap.amostras[g] || [])[0];
+    if (zap.pendente) {
+      alvo.className = 'balao vazio';
+      alvo.textContent = t('rd.zap_montando');
+    } else if (amostra && amostra.texto) {
+      alvo.className = 'balao';
+      alvo.textContent = amostra.texto;
+    } else {
+      alvo.className = 'balao vazio';
+      alvo.textContent = t('rd.zap_sem_amostra');
+    }
+  }
+  const caixaErro = el('zapErro');
+  if (caixaErro) {
+    const linhas = [];
+    if (zap.erroRede) linhas.push(zap.erroRede);
+    for (const g of gruposNaTela()) {
+      for (const x of (zap.erros[g] || [])) linhas.push(tituloDoGrupo(g) + ': ' + x);
+    }
+    for (const g of (zap.desligados || [])) {
+      if (gruposNaTela().indexOf(g) >= 0) {
+        linhas.push(t('rd.zap_modelo_desligado').replace('{{grupo}}', tituloDoGrupo(g)));
+      }
+    }
+    caixaErro.innerHTML = linhas.length ? linhas.map(function (x) { return caixa('erro', x); }).join('') : '';
+  }
+  const caixaInfo = el('zapInfo');
+  if (caixaInfo) caixaInfo.innerHTML = infoDoZap();
+  const doLote = el('btnConfirmarZap');
+  const botao = doLote || el('btnConfirmar');
+  if (botao) {
+    /* ★★★★★ ENVIAR SO LIGA COM A FRASE NA TELA E SEM ERRO. Botao vivo enquanto
+       a previa corre deixaria a pessoa aprovar um texto que ela ainda nao
+       leu, que e o estado exato em que a tela estava em 21/12. */
+    const travado = zap.carregando || zap.pendente || zap.enviando || temErroNoZap() || !gruposNaTela().length;
+    botao.disabled = !!travado;
+    /* ★★★ so o botao do lote troca de rotulo: o da gaveta do lead ja diz
+       "Enviar o WhatsApp" desde a leva 7, e trocar o texto dele aqui mudaria
+       um rotulo que nao e deste painel. */
+    if (doLote) botao.textContent = zap.enviando ? t('rd.zap_enviando') : t('rd.zap_enviar');
+  }
+}
+
+function temErroNoZap(){
+  if (!zap) return true;
+  if (zap.erroRede) return true;
+  for (const g of gruposNaTela()) {
+    if ((zap.erros[g] || []).length) return true;
+    if ((zap.desligados || []).indexOf(g) >= 0) return true;
+  }
+  return false;
+}
+
+/* ★★★★ QUEM NAO VAI, POR QUE, E QUANTAS CABEM HOJE, tudo numa caixa so e em
+   ambar: nada aqui e erro. Empresa que pediu para nao ser contatada nao e
+   falha, e o teto de hoje nao perdeu ninguem, so adiou. */
+function infoDoZap(){
+  if (!zap || !gruposNaTela().length && !Object.keys(zap.fora || {}).length) return '';
+  const partes = [];
+  const vao = gruposNaTela().reduce(function (soma, g) { return soma + Number(zap.grupos[g] || 0); }, 0);
+  if (vao) partes.push(t('rd.zap_vao').replace('{{n}}', vao));
+  const f = zap.fora || {};
+  if (f.sem_telefone)   partes.push(t('rd.zap_sem_telefone').replace('{{n}}', f.sem_telefone));
+  if (f.bloqueio)       partes.push(t('rd.zap_bloqueados').replace('{{n}}', f.bloqueio));
+  if (f.recusou)        partes.push(t('rd.zap_recusaram').replace('{{n}}', f.recusou));
+  if (f.lead)           partes.push(t('rd.zap_fora_da_lista').replace('{{n}}', f.lead));
+  if (f.primeiro_toque) partes.push(t('rd.zap_primeiro').replace('{{n}}', f.primeiro_toque));
+  if (f.sem_numero)     partes.push(t('rd.zap_sem_whatsapp').replace('{{n}}', f.sem_numero));
+  if (f.a_conferir)     partes.push(t('rd.zap_a_conferir').replace('{{n}}', f.a_conferir));
+  if (f.numero)         partes.push(t('rd.zap_sem_numero'));
+  /* ★★★★★ O TETO VEM POR ULTIMO E COM AS DUAS PONTAS: quantas cabem HOJE e
+     quantas ja sairam. "40 por dia" sozinho nao diz quantas restam quando 31
+     ja foram, e e o numero que decide se vale apertar o botao agora. */
+  if (zap.cabem_hoje != null) {
+    partes.push(t('rd.zap_cabem_hoje')
+      .replace('{{n}}', Number(zap.cabem_hoje))
+      .replace('{{teto}}', Number(zap.teto))
+      .replace('{{hoje}}', Number(zap.enviados_hoje || 0)));
+    if (vao > Number(zap.cabem_hoje)) {
+      partes.push(t('rd.zap_passa_do_teto').replace('{{n}}', vao - Number(zap.cabem_hoje)));
+    }
+  }
+  if (!partes.length) return '';
+  return caixa('atencao', partes.join(' '));
+}
+
+function ligarBlocoDoZap(){
+  if (!zap) return;
+  for (const g of gruposNaTela()) {
+    const area = el('zapTexto_' + g);
+    if (area) {
+      area.addEventListener('input', function () { textoMudou(g, area.value); });
+    }
+    const voltar = el('btnZapPadrao_' + g);
+    if (voltar) voltar.addEventListener('click', function () {
+      delete zap.textos[g];
+      zap.tocado[g] = false;
+      const campo = el('zapTexto_' + g);
+      if (campo) campo.value = (zap.padroes || {})[g] || '';
+      zap.pendente = true;
+      pintarZap();
+      previaDoZap(true);
+    });
+    const exemplo = el('zapExemplo_' + g);
+    if (exemplo) exemplo.addEventListener('change', function () {
+      zap.escolha[g] = Number(exemplo.value);
+      zap.pendente = true;
+      pintarZap();
+      previaDoZap(true);
+    });
+  }
+  const modelos = el('btnZapModelos');
+  if (modelos) modelos.addEventListener('click', function () {
+    /* ★★★ abre em OUTRA aba: o painel tem texto digitado dentro, e sair da
+       tela para editar o modelo padrao perderia o que a pessoa escreveu. */
+    const g = gruposNaTela()[0] || 'primeira_conversa';
+    const slug = g === 'primeira_conversa' ? 'radar-primeira-conversa' : 'radar-retomada';
+    window.open('../disparos/#' + slug, '_blank');
+  });
+  pintarZap();
+}
+
+function abrirZapDoLote(){
+  if (!selecionados.size) return;
+  zap = zapVazio([...selecionados], null, '');
+  el('zapTitulo').textContent = t('rd.zap_titulo');
+  el('zapSub').textContent = t('rd.zap_sub').replace('{{n}}', zap.ids.length);
+  el('btnFecharZap').textContent = t('rd.fechar');
+  el('btnConfirmarZap').textContent = t('rd.zap_enviar');
+  el('btnConfirmarZap').disabled = true;
+  el('zapCorpo').innerHTML = blocoDoZap();
+  el('gavetaZap').classList.add('aberta');
+  previaDoZap(false).then(function () {
+    if (!aTelaAindaEsta() || !el('zapCorpo')) return;
+    el('zapCorpo').innerHTML = blocoDoZap();
+    ligarBlocoDoZap();
+  });
+}
+
+function fecharZap(){
+  clearTimeout(zapRelogio);
+  zap = null;
+  el('gavetaZap').classList.remove('aberta');
+}
+
+/* ★★★★★ ENVIAR MANDA OS TEXTOS QUE ESTAO NA TELA, e nao o que o servidor
+   acha que e o padrao: o que a pessoa leu no balao e o que ela aprovou. */
+function textosDoPainel(){
+  const saida = {};
+  for (const g of ZAP_GRUPOS) {
+    const campo = el('zapTexto_' + g);
+    if (campo) saida[g] = campo.value;
+    else if (zap && zap.textos[g] != null) saida[g] = zap.textos[g];
+    else if (zap && zap.padroes && zap.padroes[g]) saida[g] = zap.padroes[g];
+  }
+  return saida;
+}
+
 async function emLote(acao, extra){
   if (!selecionados.size) return;
   const ids = [...selecionados];
@@ -1105,6 +1548,7 @@ async function emLote(acao, extra){
     if (d.sem_whatsapp) partes.push(t('rd.zap_sem_whatsapp').replace('{{n}}', d.sem_whatsapp));
     if (d.a_conferir) partes.push(t('rd.zap_a_conferir').replace('{{n}}', d.a_conferir));
     if (d.nao_tentados) partes.push(t('rd.zap_nao_tentados').replace('{{n}}', d.nao_tentados));
+    if (d.sem_texto) partes.push(t('rd.zap_sem_texto').replace('{{n}}', d.sem_texto));
     avisar(partes.join(' '));
   } else {
     avisar(t('rd.lote_feito').replace('{{n}}', r.feitos || 0));
@@ -1177,11 +1621,13 @@ function ligar(){
       if (c.checked) selecionados.add(id); else selecionados.delete(id);
       const cartaoDele = c.closest('.lead');
       if (cartaoDele) cartaoDele.classList.toggle('escolhida', c.checked);
-      el('barraSelecao').innerHTML = barraDaSelecao();
-      ligarSelecao();
+      /* ★★★ a caixa de marcar todas vai junto: sem isto ela fica "vazia" com
+         7 das 300 marcadas, e o proximo clique nela perde as 7. */
+      redesenharSelecao();
     });
   });
   ligarSelecao();
+  ligarMarcarTodas();
 
   document.querySelectorAll('[data-mais]').forEach(function (b) {
     b.addEventListener('click', function () { trazerMais(b.getAttribute('data-mais'), b); });
@@ -1277,7 +1723,10 @@ let avisoAtual = '';
 function ligarSelecao(){
   const liga = function (id, fn) { const b = el(id); if (b) b.addEventListener('click', fn); };
   liga('btnLoteDescartar', function () { emLote('descartar'); });
-  liga('btnLoteZap', function () { emLote('whatsapp'); });
+  /* ★★★★★ AQUI ESTAVA A CAUSA 2 DE 21/12: este clique mandava na hora. Agora
+     ele abre o painel, e quem manda e o botao de dentro, depois de a pessoa
+     ter lido a frase no balao. */
+  liga('btnLoteZap', function () { abrirZapDoLote(); });
   liga('btnLoteAgendar', function () {
     const d = el('campoLoteData');
     if (!d || !d.value) { erro = t('rd.lote_sem_data'); desenhar(); return; }
@@ -1632,6 +2081,11 @@ function desenharLead(){
     html += '<div class="campo"><label>' + t('rd.contato_nome') + '</label>' +
       '<input id="campoContatoZap" type="text" value="' + esc(lead.contato_nome || '') + '">' +
       '<div class="ajuda">' + t('rd.contato_nome_dica') + '</div></div>';
+    /* ★★★★★ A GAVETA USA O MESMO BLOCO DO LOTE, e nao uma versao reduzida. Uma
+       empresa so e justamente o caso em que mais se escreve texto a mao, e um
+       painel diferente aqui seria uma segunda chance de a tela e a fila
+       divergirem. O bloco chega vazio e e preenchido pela previa. */
+    html += '<div id="zapNoLead"></div>';
   } else {
     html += '<div class="campo"><label>' + t('rd.canal') + '</label>' +
       '<select id="campoCanal">' + (fila.canais.length ? fila.canais : ['ligacao', 'email'])
@@ -1687,6 +2141,7 @@ function desenharLead(){
 
   el('leadCorpo').innerHTML = html;
   el('btnConfirmar').textContent = soWhatsApp ? t('rd.whatsapp_envia') : t('rd.salvar');
+  if (soWhatsApp) acenderZapNoLead();
 }
 
 /* ★★★ A data marcada vale para as 9 da manha do dia escolhido, e nao para a
@@ -1764,9 +2219,23 @@ async function confirmar(){
     }
     if (modo === 'whatsapp') {
       const id = lead.id;
+      /* ★★★★★ O TEXTO VAI JUNTO, E E O DA TELA. Sem ele a rota devolve 400
+         pedindo para atualizar a pagina, de proposito: aba aberta desde antes
+         do deploy nao sabe mandar texto, e aceitar sem texto seria cair no
+         modelo do banco em silencio.
+         ★★★ vai no singular porque aqui ha UMA empresa: se o grupo dela virar
+         outro entre o balao e o clique, o que sai continua sendo a frase que
+         a pessoa leu. */
+      const doPainel = textosDoPainel();
+      const soUm = doPainel.primeira_conversa != null && gruposNaTela()[0] === 'primeira_conversa'
+        ? doPainel.primeira_conversa
+        : (doPainel.retomada != null ? doPainel.retomada : doPainel.primeira_conversa);
       const r = await chamar('/radar/leads/' + id + '/whatsapp', {
         method: 'POST',
-        body: JSON.stringify({ contato_nome: (el('campoContatoZap') || {}).value || '' }),
+        body: JSON.stringify({
+          contato_nome: (el('campoContatoZap') || {}).value || '',
+          texto: soUm == null ? '' : soUm,
+        }),
       });
       const recado = r.sai_as
         ? t('rd.whatsapp_segurado').replace('{{hora}}', emHora(r.sai_as))
@@ -1832,6 +2301,38 @@ function motivoDaGuarda(e){
 function fechar(){
   el('gavetaLead').classList.remove('aberta');
   lead = null;
+  /* ★★★ fechar a gaveta mata o painel junto: deixar o estado vivo faria a
+     proxima abertura mostrar a amostra da empresa anterior por um instante. */
+  clearTimeout(zapRelogio);
+  zap = null;
+}
+
+/* ★★★★ UMA EMPRESA SO, E O NOME DIGITADO ENTRA NA PREVIA. Quem abre a gaveta
+   esta olhando aquele lead e muitas vezes corrige o nome ali mesmo; se o
+   balao nao acompanhasse, a pessoa aprovaria "Esse e o WhatsApp de Industria
+   Comercio..." e a mensagem sairia com "Dona Marlene", ou o contrario. */
+function acenderZapNoLead(){
+  if (!lead) return;
+  clearTimeout(zapRelogio);
+  zap = zapVazio([Number(lead.id)], Number(lead.id), (el('campoContatoZap') || {}).value || '');
+  const alvo = el('zapNoLead');
+  if (alvo) alvo.innerHTML = '<div class="ajuda">' + esc(t('rd.zap_preparando')) + '</div>';
+  const botao = el('btnConfirmar');
+  if (botao) botao.disabled = true;
+  const campo = el('campoContatoZap');
+  if (campo) campo.addEventListener('input', function () {
+    if (!zap) return;
+    zap.contato = campo.value;
+    zap.pendente = true;
+    pintarZap();
+    clearTimeout(zapRelogio);
+    zapRelogio = setTimeout(function () { previaDoZap(true); }, 400);
+  });
+  previaDoZap(false).then(function () {
+    if (!aTelaAindaEsta() || !el('zapNoLead')) return;
+    el('zapNoLead').innerHTML = blocoDoZap();
+    ligarBlocoDoZap();
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2478,6 +2979,21 @@ el('btnPrevia').addEventListener('click', previa);
 el('btnCriar').addEventListener('click', criar);
 el('btnFecharLead').addEventListener('click', fechar);
 el('btnConfirmar').addEventListener('click', confirmar);
+
+el('btnFecharZap').addEventListener('click', fecharZap);
+el('gavetaZap').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaZap')) fecharZap();
+});
+el('btnConfirmarZap').addEventListener('click', async function () {
+  if (!zap || zap.enviando || temErroNoZap()) return;
+  zap.enviando = true;
+  pintarZap();
+  const textos = textosDoPainel();
+  const quais = zap.ids;
+  fecharZap();
+  selecionados = new Set(quais);
+  await emLote('whatsapp', { textos: textos });
+});
 
 /* ★★★ Clique no fundo fecha, como nas outras telas. */
 /* ★★★ Limpar devolve TODOS os campos ao padrao de uma vez, inclusive os que
