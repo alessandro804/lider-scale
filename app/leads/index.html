@@ -308,6 +308,26 @@
   border:1px solid var(--borda-forte); border-radius:10px;
 }
 .cab-lista label{ display:flex; align-items:center; gap:9px; cursor:pointer; margin:0; }
+
+/* ── o agendamento (leva 111) ─────────────────────────────────────────── */
+.dias{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.dias label{
+  display:inline-flex; align-items:center; gap:6px; cursor:pointer; margin:0;
+  font-size:12.5px; font-weight:600; padding:5px 10px; border-radius:99px;
+  border:1px solid var(--borda-forte); color: var(--texto-2);
+}
+.dias label.on{ border-color: var(--violeta-400); color:#fff; background: var(--violeta-900); }
+.plano{ margin-top:10px; border:1px solid var(--borda-forte); border-radius:10px; overflow:hidden; }
+.plano .linha{
+  display:flex; justify-content:space-between; gap:12px; align-items:center;
+  padding:7px 12px; font-size:13px; border-top:1px solid var(--borda-forte);
+}
+.plano .linha:first-child{ border-top:0; }
+.plano .linha.hoje{ color:#fff; background: var(--violeta-900); }
+.plano .linha b{ font-variant-numeric: tabular-nums; }
+.plano .mais{ padding:7px 12px; font-size:12.5px; color: var(--texto-3); border-top:1px solid var(--borda-forte); }
+.por-dia{ display:flex; gap:9px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+.por-dia input{ width:92px; padding:7px 10px; font-size:13px; }
 </style>
 </head>
 <body>
@@ -385,6 +405,20 @@
   </div>
 </div>
 
+<!-- o que esta agendado (leva 111) -->
+<div class="gaveta" id="gavetaAgenda">
+  <div class="gaveta-folha">
+    <h2 id="agTitulo"></h2>
+    <div class="sub" id="agSub"></div>
+    <div id="agAviso"></div>
+    <div id="agCorpo"></div>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFecharAgenda"></button>
+      <button class="btn btn-fantasma" id="btnCancelarTudo"></button>
+    </div>
+  </div>
+</div>
+
 <!-- o WhatsApp em lote (leva 110.2) -->
 <div class="gaveta" id="gavetaZap">
   <div class="gaveta-folha">
@@ -422,6 +456,8 @@ const ICO = {
   x: '<path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>',
   /* filtro: o funil da barra, que guarda os seis controles da lista */
   filtro: '<path d="M3 4h18l-7 8.5V20l-4-2v-5.5z"></path>',
+  /* relogio: o que esta agendado para sair nos proximos dias */
+  relogio: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
 };
 function icone(c, tam){
   return '<svg width="' + (tam || 14) + '" height="' + (tam || 14) + '" viewBox="0 0 24 24" fill="none" ' +
@@ -588,6 +624,10 @@ async function carregar(){
     el('area').innerHTML = caixa('erro', e.message || t('rd.nao_carregou'));
     return;
   }
+  /* ★★★ o agendado entra na mesma carga da lista: o botao da barra precisa do
+     numero para existir, e uma segunda volta ao servidor so para isso faria a
+     barra piscar depois de a lista ja estar na tela. */
+  await carregarAgendadas();
   await carregarFila();
   /* ★★★★ DEPOIS DA FILA, E NAO ANTES: quem abre o Radar com uma rodada
      andando desde ontem ve a barra junto com a lista, e nao antes dela. */
@@ -796,6 +836,15 @@ function ferramentas(){
     /* ★★★ o botao fica no canto direito, como ele pediu, e some quando nao ha
        nada para baixar: botao que baixa arquivo vazio e uma ida e volta
        para descobrir que nao havia nada. */
+    /* ★★★★★ O BOTAO SO EXISTE QUANDO HA ALGO AGENDADO, e o numero vai nele.
+       Agendar 263 mensagens para sete semanas e um compromisso grande: ele
+       tem de estar a vista o tempo todo, e nao escondido num menu. Quando nao
+       ha nada agendado, o botao some, porque botao que abre uma tela vazia e
+       uma ida e volta para descobrir que nao havia nada. */
+    (agendadas.total
+      ? '<button class="btn btn-secundario" id="btnAgendadas">' + icone(ICO.relogio, 14) + ' ' +
+        esc(t('rd.agendadas_botao').replace('{{n}}', agendadas.total)) + '</button>'
+      : '') +
     (fila.existem
       ? '<button class="btn btn-secundario" id="btnBaixar">' + icone(ICO.baixar, 14) + ' ' +
         esc(t('rd.baixar')) + '</button>'
@@ -1181,10 +1230,24 @@ function cartao(l){
 const ZAP_GRUPOS = ['primeira_conversa', 'retomada'];
 let zap = null;
 let zapRelogio = null;
+/* ★★★ o que ja esta marcado para sair, carregado junto com a lista: o botao da
+   barra precisa do numero para existir, e sumir quando nao ha nada. */
+let agendadas = { total: 0, dias: [], teto: 40 };
+/* ★★★★ OS DIAS PADRAO SAO SEGUNDA A SEXTA, E SAO SO O PADRAO. Ele respondeu
+   "o usuario define" quando perguntei sobre fim de semana, e a base e de lojas
+   de calcados, que trabalham sabado. Entao os sete dias ficam na tela, com
+   segunda a sexta ja marcados e um clique de distancia dos outros dois. */
+const DIAS_PADRAO = ['seg', 'ter', 'qua', 'qui', 'sex'];
 
 function zapVazio(ids, umLead, contato){
   return {
     ids: ids, umLead: umLead || null, contato: contato || '',
+    /* ★★★ o agendamento comeca DESLIGADO e so se acende sozinho quando ha o
+       que agendar: ligar por conta propria num lote que cabe todo hoje seria
+       oferecer uma decisao que ninguem precisa tomar. */
+    agendar: false, dias: DIAS_PADRAO.slice(), plano: null, sobraram: 0,
+    porDia: null, tetoRecomendado: 40, tetoMaximo: 500, podeMexerNoTeto: false,
+    salvandoTeto: false, erroTeto: null,
     textos: {}, padroes: null, tocado: {},
     grupos: {}, fora: {}, desligados: [], erros: {}, amostras: {}, exemplos: {},
     escolha: {}, cabem_hoje: null, teto: null, enviados_hoje: null, daConta: null,
@@ -1211,6 +1274,12 @@ function textosParaMandar(){
 async function previaDoZap(soTextos){
   if (!zap) return;
   const corpo = { ids: zap.ids, textos: textosParaMandar() };
+  /* ★★★★★ A AGENDA VAI NA PREVIA PARA O PLANO VIR DO SERVIDOR, e nao ser
+     calculado aqui. Esta leva nasceu de uma frase minha na 110.2 — "as outras
+     263 ficam para amanha" — escrita sobre algo que o sistema nao fazia. A
+     unica forma de voltar a escrever essa frase com seguranca e ela vir do
+     MESMO calculo que vai acontecer, com as datas de verdade. */
+  if (zap.agendar) corpo.agenda = { dias: zap.dias };
   if (zap.umLead && zap.contato) corpo.contato_nome = zap.contato;
   if (Object.keys(zap.escolha).length) corpo.amostras = zap.escolha;
   if (soTextos) {
@@ -1242,6 +1311,12 @@ async function previaDoZap(soTextos){
       zap.teto = r.teto;
       zap.enviados_hoje = r.enviados_hoje;
       zap.daConta = r.daConta || null;
+      zap.plano = r.plano || null;
+      zap.sobraram = Number(r.sobraram || 0);
+      if (zap.porDia == null) zap.porDia = Number(r.teto);
+      zap.tetoRecomendado = Number(r.teto_recomendado || 40);
+      zap.tetoMaximo = Number(r.teto_maximo || 500);
+      zap.podeMexerNoTeto = !!r.pode_mexer_no_teto;
     }
   } catch (e) {
     if (!aTelaAindaEsta()) return;
@@ -1309,6 +1384,7 @@ function blocoDoZap(){
       '<div class="balao" id="zapBalao_' + g + '"></div>' +
     '</div>';
   }
+  html += blocoDaAgenda();
   /* ★★★★★ O ERRO VEM ANTES DA CAIXA INFORMATIVA, E EM CAIXA PROPRIA. Regra do
      projeto, e aqui ela tem dente: a informativa diz "28 nao vao, 40 cabem
      hoje", e grudada num erro de texto ela se le como se o erro fosse o
@@ -1324,6 +1400,116 @@ function blocoDoZap(){
       esc(t('rd.zap_editar_modelos')) + '</button></div>';
   }
   return html;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   O AGENDAMENTO (leva 111)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE EXISTE PORQUE A TELA JA PROMETIA. Na 110.2 a caixa informativa
+   dizia "as outras 263 ficam para amanha", e nao ficavam: elas simplesmente
+   nao saiam e era preciso selecionar tudo de novo no dia seguinte. Ou a frase
+   mudava, ou o sistema aprendia a fazer o que ela dizia. Ele escolheu a
+   segunda, e no caminho decidiu que o numero por dia e os dias da semana sao
+   escolha da conta, com a gente apenas recomendando 40.
+
+   ★★★★★ O CAMPO "POR DIA" NAO E UM AJUSTE DE TELA: ELE E A GUARDA. O teto
+   para o lote, e um painel que deixasse escolher 100 com a guarda cravada em
+   40 prometeria uma coisa e entregaria outra — a mesma especie de mentira que
+   a 110.1 e a 110.3 ja tiveram de consertar. Por isso mudar aqui GRAVA o teto
+   da conta, so o dono pode, e passar de 40 vem com o aviso do que custa. */
+function blocoDaAgenda(){
+  if (!zap) return '';
+  const vao = gruposNaTela().reduce(function (soma, g) { return soma + Number(zap.grupos[g] || 0); }, 0);
+  const passa = zap.cabem_hoje != null && vao > Number(zap.cabem_hoje);
+  /* ★★★ sem nada que passe do dia, nao ha decisao a tomar: a caixa nem
+     aparece, e o painel continua do tamanho de antes. */
+  if (!passa && !zap.agendar) return '';
+  let html = '<div class="zap-grupo">' +
+    '<label class="marcar" style="display:flex;align-items:center;gap:9px;cursor:pointer">' +
+      '<input type="checkbox" id="zapAgendar"' + (zap.agendar ? ' checked' : '') + '>' +
+      '<span>' + esc(t('rd.ag_ligar').replace('{{n}}', Math.max(0, vao - Number(zap.cabem_hoje || 0)))) + '</span>' +
+    '</label>';
+  if (zap.agendar) {
+    html += '<div class="por-dia">' +
+      '<span>' + esc(t('rd.ag_por_dia')) + '</span>' +
+      '<input id="zapPorDia" type="number" min="1" max="' + esc(zap.tetoMaximo) + '" ' +
+        'value="' + esc(zap.porDia == null ? zap.teto : zap.porDia) + '"' +
+        (zap.podeMexerNoTeto ? '' : ' disabled') + '>' +
+      '<span class="zap-quantas">' + esc(t('rd.ag_recomendado').replace('{{n}}', zap.tetoRecomendado)) + '</span>' +
+      '</div>';
+    if (!zap.podeMexerNoTeto) {
+      html += '<div class="ajuda">' + esc(t('rd.ag_so_dono')) + '</div>';
+    }
+    html += '<div class="dias" id="zapDias">' +
+      ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'].map(function (d) {
+        const on = zap.dias.indexOf(d) >= 0;
+        return '<label class="' + (on ? 'on' : '') + '">' +
+          '<input type="checkbox" data-dia="' + d + '"' + (on ? ' checked' : '') + '>' +
+          '<span>' + esc(t('rd.dia_' + d)) + '</span></label>';
+      }).join('') + '</div>';
+    html += '<div id="zapPlano"></div>';
+  }
+  return html + '</div>';
+}
+
+/* ★★★★★ O PLANO VAI COM AS DATAS DE VERDADE, E NAO "nos proximos dias". Com
+   as datas a vista, um 25/12 no meio da lista salta aos olhos e a pessoa
+   decide; sem elas, ela so descobriria lendo a conversa de quem recebeu uma
+   mensagem fria no Natal. O sistema ainda nao conhece feriado, e e por isso
+   que mostrar a data importa mais ainda. */
+function pintarPlano(){
+  const alvo = el('zapPlano');
+  if (!alvo || !zap) return;
+  if (!zap.plano || !zap.plano.length) {
+    alvo.innerHTML = '<div class="ajuda">' + esc(t('rd.ag_sem_plano')) + '</div>';
+    return;
+  }
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const mostrar = zap.plano.slice(0, 8);
+  let html = '<div class="plano">';
+  for (const f of mostrar) {
+    const d = new Date(f.data + 'T12:00:00');
+    html += '<div class="linha' + (f.hoje ? ' hoje' : '') + '">' +
+      '<span>' + esc(d.toLocaleDateString(lingua, { weekday: 'long', day: '2-digit', month: '2-digit' })) +
+        (f.hoje ? ' · ' + esc(t('rd.ag_hoje')) : '') + '</span>' +
+      '<b>' + esc(t('rd.ag_quantas').replace('{{n}}', f.quantas)) + '</b>' +
+      '</div>';
+  }
+  if (zap.plano.length > mostrar.length) {
+    const resto = zap.plano.slice(mostrar.length);
+    const ultimo = new Date(resto[resto.length - 1].data + 'T12:00:00');
+    html += '<div class="mais">' + esc(t('rd.ag_mais_dias')
+      .replace('{{n}}', resto.length)
+      .replace('{{ate}}', ultimo.toLocaleDateString(lingua, { day: '2-digit', month: '2-digit' }))) + '</div>';
+  }
+  html += '</div>';
+  if (zap.sobraram) {
+    html += caixa('atencao', t('rd.ag_sobraram').replace('{{n}}', zap.sobraram));
+  }
+  alvo.innerHTML = html;
+}
+
+/* ★★★★ GRAVAR O TETO E UM ATO POR SI, e nao parte do envio: ele muda a guarda
+   da conta inteira, entra no `audit_logs` e vale para todo mundo. Por isso sai
+   numa chamada propria, e so depois a previa e refeita com o numero novo. */
+async function salvarPorDia(valor){
+  if (!zap || !zap.podeMexerNoTeto) return;
+  const n = Math.round(Number(valor));
+  if (!Number.isFinite(n) || n < 1) return;
+  zap.salvandoTeto = true;
+  zap.erroTeto = null;
+  pintarZap();
+  try {
+    const r = await chamar('/radar/teto-dia', { method: 'PUT', body: JSON.stringify({ por_dia: n }) });
+    zap.porDia = Number(r.teto_dia_whatsapp);
+    zap.teto = Number(r.teto_dia_whatsapp);
+  } catch (e) {
+    zap.erroTeto = (e && e.dados && e.dados.erro) || (e && e.message) || t('rd.nao_carregou');
+  }
+  zap.salvandoTeto = false;
+  await previaDoZap(false);
+  if (aTelaAindaEsta() && el('zapCorpo')) { el('zapCorpo').innerHTML = blocoDoZap(); ligarBlocoDoZap(); }
+  else if (aTelaAindaEsta() && el('zapNoLead')) { el('zapNoLead').innerHTML = blocoDoZap(); ligarBlocoDoZap(); }
 }
 
 /* ★★★★★ PINTAR NAO REDESENHA OS CAMPOS DE TEXTO, e isto nao e detalhe: trocar
@@ -1358,10 +1544,12 @@ function pintarZap(){
       alvo.textContent = t('rd.zap_sem_amostra');
     }
   }
+  pintarPlano();
   const caixaErro = el('zapErro');
   if (caixaErro) {
     const linhas = [];
     if (zap.erroRede) linhas.push(zap.erroRede);
+    if (zap.erroTeto) linhas.push(zap.erroTeto);
     for (const g of gruposNaTela()) {
       for (const x of (zap.erros[g] || [])) linhas.push(tituloDoGrupo(g) + ': ' + x);
     }
@@ -1370,6 +1558,7 @@ function pintarZap(){
         linhas.push(t('rd.zap_modelo_desligado').replace('{{grupo}}', tituloDoGrupo(g)));
       }
     }
+    if (zap.agendar && !zap.dias.length) linhas.push(t('rd.ag_sem_dia'));
     caixaErro.innerHTML = linhas.length ? linhas.map(function (x) { return caixa('erro', x); }).join('') : '';
   }
   const caixaInfo = el('zapInfo');
@@ -1380,7 +1569,10 @@ function pintarZap(){
     /* ★★★★★ ENVIAR SO LIGA COM A FRASE NA TELA E SEM ERRO. Botao vivo enquanto
        a previa corre deixaria a pessoa aprovar um texto que ela ainda nao
        leu, que e o estado exato em que a tela estava em 21/12. */
-    const travado = zap.carregando || zap.pendente || zap.enviando || temErroNoZap() || !gruposNaTela().length;
+    /* ★★★ gravando o teto tambem trava: o plano na tela ainda e o do numero
+       antigo, e enviar nesse instante marcaria os dias pelo plano errado. */
+    const travado = zap.carregando || zap.pendente || zap.enviando || zap.salvandoTeto ||
+                    temErroNoZap() || !gruposNaTela().length;
     botao.disabled = !!travado;
     /* ★★★ so o botao do lote troca de rotulo: o da gaveta do lead ja diz
        "Enviar o WhatsApp" desde a leva 7, e trocar o texto dele aqui mudaria
@@ -1392,6 +1584,11 @@ function pintarZap(){
 function temErroNoZap(){
   if (!zap) return true;
   if (zap.erroRede) return true;
+  if (zap.erroTeto) return true;
+  /* ★★★★ AGENDAR SEM NENHUM DIA MARCADO NAO E UM PLANO, e o servidor cairia
+     no padrao de segunda a sexta sem a tela ter dito isso. Erro, e nao
+     silencio: quem desmarcou os sete dias esta no meio de uma escolha. */
+  if (zap.agendar && !zap.dias.length) return true;
   for (const g of gruposNaTela()) {
     if ((zap.erros[g] || []).length) return true;
     if ((zap.desligados || []).indexOf(g) >= 0) return true;
@@ -1425,7 +1622,13 @@ function infoDoZap(){
       .replace('{{teto}}', Number(zap.teto))
       .replace('{{hoje}}', Number(zap.enviados_hoje || 0)));
     if (vao > Number(zap.cabem_hoje)) {
-      partes.push(t('rd.zap_passa_do_teto').replace('{{n}}', vao - Number(zap.cabem_hoje)));
+      /* ★★★★★ A FRASE MUDA CONFORME O SISTEMA DE FATO FAZ. Com o agendamento
+         ligado, as que passam do dia FICAM mesmo para os proximos dias, e o
+         plano logo acima mostra quais. Sem ele, a verdade e a outra: elas nao
+         saem e precisam ser selecionadas de novo. Foi escrever a primeira
+         frase sem a segunda ser verdade que gerou esta leva. */
+      partes.push(t(zap.agendar ? 'rd.zap_passa_agendado' : 'rd.zap_passa_do_teto')
+        .replace('{{n}}', vao - Number(zap.cabem_hoje)));
     }
   }
   if (!partes.length) return '';
@@ -1457,6 +1660,36 @@ function ligarBlocoDoZap(){
       previaDoZap(true);
     });
   }
+  const ligar = el('zapAgendar');
+  if (ligar) ligar.addEventListener('change', function () {
+    zap.agendar = ligar.checked;
+    zap.plano = null;
+    const alvo = el('zapCorpo') || el('zapNoLead');
+    previaDoZap(false).then(function () {
+      if (!aTelaAindaEsta() || !alvo) return;
+      alvo.innerHTML = blocoDoZap();
+      ligarBlocoDoZap();
+    });
+  });
+  const campoDia = el('zapPorDia');
+  if (campoDia) {
+    /* ★★★ grava ao SAIR do campo, e nao a cada tecla: digitar "100" passaria
+       por "1" e por "10", e cada um deles gravaria o teto da conta. */
+    campoDia.addEventListener('change', function () { salvarPorDia(campoDia.value); });
+  }
+  const caixaDias = el('zapDias');
+  if (caixaDias) caixaDias.querySelectorAll('[data-dia]').forEach(function (c) {
+    c.addEventListener('change', function () {
+      const d = c.getAttribute('data-dia');
+      if (c.checked) { if (zap.dias.indexOf(d) < 0) zap.dias.push(d); }
+      else zap.dias = zap.dias.filter(function (x) { return x !== d; });
+      const pai = c.closest('label');
+      if (pai) pai.classList.toggle('on', c.checked);
+      zap.pendente = true;
+      pintarZap();
+      previaDoZap(false).then(function () { if (aTelaAindaEsta()) pintarZap(); });
+    });
+  });
   const modelos = el('btnZapModelos');
   if (modelos) modelos.addEventListener('click', function () {
     /* ★★★ abre em OUTRA aba: o painel tem texto digitado dentro, e sair da
@@ -1466,6 +1699,91 @@ function ligarBlocoDoZap(){
     window.open('../disparos/#' + slug, '_blank');
   });
   pintarZap();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   O QUE ESTA AGENDADO (leva 111)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE PEDIU ESTA TELA NA MESMA LEVA DO AGENDAMENTO, e com razao:
+   marcar 263 mensagens para as proximas sete semanas e um compromisso grande,
+   e sem um lugar que mostre o que esta de pe o unico jeito de parar seria
+   travar a chave do primeiro toque — que e marreta, porque derruba TODAS as
+   frias da conta de uma vez, inclusive as de hoje que estao certas.
+
+   ★★★★ CANCELAR E EXPIRAR COM MOTIVO, do lado do servidor, e nao apagar: o
+   historico do lead continua mostrando que a mensagem chegou a ser preparada,
+   e o toque deixa de afirmar que ela saiu. */
+async function carregarAgendadas(){
+  try {
+    const r = await chamar('/radar/agendadas');
+    agendadas = { total: Number(r.total || 0), dias: r.dias || [], teto: Number(r.teto || 40) };
+  } catch (e) {
+    /* ★★★ falha aqui NAO derruba a tela: Leads sem o botao do agendado ainda
+       e Leads, e a lista e o que a pessoa veio ver. */
+    agendadas = { total: 0, dias: [], teto: 40 };
+  }
+}
+
+function desenharAgendadas(){
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  if (!agendadas.dias.length) {
+    el('agCorpo').innerHTML = '<div class="cartao" style="text-align:center;padding:30px 20px">' +
+      '<div class="cartao-titulo">' + esc(t('rd.ag_nada')) + '</div></div>';
+    el('btnCancelarTudo').style.display = 'none';
+    return;
+  }
+  el('btnCancelarTudo').style.display = '';
+  let html = '<div class="plano">';
+  for (const d of agendadas.dias) {
+    const data = new Date(d.dia + 'T12:00:00');
+    html += '<div class="linha">' +
+      '<span>' + esc(data.toLocaleDateString(lingua, { weekday: 'long', day: '2-digit', month: '2-digit' })) +
+        (d.primeira_conversa
+          ? ' <span class="zap-quantas">' + esc(t('rd.ag_destas_frias').replace('{{n}}', d.primeira_conversa)) + '</span>'
+          : '') +
+      '</span>' +
+      '<span><b>' + esc(t('rd.ag_quantas').replace('{{n}}', d.quantas)) + '</b> ' +
+        '<button class="btn btn-fantasma" data-cancelar-dia="' + esc(d.dia) + '">' +
+        esc(t('rd.ag_cancelar_dia')) + '</button></span>' +
+      '</div>';
+  }
+  html += '</div>';
+  el('agCorpo').innerHTML = html;
+  el('agCorpo').querySelectorAll('[data-cancelar-dia]').forEach(function (b) {
+    b.addEventListener('click', function () { cancelarAgendadas({ dia: b.getAttribute('data-cancelar-dia') }); });
+  });
+}
+
+/* ★★★★★ CANCELAR NAO PERGUNTA NUM `confirm`, pela regra do projeto, e a
+   protecao e outra: o botao de cancelar TUDO so faz efeito no segundo clique,
+   com o numero dito no meio. Perder 263 mensagens preparadas por um clique
+   errado seria caro, e um dialogo nativo nem caberia o numero. */
+let cancelarTudoArmado = false;
+async function cancelarAgendadas(o){
+  try {
+    el('agAviso').innerHTML = '';
+    const r = await chamar('/radar/agendadas/cancelar', { method: 'POST', body: JSON.stringify(o) });
+    await carregarAgendadas();
+    desenharAgendadas();
+    el('agSub').textContent = t('rd.ag_sub').replace('{{n}}', agendadas.total);
+    el('agAviso').innerHTML = caixa('certo', t('rd.ag_cancelou').replace('{{n}}', Number(r.cancelados || 0)));
+    cancelarTudoArmado = false;
+    el('btnCancelarTudo').textContent = t('rd.ag_cancelar_tudo');
+    desenhar();
+  } catch (e) {
+    el('agAviso').innerHTML = caixa('erro', (e && e.dados && e.dados.erro) || e.message);
+  }
+}
+
+function abrirAgendadas(){
+  el('agTitulo').textContent = t('rd.ag_titulo');
+  el('agSub').textContent = t('rd.ag_sub').replace('{{n}}', agendadas.total);
+  el('agAviso').innerHTML = '';
+  el('btnFecharAgenda').textContent = t('rd.fechar');
+  cancelarTudoArmado = false;
+  el('btnCancelarTudo').textContent = t('rd.ag_cancelar_tudo');
+  desenharAgendadas();
+  el('gavetaAgenda').classList.add('aberta');
 }
 
 function abrirZapDoLote(){
@@ -1549,7 +1867,11 @@ async function emLote(acao, extra){
     if (d.a_conferir) partes.push(t('rd.zap_a_conferir').replace('{{n}}', d.a_conferir));
     if (d.nao_tentados) partes.push(t('rd.zap_nao_tentados').replace('{{n}}', d.nao_tentados));
     if (d.sem_texto) partes.push(t('rd.zap_sem_texto').replace('{{n}}', d.sem_texto));
+    /* ★★★ o agendado e um recorte das enviadas, e nao uma caixa a mais: diz
+       quantas das que entraram na fila sao para os proximos dias. */
+    if (d.agendadas) partes.push(t('rd.ag_entraram').replace('{{n}}', d.agendadas));
     avisar(partes.join(' '));
+    await carregarAgendadas();
   } else {
     avisar(t('rd.lote_feito').replace('{{n}}', r.feitos || 0));
   }
@@ -1628,6 +1950,9 @@ function ligar(){
   });
   ligarSelecao();
   ligarMarcarTodas();
+
+  const verAgendadas = el('btnAgendadas');
+  if (verAgendadas) verAgendadas.addEventListener('click', abrirAgendadas);
 
   document.querySelectorAll('[data-mais]').forEach(function (b) {
     b.addEventListener('click', function () { trazerMais(b.getAttribute('data-mais'), b); });
@@ -2980,6 +3305,21 @@ el('btnCriar').addEventListener('click', criar);
 el('btnFecharLead').addEventListener('click', fechar);
 el('btnConfirmar').addEventListener('click', confirmar);
 
+el('btnFecharAgenda').addEventListener('click', function () {
+  el('gavetaAgenda').classList.remove('aberta');
+});
+el('gavetaAgenda').addEventListener('click', function (ev) {
+  if (ev.target === el('gavetaAgenda')) el('gavetaAgenda').classList.remove('aberta');
+});
+el('btnCancelarTudo').addEventListener('click', function () {
+  if (!cancelarTudoArmado) {
+    cancelarTudoArmado = true;
+    el('btnCancelarTudo').textContent = t('rd.ag_cancelar_tudo_mesmo').replace('{{n}}', agendadas.total);
+    return;
+  }
+  cancelarAgendadas({ tudo: true });
+});
+
 el('btnFecharZap').addEventListener('click', fecharZap);
 el('gavetaZap').addEventListener('click', function (ev) {
   if (ev.target === el('gavetaZap')) fecharZap();
@@ -2990,9 +3330,10 @@ el('btnConfirmarZap').addEventListener('click', async function () {
   pintarZap();
   const textos = textosDoPainel();
   const quais = zap.ids;
+  const agenda = zap.agendar ? { dias: zap.dias.slice() } : null;
   fecharZap();
   selecionados = new Set(quais);
-  await emLote('whatsapp', { textos: textos });
+  await emLote('whatsapp', agenda ? { textos: textos, agenda: agenda } : { textos: textos });
 });
 
 /* ★★★ Clique no fundo fecha, como nas outras telas. */
