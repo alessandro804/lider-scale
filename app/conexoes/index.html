@@ -146,8 +146,88 @@ function desenhar(){
   }
 
   html += FINALIDADES.map(cartao).join('');
+  html += blocoPrimeiroToque();
   el('area').innerHTML = html;
   ligarBotoes();
+}
+
+/* ★★★★★ A CHAVE DO PRIMEIRO TOQUE (leva 110). E decisao de risco, e a tela
+   diz o custo ANTES do clique: ligada, o numero de prospeccao passa a mandar
+   a primeira mensagem para empresa que nunca falou com a conta, que e o que o
+   WhatsApp pune com mais forca.
+
+   ★★★★ SEM `confirm` NATIVO, pela regra do projeto: ligar e em dois passos
+   na propria tela. Desligar e um passo so, de proposito. Desligar nao arrisca
+   nada, e e o botao que se quer achar rapido no dia em que o numero comecar
+   a tomar bloqueio; a chave e lida a cada mensagem, entao vale na seguinte.
+
+   ★★★★ E O QUE CONTINUA VALENDO FICA ESCRITO AO LADO DA CHAVE LIGADA, para
+   ninguem concluir que liberar o primeiro toque libera tudo. */
+let confirmandoPT = false;
+
+function blocoPrimeiroToque(){
+  const ligado = !!estado.primeiro_toque_liberado;
+  const prosp = (estado.canais && estado.canais.prospeccao) || {};
+  const conectado = prosp.estado === 'open';
+  const trabalhando = ocupado === 'pt';
+
+  let botoes = '';
+  if (estado.pode_mexer) {
+    if (ligado) {
+      botoes = '<button class="btn btn-secundario" data-pt="travar"' + (trabalhando ? ' disabled' : '') + '>' +
+        t('cx.pt_travar') + '</button>';
+    } else if (!confirmandoPT) {
+      botoes = '<button class="btn btn-secundario" data-pt="perguntar">' + t('cx.pt_liberar') + '</button>';
+    }
+  }
+
+  let html = '<div class="canal">' +
+    '<div class="cab">' +
+      '<div>' +
+        '<div class="oque">' + t('cx.pt_titulo') + '</div>' +
+        '<div class="sub">' + t('cx.pt_sub') + '</div>' +
+      '</div>' +
+      '<div class="dir">' +
+        '<span class="luz' + (ligado ? ' aberto' : '') + '"><span class="bola"></span>' +
+          t(ligado ? 'cx.pt_ligado' : 'cx.pt_desligado') + '</span>' +
+        botoes +
+      '</div>' +
+    '</div>';
+
+  if (ligado && !conectado) html += caixa('atencao', t('cx.pt_sem_numero'));
+  if (ligado) html += caixa('neutro', t('cx.pt_continua').replace('{{n}}', estado.teto_dia || 40));
+
+  if (!ligado && confirmandoPT && estado.pode_mexer) {
+    html += caixa('atencao', t('cx.pt_custo')) +
+      '<div class="dir" style="margin-top:10px">' +
+        '<button class="btn btn-secundario" data-pt="cancelar">' + t('cx.pt_cancelar') + '</button>' +
+        '<button class="btn btn-principal" data-pt="liberar"' + (trabalhando ? ' disabled' : '') + '>' +
+          t('cx.pt_confirmar') + '</button>' +
+      '</div>';
+  }
+  return html + '</div>';
+}
+
+async function primeiroToque(acao){
+  erro = '';
+  if (acao === 'perguntar') { confirmandoPT = true;  desenhar(); return; }
+  if (acao === 'cancelar')  { confirmandoPT = false; desenhar(); return; }
+  ocupado = 'pt';
+  desenhar();
+  try {
+    /* ★★★★★ `method` e `body`, nunca `metodo` e `corpo`: com o nome errado o
+       `chamar` manda GET em silencio, a chave nao muda e a tela recarrega
+       como se tivesse dado certo. Ja aconteceu cinco vezes neste projeto. */
+    await chamar('/canais/primeiro-toque', {
+      method: 'PUT',
+      body: JSON.stringify({ liberado: acao === 'liberar' }),
+    });
+    confirmandoPT = false;
+  } catch (e) {
+    erro = e.message;
+  }
+  ocupado = null;
+  await carregar();
 }
 
 function cartao(finalidade){
@@ -206,6 +286,9 @@ function ligarBotoes(){
   });
   document.querySelectorAll('[data-desconectar]').forEach((b) => {
     b.addEventListener('click', () => desconectar(b.getAttribute('data-desconectar')));
+  });
+  document.querySelectorAll('[data-pt]').forEach((b) => {
+    b.addEventListener('click', () => primeiroToque(b.getAttribute('data-pt')));
   });
 }
 

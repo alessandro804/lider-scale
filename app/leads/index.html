@@ -426,7 +426,8 @@ function telefoneNaTela(v){
 // ═══════════════════════════════════════════════════════════════════════════
 let base = { pronta: false, tem: {} };
 let extras = { faltam: [], do_dono_do_sistema: false, pode_montar_lista: false, portes: {},
-               teto_padrao: 500, volta: 2000, teto_contagem: 20000, teto_dia_whatsapp: 40 };
+               teto_padrao: 500, volta: 2000, teto_contagem: 20000, teto_dia_whatsapp: 40,
+               primeiro_toque_liberado: false };
 /* a equipe so serve para distribuir a lista, e so quem distribui a carrega */
 let equipe = [];
 let buscas = [];
@@ -520,6 +521,10 @@ async function carregar(){
       volta: b.volta || 2000,
       teto_contagem: b.teto_contagem || 20000,
       teto_dia_whatsapp: b.teto_dia_whatsapp || 40,
+      /* ★★★★ a chave da leva 110: ausente vale DESLIGADA, como no servidor.
+         Tela que trata ausencia como ligada promete um envio que a guarda
+         vai recusar. */
+      primeiro_toque_liberado: !!b.primeiro_toque_liberado,
     });
     buscas = l.buscas || [];
     /* ★★★★ A EQUIPE SO E PEDIDA POR QUEM PODE DISTRIBUIR, e numa chamada
@@ -1076,11 +1081,21 @@ async function emLote(acao, extra){
        saiu". A segunda guarda exige que a empresa JA TENHA RESPONDIDO algum
        contato antes de receber WhatsApp, porque disparo frio queima numero:
        numa selecao de empresas novas o esperado e zero, e dizer so "0
-       enviadas" faria a pessoa achar que o sistema esta quebrado. */
+       enviadas" faria a pessoa achar que o sistema esta quebrado.
+
+       ★★★★★ ISSO VALE COM A CHAVE DO PRIMEIRO TOQUE DESLIGADA. Ligada, o
+       mesmo lote sai ate o teto do dia, e quem barra passa a ser o resto:
+       bloqueio, recusa, numero sem WhatsApp e o teto. As tres caixas novas
+       existem pelo mesmo motivo das duas da 50.1: sem elas, uma empresa que
+       pediu para nao ser contatada aparecia como "erro". */
     const d = r.resumo || {};
     const partes = [];
     if (d.enviados) partes.push(t('rd.zap_enviados').replace('{{n}}', d.enviados));
+    if (d.primeira_conversa) partes.push(t('rd.zap_primeira_conversa').replace('{{n}}', d.primeira_conversa));
     if (d.primeiro_toque) partes.push(t('rd.zap_primeiro').replace('{{n}}', d.primeiro_toque));
+    if (d.bloqueados) partes.push(t('rd.zap_bloqueados').replace('{{n}}', d.bloqueados));
+    if (d.recusaram) partes.push(t('rd.zap_recusaram').replace('{{n}}', d.recusaram));
+    if (d.fora_da_lista) partes.push(t('rd.zap_fora_da_lista').replace('{{n}}', d.fora_da_lista));
     if (d.sem_telefone) partes.push(t('rd.zap_sem_telefone').replace('{{n}}', d.sem_telefone));
     if (d.teto) partes.push(t('rd.zap_teto').replace('{{n}}', extras.teto_dia_whatsapp));
     if (d.numero) partes.push(t('rd.zap_sem_numero'));
@@ -1597,7 +1612,21 @@ function desenharLead(){
        ★★★ E o aviso mora na faixa de aviso, e nao no corpo: no corpo ele
        ficava embaixo do erro quando o envio era recusado, e os dois juntos
        diziam coisas diferentes sobre o mesmo clique. */
-    if (!lead.toques_feitos.some(function (x) { return x.resultado === 'respondeu'; })) {
+    /* ★★★★★ DESDE A LEVA 110 SAO TRES CASOS, E A ORDEM IMPORTA. Quem recusou
+       fica fechado com a chave ligada ou desligada, entao esse aviso vem
+       primeiro; o "so depois de responder" so vale enquanto a conta nao
+       liberou o primeiro toque. Antes disso a frase aparecia para todo lead
+       sem resposta, e com a chave ligada ela mandava a pessoa telefonar
+       antes de uma mensagem que o sistema aceitaria.
+       ★★★ O bloqueio nao aparece aqui de proposito: lead bloqueado nao
+       deveria estar na lista, e quando estiver, quem diz e a guarda no
+       clique, com o motivo do servidor. */
+    const toques = lead.toques_feitos || [];
+    const recusou = toques.some(function (x) { return x.resultado === 'recusou'; });
+    const respondeu = toques.some(function (x) { return x.resultado === 'respondeu'; });
+    if (recusou) {
+      el('leadAviso').innerHTML = caixa('atencao', t('rd.guarda_recusou'));
+    } else if (!respondeu && !extras.primeiro_toque_liberado) {
       el('leadAviso').innerHTML = caixa('atencao', t('rd.whatsapp_so_depois'));
     }
     html += '<div class="campo"><label>' + t('rd.contato_nome') + '</label>' +
@@ -1792,6 +1821,11 @@ function motivoDaGuarda(e){
   if (guarda === 'numero')         return t('rd.guarda_numero');
   if (guarda === 'primeiro_toque') return t('rd.guarda_primeiro_toque');
   if (guarda === 'teto')           return t('rd.guarda_teto').replace('{{n}}', extras.teto_dia_whatsapp);
+  /* ★★★★ as tres da leva 110. Sem elas o motivo chegava em portugues numa
+     tela em ingles, que e o defeito que esta funcao existe para impedir. */
+  if (guarda === 'bloqueio')       return t('rd.guarda_bloqueio');
+  if (guarda === 'recusou')        return t('rd.guarda_recusou');
+  if (guarda === 'lead')           return t('rd.guarda_lead');
   return e && e.message ? e.message : t('rd.nao_carregou');
 }
 
