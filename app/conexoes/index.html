@@ -23,6 +23,14 @@
 .canal .btn{ padding:8px 14px; font-size:13px; }
 .canal .numero{ font-size:13px; color: var(--texto-2); margin-top:10px; }
 .canal .numero b{ font-weight:650; }
+/* ★★★ a linha da chave mora DENTRO do cartao de prospeccao, separada por um
+   fio, porque ela decide qual numero aquele cartao usa: fora dele, pareceria
+   uma configuracao da conta inteira. (leva 110.1) */
+.canal .chave{
+  display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  margin-top:14px; padding-top:14px; border-top:1px solid var(--borda);
+}
+.canal .chave-oque{ font-size:14px; font-weight:600; }
 
 .luz{
   display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700;
@@ -167,7 +175,12 @@ let confirmandoPT = false;
 
 function blocoPrimeiroToque(){
   const ligado = !!estado.primeiro_toque_liberado;
-  const prosp = (estado.canais && estado.canais.prospeccao) || {};
+  /* ★★★★ Com o numero compartilhado (110.1), quem prospecta e o de avisos: e
+     ele que precisa estar aberto, e e ele que o custo tem de nomear. O texto da
+     110 dizia "o numero que avisa os clientes nao e afetado, porque e outro", e
+     com a chave ligada isso e falso. */
+  const compartilha = !!estado.prospeccao_usa_avisos;
+  const prosp = (estado.canais && estado.canais[compartilha ? 'avisos' : 'prospeccao']) || {};
   const conectado = prosp.estado === 'open';
   const trabalhando = ocupado === 'pt';
 
@@ -198,7 +211,7 @@ function blocoPrimeiroToque(){
   if (ligado) html += caixa('neutro', t('cx.pt_continua').replace('{{n}}', estado.teto_dia || 40));
 
   if (!ligado && confirmandoPT && estado.pode_mexer) {
-    html += caixa('atencao', t('cx.pt_custo')) +
+    html += caixa('atencao', t(compartilha ? 'cx.pt_custo_mesmo' : 'cx.pt_custo')) +
       '<div class="dir" style="margin-top:10px">' +
         '<button class="btn btn-secundario" data-pt="cancelar">' + t('cx.pt_cancelar') + '</button>' +
         '<button class="btn btn-principal" data-pt="liberar"' + (trabalhando ? ' disabled' : '') + '>' +
@@ -231,7 +244,15 @@ async function primeiroToque(acao){
 }
 
 function cartao(finalidade){
-  const c = (estado.canais && estado.canais[finalidade]) || { estado: 'close' };
+  /* ★★★★★ COM A CHAVE LIGADA (leva 110.1), O CARTAO DE PROSPECCAO MOSTRA O
+     NUMERO DE AVISOS, que e o que de fato sai. A luz acompanha o de avisos, e o
+     Conectar some: o servidor recusa conectar um numero proprio com a chave
+     ligada, e um botao que existe para receber 409 e botao que mente. O erro
+     do de avisos nao se repete aqui, porque ele ja aparece no cartao dele. */
+  const compartilha = finalidade === 'prospeccao' && !!estado.prospeccao_usa_avisos;
+  const c = compartilha
+    ? ((estado.canais && estado.canais.avisos) || { estado: 'close' })
+    : ((estado.canais && estado.canais[finalidade]) || { estado: 'close' });
   const aberto = c.estado === 'open';
   const ligando = c.estado === 'connecting';
   const trabalhando = ocupado === finalidade;
@@ -243,7 +264,7 @@ function cartao(finalidade){
     t(aberto ? 'cx.conectado' : (ligando ? 'cx.conectando' : 'cx.desconectado')) + '</span>';
 
   let botoes = '';
-  if (estado.pode_mexer && estado.servidor_pronto) {
+  if (estado.pode_mexer && estado.servidor_pronto && !compartilha) {
     botoes += '<button class="btn btn-' + (aberto ? 'secundario' : 'principal') + '" data-conectar="' + finalidade + '"' +
       (trabalhando ? ' disabled' : '') + '>' +
       (trabalhando ? t('cx.abrindo') : t(aberto ? 'cx.reconectar' : 'cx.conectar')) + '</button>';
@@ -262,11 +283,87 @@ function cartao(finalidade){
       '<div class="dir">' + luz + botoes + '</div>' +
     '</div>' +
     (aberto && c.numero
-      ? '<div class="numero"><b>' + esc(soNumero(c.numero)) + '</b>' +
+      ? '<div class="numero">' + (compartilha ? esc(t('cx.ua_usando')) + ' ' : '') +
+        '<b>' + esc(soNumero(c.numero)) + '</b>' +
         (c.conectado_em ? ' &middot; ' + t('cx.desde') + ' ' + esc(emDataHora(c.conectado_em)) : '') + '</div>'
       : '') +
-    (c.erro ? caixa('erro', c.erro) : '') +
+    (!compartilha && c.erro ? caixa('erro', c.erro) : '') +
+    (finalidade === 'prospeccao' ? linhaUsaAvisos() : '') +
   '</div>';
+}
+
+/* ★★★★★ A CHAVE DO NUMERO COMPARTILHADO (leva 110.1). Ele pediu: antes de
+   escanear o QR da prospeccao, um liga e desliga para usar o proprio numero de
+   avisos tambem no disparo frio. Por isso a linha mora no cartao de
+   prospeccao, ao lado do Conectar.
+
+   ★★★★ E decisao de risco, um degrau acima do primeiro toque: ligada, um
+   banimento derruba os avisos de cliente junto. Entao segue o mesmo desenho
+   da chave de baixo: ligar e em dois passos, com o custo dito ANTES do
+   segundo clique, e desligar e um so, porque desligar nao arrisca nada.
+
+   ★★★★ COM UM NUMERO DE PROSPECCAO PROPRIO CONECTADO, A LINHA NAO APARECE. O
+   servidor recusa ligar a chave nesse estado; oferecer o botao seria oferecer
+   um 409. */
+let confirmandoUA = false;
+
+function linhaUsaAvisos(){
+  const ligado = !!estado.prospeccao_usa_avisos;
+  const prosp = (estado.canais && estado.canais.prospeccao) || { estado: 'close' };
+  if (!ligado && (prosp.estado === 'open' || prosp.estado === 'connecting')) return '';
+  const trabalhando = ocupado === 'ua';
+
+  let botao = '';
+  if (estado.pode_mexer) {
+    if (ligado) {
+      botao = '<button class="btn btn-secundario" data-ua="desligar"' + (trabalhando ? ' disabled' : '') + '>' +
+        t('cx.ua_desligar') + '</button>';
+    } else if (!confirmandoUA) {
+      botao = '<button class="btn btn-secundario" data-ua="perguntar">' + t('cx.ua_ligar') + '</button>';
+    }
+  }
+
+  let html = '<div class="chave">' +
+    '<div>' +
+      '<div class="chave-oque">' + t('cx.ua_titulo') + '</div>' +
+      '<div class="sub">' + t('cx.ua_sub') + '</div>' +
+    '</div>' +
+    '<div class="dir">' +
+      '<span class="luz' + (ligado ? ' aberto' : '') + '"><span class="bola"></span>' +
+        t(ligado ? 'cx.ua_ligado' : 'cx.ua_desligado') + '</span>' +
+      botao +
+    '</div>' +
+  '</div>';
+
+  if (!ligado && confirmandoUA && estado.pode_mexer) {
+    html += caixa('atencao', t('cx.ua_custo')) +
+      '<div class="dir" style="margin-top:10px">' +
+        '<button class="btn btn-secundario" data-ua="cancelar">' + t('cx.ua_cancelar') + '</button>' +
+        '<button class="btn btn-principal" data-ua="ligar"' + (trabalhando ? ' disabled' : '') + '>' +
+          t('cx.ua_confirmar') + '</button>' +
+      '</div>';
+  }
+  return html;
+}
+
+async function usaAvisos(acao){
+  erro = '';
+  if (acao === 'perguntar') { confirmandoUA = true;  desenhar(); return; }
+  if (acao === 'cancelar')  { confirmandoUA = false; desenhar(); return; }
+  ocupado = 'ua';
+  desenhar();
+  try {
+    /* `method` e `body`, nunca `metodo` e `corpo`: ver `primeiroToque`. */
+    await chamar('/canais/prospeccao-usa-avisos', {
+      method: 'PUT',
+      body: JSON.stringify({ usar: acao === 'ligar' }),
+    });
+    confirmandoUA = false;
+  } catch (e) {
+    erro = e.message;
+  }
+  ocupado = null;
+  await carregar();
 }
 
 /* ★★ A Evolution devolve o dono como 5537999887766@s.whatsapp.net. O que a
@@ -289,6 +386,9 @@ function ligarBotoes(){
   });
   document.querySelectorAll('[data-pt]').forEach((b) => {
     b.addEventListener('click', () => primeiroToque(b.getAttribute('data-pt')));
+  });
+  document.querySelectorAll('[data-ua]').forEach((b) => {
+    b.addEventListener('click', () => usaAvisos(b.getAttribute('data-ua')));
   });
 }
 
