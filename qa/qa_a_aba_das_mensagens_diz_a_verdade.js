@@ -413,8 +413,13 @@ const LEADS = [{ id: 701, cnpj: '74111111000199', razao_social: 'QA MENSAGEM LTD
   const cx = tela6.d.querySelector('[data-marcar-msg="9001"]');
   cx.checked = true;
   cx.dispatchEvent(new tela6.w.Event('change', { bubbles: true }));
-  await esperarPor(() => /1 marcada/.test(naTela(tela6.d)), { janela: tela6.w });
-  conferir(/1 marcada/.test(naTela(tela6.d)), 'marcar uma empresa mostra quantas estao marcadas');
+  await esperarPor(() => /marcada/.test(naTela(tela6.d)), { janela: tela6.w });
+  // ★★★ a barra do que esta marcado subiu para o topo na leva 114, porque a
+  //   selecao deixou de pertencer a um dia so: o texto mudou junto.
+  conferir(/1 mensagem\(ns\) marcada\(s\) em toda a fila/.test(naTela(tela6.d)),
+           'marcar uma empresa mostra quantas estao marcadas em toda a fila');
+  conferir(/Qa Mensagem/.test(naTela(tela6.d)),
+           'e diz QUAIS, pelo nome, para dar para conferir antes de mexer');
   tela6.d.getElementById('btnAdiarMarcadas').click();
   await esperarPor(() => !!tela6.d.getElementById('campoAdiarMarcadas'), { janela: tela6.w });
   const ca = tela6.d.getElementById('campoAdiarMarcadas');
