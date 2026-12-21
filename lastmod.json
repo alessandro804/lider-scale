@@ -1,7 +1,7 @@
 {
  "/": {
   "data": "2026-12-21",
-  "marca": "6dd5682dd7346797"
+  "marca": "18c12a5bf5282fab"
  },
  "/alternativas/pipedrive/": {
   "data": "2026-12-15",
@@ -109,7 +109,15 @@
  },
  "/ferramentas/": {
   "data": "2026-12-21",
-  "marca": "e3a3677ed3840048"
+  "marca": "a42c72ca38bda450"
+ },
+ "/gerador-de-metas-individuais/": {
+  "data": "2026-12-21",
+  "marca": "7090b39063c3226e"
+ },
+ "/gerador-de-ranking-comercial/": {
+  "data": "2026-12-21",
+  "marca": "6cbee0b24430cf35"
  },
  "/pagamento-na-proposta/": {
   "data": "2026-12-15",
@@ -138,6 +146,10 @@
  "/proposta-que-trava-a-venda/": {
   "data": "2026-12-15",
   "marca": "7052a3608d4746fd"
+ },
+ "/simulador-de-faturamento-comercial/": {
+  "data": "2026-12-21",
+  "marca": "23f09643f94f4176"
  },
  "/termos/": {
   "data": "2026-12-04",
