@@ -1,7 +1,7 @@
 {
  "/": {
   "data": "2026-12-21",
-  "marca": "ddd5dc40bffd0668"
+  "marca": "6dd5682dd7346797"
  },
  "/alternativas/pipedrive/": {
   "data": "2026-12-15",
@@ -35,9 +35,17 @@
   "data": "2026-12-15",
   "marca": "4c1a25ddb2f1be14"
  },
+ "/calculadora-de-roi-comercial/": {
+  "data": "2026-12-21",
+  "marca": "cdd5b6ad1a2d1429"
+ },
  "/calculadora-de-taxa-de-conversao/": {
   "data": "2026-12-21",
   "marca": "338818e156a739eb"
+ },
+ "/calculadora-de-ticket-medio/": {
+  "data": "2026-12-21",
+  "marca": "b2d4f14af9652dae"
  },
  "/comissao/": {
   "data": "2026-12-15",
@@ -101,7 +109,7 @@
  },
  "/ferramentas/": {
   "data": "2026-12-21",
-  "marca": "a663b1e4e9c005c4"
+  "marca": "e3a3677ed3840048"
  },
  "/pagamento-na-proposta/": {
   "data": "2026-12-15",
