@@ -328,6 +328,15 @@
 .plano .mais{ padding:7px 12px; font-size:12.5px; color: var(--texto-3); border-top:1px solid var(--borda-forte); }
 .por-dia{ display:flex; gap:9px; align-items:center; flex-wrap:wrap; margin-top:8px; }
 .por-dia input{ width:92px; padding:7px 10px; font-size:13px; }
+.plano .linha .tirar{
+  background:none; border:0; color: var(--texto-3); cursor:pointer; padding:2px 6px;
+  font-size:12px; border-radius:6px;
+}
+.plano .linha .tirar:hover{ color:#fff; background: var(--violeta-900); }
+.pulados{ margin-top:8px; font-size:12.5px; color: var(--texto-3); line-height:1.6; }
+.pulados b{ color: var(--texto-2); font-weight:600; }
+.feriados{ display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; }
+.feriados label{ display:flex; align-items:center; gap:8px; cursor:pointer; margin:0; font-size:13px; }
 </style>
 </head>
 <body>
@@ -841,9 +850,11 @@ function ferramentas(){
        tem de estar a vista o tempo todo, e nao escondido num menu. Quando nao
        ha nada agendado, o botao some, porque botao que abre uma tela vazia e
        uma ida e volta para descobrir que nao havia nada. */
-    (agendadas.total
+    (agendadas.total || ((agendadas.calendario || {}).dias_bloqueados || []).length
       ? '<button class="btn btn-secundario" id="btnAgendadas">' + icone(ICO.relogio, 14) + ' ' +
-        esc(t('rd.agendadas_botao').replace('{{n}}', agendadas.total)) + '</button>'
+        esc(agendadas.total
+          ? t('rd.agendadas_botao').replace('{{n}}', agendadas.total)
+          : t('rd.fer_seus_dias')) + '</button>'
       : '') +
     (fila.existem
       ? '<button class="btn btn-secundario" id="btnBaixar">' + icone(ICO.baixar, 14) + ' ' +
@@ -1246,6 +1257,9 @@ function zapVazio(ids, umLead, contato){
        que agendar: ligar por conta propria num lote que cabe todo hoje seria
        oferecer uma decisao que ninguem precisa tomar. */
     agendar: false, dias: DIAS_PADRAO.slice(), plano: null, sobraram: 0,
+    /* ★★★ o calendario da conta e os dias pulados deste plano: um e escolha
+       guardada, o outro e consequencia dela neste lote. */
+    pulados: [], calendario: null, salvandoCalendario: false,
     porDia: null, tetoRecomendado: 40, tetoMaximo: 500, podeMexerNoTeto: false,
     salvandoTeto: false, erroTeto: null,
     textos: {}, padroes: null, tocado: {},
@@ -1313,6 +1327,8 @@ async function previaDoZap(soTextos){
       zap.daConta = r.daConta || null;
       zap.plano = r.plano || null;
       zap.sobraram = Number(r.sobraram || 0);
+      zap.pulados = r.pulados || [];
+      if (r.calendario) zap.calendario = r.calendario;
       if (zap.porDia == null) zap.porDia = Number(r.teto);
       zap.tetoRecomendado = Number(r.teto_recomendado || 40);
       zap.tetoMaximo = Number(r.teto_maximo || 500);
@@ -1447,9 +1463,38 @@ function blocoDaAgenda(){
           '<input type="checkbox" data-dia="' + d + '"' + (on ? ' checked' : '') + '>' +
           '<span>' + esc(t('rd.dia_' + d)) + '</span></label>';
       }).join('') + '</div>';
+    /* ★★★★★ FERIADO NACIONAL VEM LIGADO E PONTO FACULTATIVO VEM DESLIGADO, e
+       a diferenca e de lei: carnaval, quarta-feira de cinzas e Corpus Christi
+       NAO sao feriados nacionais, sao pontos facultativos do funcionalismo
+       federal. So que loja fecha no carnaval, e a base desta conta e de
+       lojas. Quem sabe se o comercio dela para e ela. */
+    const cal = zap.calendario || {};
+    html += '<div class="feriados">' +
+      '<label><input type="checkbox" id="zapFeriados"' +
+        (cal.pular_feriados ? ' checked' : '') + (zap.podeMexerNoTeto ? '' : ' disabled') + '>' +
+        '<span>' + esc(t('rd.fer_nacionais')) + '</span></label>' +
+      '<label><input type="checkbox" id="zapFacultativos"' +
+        (cal.pular_facultativos ? ' checked' : '') + (zap.podeMexerNoTeto ? '' : ' disabled') + '>' +
+        '<span>' + esc(t('rd.fer_facultativos')) + '</span></label>' +
+      '</div>';
     html += '<div id="zapPlano"></div>';
   }
   return html + '</div>';
+}
+
+/* ★★★★★ O QUE FOI PULADO APARECE COM NOME, e isto nao e enfeite. Pular em
+   silencio seria o sistema decidindo por ela sem dizer — a mesma familia das
+   promessas falsas que estas levas vem consertando. Com "25/12, Natal" na
+   tela, a pessoa entende por que o plano saltou um dia; sem o nome, ela so
+   veria um buraco entre as datas e desconfiaria da conta. */
+function linhaDosPulados(){
+  if (!zap || !zap.pulados || !zap.pulados.length) return '';
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const partes = zap.pulados.map(function (x) {
+    const d = new Date(x.data + 'T12:00:00').toLocaleDateString(lingua, { day: '2-digit', month: '2-digit' });
+    return '<b>' + esc(d) + '</b>' + (x.nome ? ' ' + esc(x.nome) : ' ' + esc(t('rd.fer_dia_da_conta')));
+  });
+  return '<div class="pulados">' + esc(t('rd.fer_pulados')) + ' ' + partes.join(' · ') + '</div>';
 }
 
 /* ★★★★★ O PLANO VAI COM AS DATAS DE VERDADE, E NAO "nos proximos dias". Com
@@ -1472,7 +1517,16 @@ function pintarPlano(){
     html += '<div class="linha' + (f.hoje ? ' hoje' : '') + '">' +
       '<span>' + esc(d.toLocaleDateString(lingua, { weekday: 'long', day: '2-digit', month: '2-digit' })) +
         (f.hoje ? ' · ' + esc(t('rd.ag_hoje')) : '') + '</span>' +
-      '<b>' + esc(t('rd.ag_quantas').replace('{{n}}', f.quantas)) + '</b>' +
+      '<span><b>' + esc(t('rd.ag_quantas').replace('{{n}}', f.quantas)) + '</b>' +
+        /* ★★★★ TIRAR UM DIA RESOLVE O QUE NENHUMA LISTA NACIONAL RESOLVE:
+           feriado municipal, aniversario da cidade, a semana em que a empresa
+           para. Nao ha tabela que saiba isso, e quem sabe e quem mora la. O
+           dia fica guardado na conta, entao o proximo lote ja o pula. */
+        (zap.podeMexerNoTeto
+          ? ' <button class="tirar" data-tirar-dia="' + esc(f.data) + '" title="' +
+            esc(t('rd.fer_tirar_dia')) + '">' + esc(t('rd.fer_tirar')) + '</button>'
+          : '') +
+      '</span>' +
       '</div>';
   }
   if (zap.plano.length > mostrar.length) {
@@ -1483,10 +1537,69 @@ function pintarPlano(){
       .replace('{{ate}}', ultimo.toLocaleDateString(lingua, { day: '2-digit', month: '2-digit' }))) + '</div>';
   }
   html += '</div>';
+  html += linhaDosPulados();
   if (zap.sobraram) {
     html += caixa('atencao', t('rd.ag_sobraram').replace('{{n}}', zap.sobraram));
   }
   alvo.innerHTML = html;
+  alvo.querySelectorAll('[data-tirar-dia]').forEach(function (b) {
+    b.addEventListener('click', function () { tirarODia(b.getAttribute('data-tirar-dia')); });
+  });
+}
+
+/* ★★★★ GRAVAR O CALENDARIO E UM ATO POR SI, como o teto: ele vale para a conta
+   inteira e para os proximos lotes, entra no `audit_logs` e so o dono mexe.
+   Por isso sai numa chamada propria, e so depois a previa e refeita. */
+async function salvarCalendario(mudanca){
+  if (!zap || !zap.podeMexerNoTeto) return;
+  zap.salvandoCalendario = true;
+  zap.erroTeto = null;
+  pintarZap();
+  try {
+    const r = await chamar('/radar/calendario', { method: 'PUT', body: JSON.stringify(mudanca) });
+    zap.calendario = r.calendario || zap.calendario;
+  } catch (e) {
+    zap.erroTeto = (e && e.dados && e.dados.erro) || (e && e.message) || t('rd.nao_carregou');
+  }
+  zap.salvandoCalendario = false;
+  await previaDoZap(false);
+  const alvo = el('zapCorpo') || el('zapNoLead');
+  if (aTelaAindaEsta() && alvo) { alvo.innerHTML = blocoDoZap(); ligarBlocoDoZap(); }
+  /* ★★★★ O CALENDARIO DA CONTA MUDOU, ENTAO A BARRA TAMBEM. Sem isto, tirar um
+     dia aqui so aparecia na proxima carga da tela: a pessoa marcava um feriado
+     municipal, fechava o painel e nao via lugar nenhum que confirmasse que
+     ficou guardado. Decisao que some da tela parece decisao que nao pegou. */
+  await carregarAgendadas();
+  if (aTelaAindaEsta()) {
+    const barra = el('ferramentasBarra');
+    if (barra) barra.innerHTML = ferramentas();
+    else desenharBarra();
+  }
+}
+
+/* ★★★ redesenhar so a barra, e nao a tela inteira: a lista tem ate 300
+   cartoes, e trocar um dia nao mexeu em nenhum deles. */
+function desenharBarra(){
+  const antiga = document.querySelector('.ferramentas');
+  if (!antiga) return;
+  const novo = document.createElement('div');
+  novo.innerHTML = ferramentas();
+  antiga.replaceWith(novo.firstChild);
+  const b = el('btnAgendadas');
+  if (b) b.addEventListener('click', abrirAgendadas);
+  const baixar = el('btnBaixar');
+  if (baixar) baixar.addEventListener('click', abrirOArquivo);
+  const filtros = el('btnFiltros');
+  if (filtros) filtros.addEventListener('click', function () {
+    el('gavetaFiltros').classList.add('aberta');
+  });
+}
+
+function tirarODia(data){
+  if (!zap || !zap.calendario) return;
+  const atuais = (zap.calendario.dias_bloqueados || []).slice();
+  if (atuais.indexOf(data) < 0) atuais.push(data);
+  salvarCalendario({ dias_bloqueados: atuais });
 }
 
 /* ★★★★ GRAVAR O TETO E UM ATO POR SI, e nao parte do envio: ele muda a guarda
@@ -1572,7 +1685,7 @@ function pintarZap(){
     /* ★★★ gravando o teto tambem trava: o plano na tela ainda e o do numero
        antigo, e enviar nesse instante marcaria os dias pelo plano errado. */
     const travado = zap.carregando || zap.pendente || zap.enviando || zap.salvandoTeto ||
-                    temErroNoZap() || !gruposNaTela().length;
+                    zap.salvandoCalendario || temErroNoZap() || !gruposNaTela().length;
     botao.disabled = !!travado;
     /* ★★★ so o botao do lote troca de rotulo: o da gaveta do lead ja diz
        "Enviar o WhatsApp" desde a leva 7, e trocar o texto dele aqui mudaria
@@ -1690,6 +1803,14 @@ function ligarBlocoDoZap(){
       previaDoZap(false).then(function () { if (aTelaAindaEsta()) pintarZap(); });
     });
   });
+  const nac = el('zapFeriados');
+  if (nac) nac.addEventListener('change', function () {
+    salvarCalendario({ pular_feriados: nac.checked });
+  });
+  const fac = el('zapFacultativos');
+  if (fac) fac.addEventListener('change', function () {
+    salvarCalendario({ pular_facultativos: fac.checked });
+  });
   const modelos = el('btnZapModelos');
   if (modelos) modelos.addEventListener('click', function () {
     /* ★★★ abre em OUTRA aba: o painel tem texto digitado dentro, e sair da
@@ -1716,20 +1837,61 @@ function ligarBlocoDoZap(){
 async function carregarAgendadas(){
   try {
     const r = await chamar('/radar/agendadas');
-    agendadas = { total: Number(r.total || 0), dias: r.dias || [], teto: Number(r.teto || 40) };
+    agendadas = { total: Number(r.total || 0), dias: r.dias || [], teto: Number(r.teto || 40),
+                  calendario: r.calendario || null, pode_mexer: !!r.pode_mexer };
   } catch (e) {
     /* ★★★ falha aqui NAO derruba a tela: Leads sem o botao do agendado ainda
        e Leads, e a lista e o que a pessoa veio ver. */
-    agendadas = { total: 0, dias: [], teto: 40 };
+    agendadas = { total: 0, dias: [], teto: 40, calendario: null, pode_mexer: false };
   }
+}
+
+/* ★★★★★ OS DIAS PROPRIOS PRECISAM DE UM LUGAR PARA SAIR, e este e o lugar.
+   Tirar um dia no painel e um clique; sem uma lista que os mostre, o dia some
+   do plano para sempre e ninguem lembra por que — e no ano seguinte alguem
+   passa uma tarde procurando por que o sistema pula uma terca-feira de marco. */
+function blocoDosDiasProprios(){
+  const cal = agendadas.calendario;
+  if (!cal) return '';
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const dias = cal.dias_bloqueados || [];
+  let html = '<div class="zap-grupo"><label>' + esc(t('rd.fer_seus_dias')) + '</label>';
+  if (!dias.length) {
+    html += '<div class="ajuda">' + esc(t('rd.fer_sem_dias')) + '</div>';
+  } else {
+    html += '<div class="escolhidos">' + dias.map(function (x) {
+      const d = new Date(x + 'T12:00:00').toLocaleDateString(lingua, { day: '2-digit', month: '2-digit', year: 'numeric' });
+      return '<span class="escolhido">' + esc(d) +
+        (agendadas.pode_mexer
+          ? ' <button class="tirar" data-voltar-dia="' + esc(x) + '" title="' +
+            esc(t('rd.fer_voltar_dia')) + '">x</button>'
+          : '') + '</span>';
+    }).join('') + '</div>';
+  }
+  return html + '</div>';
 }
 
 function desenharAgendadas(){
   const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
   if (!agendadas.dias.length) {
     el('agCorpo').innerHTML = '<div class="cartao" style="text-align:center;padding:30px 20px">' +
-      '<div class="cartao-titulo">' + esc(t('rd.ag_nada')) + '</div></div>';
+      '<div class="cartao-titulo">' + esc(t('rd.ag_nada')) + '</div></div>' + blocoDosDiasProprios();
     el('btnCancelarTudo').style.display = 'none';
+    /* ★★★ mesmo sem nada agendado, os dias proprios precisam sair daqui, e
+       sem eles ligados o botao de voltar seria enfeite. */
+    el('agCorpo').querySelectorAll('[data-voltar-dia]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        const fica = (agendadas.calendario.dias_bloqueados || [])
+          .filter(function (x) { return x !== b.getAttribute('data-voltar-dia'); });
+        try {
+          await chamar('/radar/calendario', { method: 'PUT', body: JSON.stringify({ dias_bloqueados: fica }) });
+          await carregarAgendadas();
+          desenharAgendadas();
+        } catch (e) {
+          el('agAviso').innerHTML = caixa('erro', (e && e.dados && e.dados.erro) || e.message);
+        }
+      });
+    });
     return;
   }
   el('btnCancelarTudo').style.display = '';
@@ -1748,9 +1910,22 @@ function desenharAgendadas(){
       '</div>';
   }
   html += '</div>';
-  el('agCorpo').innerHTML = html;
+  el('agCorpo').innerHTML = html + blocoDosDiasProprios();
   el('agCorpo').querySelectorAll('[data-cancelar-dia]').forEach(function (b) {
     b.addEventListener('click', function () { cancelarAgendadas({ dia: b.getAttribute('data-cancelar-dia') }); });
+  });
+  el('agCorpo').querySelectorAll('[data-voltar-dia]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const fica = (agendadas.calendario.dias_bloqueados || [])
+        .filter(function (x) { return x !== b.getAttribute('data-voltar-dia'); });
+      try {
+        await chamar('/radar/calendario', { method: 'PUT', body: JSON.stringify({ dias_bloqueados: fica }) });
+        await carregarAgendadas();
+        desenharAgendadas();
+      } catch (e) {
+        el('agAviso').innerHTML = caixa('erro', (e && e.dados && e.dados.erro) || e.message);
+      }
+    });
   });
 }
 
