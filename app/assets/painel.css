@@ -407,13 +407,35 @@ a.sb-item{ text-decoration:none; }
      nada, so a linha de cima separando campo de botao. */
 .gaveta-folha .pe{
   display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;
-  position: sticky; bottom:-24px; margin-top:22px;
-  background: var(--superficie); padding:14px 0 0;
+  /* ★★★★★ `-28px` E O RESPIRO DE BAIXO DA PROPRIA `.gaveta`, e nao um numero
+     solto. Com `-24px` o rodape parava 4px acima da borda da janela, e nessa
+     fresta a lista aparecia por baixo dos botoes: pouca coisa, e mesmo assim
+     exatamente o mesmo defeito do print, so que mais estreito. Os dois
+     numeros tem de casar; a suite de geometria mede isso e reprova se
+     desencontrarem de novo. */
+  position: sticky; bottom:-28px; z-index:1;
+  /* ★★★★★ O RODAPE SANGRA ATE A BORDA DA FOLHA, e isto nao e enfeite. Ele
+     tinha `padding:14px 0 0` e `margin-top` so: a faixa entre os botoes e a
+     borda de baixo da folha, que sao os 24px de respiro da propria folha,
+     ficava TRANSPARENTE. Com a lista rolando por tras, a ultima linha
+     aparecia cortada e ilegivel debaixo dos botoes, e a tela parecia
+     quebrada. Com a margem negativa o rodape cobre os 24px dos tres lados, e
+     o padding devolve o respiro por dentro.
+
+     ★★★★★ E NENHUMA SUITE DE FRONT PEGARIA ISTO. jsdom nao tem motor de
+     layout: nao rola, nao sobrepoe, nao conhece z-index nem sticky. Defeito
+     de geometria so se vê medindo num navegador de verdade, e foi assim que
+     este apareceu: ele olhou a tela. */
+  margin:22px -24px -24px; padding:14px 24px 24px;
+  background: var(--superficie);
   border-top:1px solid var(--borda);
+  border-radius: 0 0 var(--raio-g) var(--raio-g);
 }
 @media (max-width: 560px){
   .gaveta{ padding:0; }
   .gaveta-folha{ max-width:none; min-height:100%; border:0; border-radius:0; }
+  /* ★★★ sem cantos no celular, entao o rodape tambem nao arredonda. */
+  .gaveta-folha .pe{ border-radius:0; }
 }
 
 /* ── a caixa de marcar, com o rotulo ao lado ─────────────────────────────
