@@ -1,7 +1,7 @@
 {
  "/": {
   "data": "2026-12-21",
-  "marca": "18c12a5bf5282fab"
+  "marca": "e0cc2cd9aec4c9b7"
  },
  "/alternativas/pipedrive/": {
   "data": "2026-12-15",
@@ -109,11 +109,19 @@
  },
  "/ferramentas/": {
   "data": "2026-12-21",
-  "marca": "a42c72ca38bda450"
+  "marca": "f863831604be7f81"
+ },
+ "/gerador-de-follow-up/": {
+  "data": "2026-12-21",
+  "marca": "0e5cc8602c0c039a"
  },
  "/gerador-de-metas-individuais/": {
   "data": "2026-12-21",
   "marca": "7090b39063c3226e"
+ },
+ "/gerador-de-propostas-comerciais/": {
+  "data": "2026-12-21",
+  "marca": "0a185ea9af591dc1"
  },
  "/gerador-de-ranking-comercial/": {
   "data": "2026-12-21",
