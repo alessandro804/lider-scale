@@ -52,6 +52,8 @@ const amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
 const DIA = texto(amanha);
 const depois = new Date(); depois.setDate(depois.getDate() + 4);
 const DIA_DEPOIS = texto(depois);
+const longe = new Date(); longe.setDate(longe.getDate() + 30);
+const DIA_LONGE = texto(longe);
 
 const LEADS = [{ id: 701, cnpj: '74111111000199', razao_social: 'QA MENSAGEM LTDA',
                  nome_fantasia: null, contato_nome: null, telefone: '3798888790',
@@ -130,7 +132,13 @@ const LEADS = [{ id: 701, cnpj: '74111111000199', razao_social: 'QA MENSAGEM LTD
                  recibo_chegando: st.recibo_chegando, sem_id_guardado: st.sem_id_guardado,
                  teto: 40, pode_mexer: true,
                  calendario: { pular_feriados:true, pular_facultativos:false, dias_bloqueados: [] },
+                 /* ★★★ a rota devolve em ordem DECRESCENTE, que esta certo para o
+                    passado: o falso imita isso para a tela ter de reordenar. */
                  dias: [
+                   { dia: DIA_LONGE, na_fila: 2, saiu: 0, sem_recibo: 0, no_servidor: 0,
+                     entregue: 0, lido: 0, recusada: 0, parada: 0, total: 2 },
+                   { dia: DIA_DEPOIS, na_fila: 5, saiu: 0, sem_recibo: 0, no_servidor: 0,
+                     entregue: 0, lido: 0, recusada: 0, parada: 0, total: 5 },
                    { dia: DIA, na_fila: st.contadores.na_fila, saiu: 0, sem_recibo: 0,
                      no_servidor: 0, entregue: 0, lido: 0, recusada: 0, parada: 0, total: 7 },
                    { dia: '2026-12-01', na_fila: 0, saiu: 12, sem_recibo: 2, no_servidor: 3,
@@ -231,6 +239,20 @@ const LEADS = [{ id: 701, cnpj: '74111111000199', razao_social: 'QA MENSAGEM LTD
   conferir(tela.pedidos.some((p) => p.rota === '/radar/mensagens' && p.metodo === 'GET'),
            'abrir a aba pede as mensagens ao servidor');
   conferir(!d.querySelectorAll('.lead').length, 'e a lista de empresas sai da tela');
+
+  // ★★★★★ O QUE ESPERA SE LE DO PROXIMO PARA O MAIS LONGE. A rota devolve tudo
+  //   decrescente, que esta certo para o passado. Na tela de verdade, com 287
+  //   mensagens espalhadas ate fevereiro, isso deixou o dia de AMANHA no fim de
+  //   uma lista de 28 linhas: para achar o proximo envio era preciso rolar a
+  //   lista inteira. Esta conferencia nasceu de olhar a tela, e nao a suite.
+  const ordem = [...d.querySelectorAll('[data-abrir-dia]')].map((b) => b.dataset.abrirDia);
+  conferir(ordem[0] === DIA && ordem[1] === DIA_DEPOIS && ordem[2] === DIA_LONGE,
+           'e os dias que esperam vem do mais proximo para o mais longe');
+  // ★★★ e a data encosta a esquerda: `.btn` e flex com justify-content:center,
+  //   entao `text-align` sozinho deixava a data boiando no meio da linha.
+  const botaoDia = d.querySelector('[data-abrir-dia]');
+  conferir(/justify-content:\s*flex-start/.test(botaoDia.getAttribute('style') || ''),
+           'e a data encosta a esquerda, e nao fica boiando no meio da linha');
 
   // ═════ 2 · OS SETE CONTADORES ══════════════════════════════════════════
   console.log('\n=== 2 · OS SETE CONTADORES, E "SEM RECIBO" E UM DELES ===');

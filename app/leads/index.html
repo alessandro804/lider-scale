@@ -908,7 +908,13 @@ function painelDasMensagens(){
   html += '</div>';
 
   /* ── o que esta esperando, dia a dia ──────────────────────────────── */
-  const futuros = (msg.dias || []).filter(function (d) { return Number(d.na_fila) > 0; });
+  /* ★★★★★ O QUE ESPERA SE LE DO PROXIMO PARA O MAIS LONGE, e o que ja passou
+     do mais recente para tras: sao duas perguntas com ordens opostas. A rota
+     devolve tudo em ordem decrescente, que esta certo para o passado e deixava
+     o dia de AMANHA no fim de uma lista de 28 linhas. Visto na tela de
+     verdade, com 287 mensagens espalhadas ate fevereiro. */
+  const futuros = (msg.dias || []).filter(function (d) { return Number(d.na_fila) > 0; })
+    .slice().sort(function (a, b) { return a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0; });
   html += '<div class="cartao" style="margin-top:14px">' +
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
       '<div class="cartao-titulo" style="flex:1">' + esc(t('rd.msg_esperando')) + '</div>' +
@@ -943,7 +949,12 @@ function linhaDoDiaDeMensagem(d){
   const espera = Number(d.na_fila) > 0;
   let html = '<div style="border:1px solid var(--linha);border-radius:10px;overflow:hidden">' +
     '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap">' +
-      '<button class="btn btn-fantasma" data-abrir-dia="' + esc(d.dia) + '" style="flex:1;text-align:left">' +
+      /* ★★★ `justify-content:flex-start` e nao `text-align:left`: `.btn` e um
+         flex com `justify-content:center`, entao o alinhamento de texto nao
+         alcanca o conteudo e a data ficava boiando no meio da linha, com um
+         vao grande a esquerda. Visto na tela de verdade, nao na suite. */
+      '<button class="btn btn-fantasma" data-abrir-dia="' + esc(d.dia) + '" ' +
+        'style="flex:1;justify-content:flex-start;text-align:left">' +
         '<strong>' + esc(dataLonga(d.dia)) + '</strong>' +
         '<span class="cartao-sub" style="margin-left:10px;font-size:12px">' +
           esc(resumoDoDia(d)) + '</span>' +
