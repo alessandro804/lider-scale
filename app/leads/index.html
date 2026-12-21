@@ -716,6 +716,20 @@ function desenhar(){
   }
   if (!extras.pode_montar_lista) html += caixa('neutro', t('rd.so_dono'));
 
+  html += vistas();
+
+  /* ★★★★ A VISTA DE MENSAGENS NAO LEVA A BARRA DE FILTROS NEM A PAGINACAO: o
+     filtro de empresa nao manda na contagem de mensagem, e uma barra que nao
+     faz nada na tela em que esta e pior do que barra nenhuma. */
+  if (vista === 'mensagens') {
+    html += painelDasMensagens();
+    el('area').innerHTML = html;
+    el('filtrosTitulo').textContent = t('rd.filtros');
+    el('filtrosSub').textContent = t('rd.filtros_sub');
+    ligarMensagens();
+    return;
+  }
+
   html += painelDaRodada();
   html += listas();
   html += abas();
@@ -757,6 +771,12 @@ function desenhar(){
   el('filtrosTitulo').textContent = t('rd.filtros');
   el('filtrosSub').textContent = t('rd.filtros_sub');
   desenharOsFiltros();
+  /* ★★★ as duas abas de topo sao ligadas nas DUAS vistas: na lista elas vivem
+     dentro do mesmo `area` que `ligar()` refaz, e esquecer isto deixaria a aba
+     Mensagens muda justamente para quem esta na lista. */
+  el('area').querySelectorAll('[data-vista]').forEach(function (b) {
+    b.addEventListener('click', function () { trocarVista(b.dataset.vista); });
+  });
   ligar();
   /* ★★ Mostrados uma vez: avisos que ficam na tela depois de resolvidos
      ensinam a pessoa a nao ler aviso. */
@@ -815,6 +835,19 @@ function listas(){
   return html;
 }
 
+/* ★★★ as duas vistas no topo: a lista de empresas e as mensagens marcadas.
+   O numero vai na aba, porque agendar centenas de mensagens e um compromisso
+   grande e tem de estar a vista sem abrir nada. */
+function vistas(){
+  const n = agendadas.total || 0;
+  return '<div class="abas" style="margin-bottom:10px">' +
+    '<button class="aba' + (vista === 'lista' ? ' ativa' : '') + '" data-vista="lista">' +
+      esc(t('rd.vista_lista')) + '</button>' +
+    '<button class="aba' + (vista === 'mensagens' ? ' ativa' : '') + '" data-vista="mensagens">' +
+      esc(t('rd.vista_mensagens')) + (n ? ' (' + n + ')' : '') + '</button>' +
+    '</div>';
+}
+
 function abas(){
   const r = fila.resumo || {};
   const quantos = { fila: null, nunca: r.novos, agendados: r.agendados,
@@ -823,6 +856,425 @@ function abas(){
     return '<button class="aba' + (recorte === x ? ' ativa' : '') + '" data-recorte="' + x + '">' +
       t('rd.' + x) + (quantos[x] != null ? ' (' + quantos[x] + ')' : '') + '</button>';
   }).join('') + '</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   O PAINEL DAS MENSAGENS (leva 113)
+   ═══════════════════════════════════════════════════════════════════════ */
+const FICHAS_DA_MENSAGEM = [
+  { chave: 'na_fila',     cor: '#a78bfa' },
+  { chave: 'saiu',        cor: '#94a3b8' },
+  { chave: 'entregue',    cor: '#34d399' },
+  { chave: 'lido',        cor: '#22d3ee' },
+  { chave: 'sem_recibo',  cor: '#fbbf24' },
+  { chave: 'recusada',    cor: '#f87171' },
+  { chave: 'parada',      cor: '#f87171' },
+];
+
+function painelDasMensagens(){
+  if (msg.carregando && !msg.dias.length) {
+    return '<div class="cartao" style="text-align:center;padding:30px">' +
+      '<div class="cartao-sub">' + esc(t('rd.msg_carregando')) + '</div></div>';
+  }
+  let html = '';
+  if (msg.erro) html += caixa('erro', msg.erro);
+  if (msg.aviso) html += caixa('certo', msg.aviso);
+
+  const k = msg.contadores || {};
+  html += '<div class="cartao"><div class="cartao-titulo">' + esc(t('rd.msg_contadores')) + '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:12px">' +
+    FICHAS_DA_MENSAGEM.map(function (f) {
+      return '<div style="min-width:104px">' +
+        '<div style="font-size:24px;font-weight:600;color:' + f.cor + '">' +
+          Number(k[f.chave] || 0).toLocaleString(mapaLang[Idioma.escolhido()] || 'pt-BR') + '</div>' +
+        '<div class="cartao-sub" style="font-size:12px">' + esc(t('rd.msg_' + f.chave)) + '</div>' +
+        '</div>';
+    }).join('') + '</div>';
+
+  /* ★★★★★ A FRASE QUE IMPEDE O ZERO FALSO. Se nenhum recibo chegou, "0
+     entregues" NAO quer dizer que nada chegou: quer dizer que ninguem contou.
+     Mostrar o zero sem dizer isso seria deixar ele decidir com um numero que
+     parece resposta e nao e. */
+  if (Number(k.saiu || 0) > 0 && !msg.recibo_chegando) {
+    html += '<div style="margin-top:12px">' + caixa('atencao', t('rd.msg_sem_recibo_nenhum')) + '</div>';
+  }
+  /* ★★★ mensagem que saiu antes desta leva nao guardou o id, entao nunca vai
+     ganhar recibo: "ainda nao chegou" e "nunca vai chegar" sao coisas
+     diferentes e a tela separa as duas. */
+  if (Number(msg.sem_id_guardado || 0) > 0) {
+    html += '<div class="cartao-sub" style="margin-top:10px;font-size:12px">' +
+      esc(t('rd.msg_sem_id').replace('{{n}}', Number(msg.sem_id_guardado))) + '</div>';
+  }
+  html += '</div>';
+
+  /* ── o que esta esperando, dia a dia ──────────────────────────────── */
+  const futuros = (msg.dias || []).filter(function (d) { return Number(d.na_fila) > 0; });
+  html += '<div class="cartao" style="margin-top:14px">' +
+    '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+      '<div class="cartao-titulo" style="flex:1">' + esc(t('rd.msg_esperando')) + '</div>' +
+      (futuros.length
+        ? '<button class="btn btn-secundario" id="btnRitmo"' + (msg.trabalhando ? ' disabled' : '') + '>' +
+          icone(ICO.relogio, 14) + ' ' + esc(t('rd.msg_refazer_ritmo')) + '</button>'
+        : '') +
+    '</div>';
+  if (!futuros.length) {
+    html += '<div class="cartao-sub" style="margin-top:10px">' + esc(t('rd.msg_nada_esperando')) + '</div>';
+  } else {
+    html += '<div class="cartao-sub" style="margin-top:4px">' +
+      esc(t('rd.msg_teto_hoje').replace('{{n}}', Number(agendadas.teto || 40))) + '</div>';
+    html += '<div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">' +
+      futuros.map(linhaDoDiaDeMensagem).join('') + '</div>';
+  }
+  html += '</div>';
+
+  /* ── o que ja passou, so para conferencia ─────────────────────────── */
+  const passados = (msg.dias || []).filter(function (d) { return !Number(d.na_fila); });
+  if (passados.length) {
+    html += '<div class="cartao" style="margin-top:14px">' +
+      '<div class="cartao-titulo">' + esc(t('rd.msg_ja_passou')) + '</div>' +
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">' +
+      passados.slice(0, 20).map(linhaDoDiaDeMensagem).join('') + '</div></div>';
+  }
+  return html;
+}
+
+function linhaDoDiaDeMensagem(d){
+  const aberto = msg.aberto === d.dia;
+  const espera = Number(d.na_fila) > 0;
+  let html = '<div style="border:1px solid var(--linha);border-radius:10px;overflow:hidden">' +
+    '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap">' +
+      '<button class="btn btn-fantasma" data-abrir-dia="' + esc(d.dia) + '" style="flex:1;text-align:left">' +
+        '<strong>' + esc(dataLonga(d.dia)) + '</strong>' +
+        '<span class="cartao-sub" style="margin-left:10px;font-size:12px">' +
+          esc(resumoDoDia(d)) + '</span>' +
+      '</button>' +
+      (espera
+        ? '<button class="btn btn-fantasma" data-mover-dia="' + esc(d.dia) + '"' +
+            (msg.trabalhando ? ' disabled' : '') + '>' + esc(t('rd.msg_mover')) + '</button>' +
+          '<button class="btn btn-fantasma" data-texto-dia="' + esc(d.dia) + '"' +
+            (msg.trabalhando ? ' disabled' : '') + '>' + esc(t('rd.msg_trocar_texto')) + '</button>' +
+          '<button class="btn btn-fantasma" data-cancelar-dia="' + esc(d.dia) + '"' +
+            (msg.trabalhando ? ' disabled' : '') + ' style="color:var(--erro)">' +
+            esc(msg.armado === 'dia:' + d.dia ? t('rd.msg_cancelar_mesmo') : t('rd.msg_cancelar')) +
+          '</button>'
+        : '') +
+    '</div>';
+  /* ★★★★ A DATA E ESCOLHIDA NA PROPRIA LINHA, num campo visivel. Nada de
+     prompt nativo, que a regra de tela proibe, e nada de gaveta: mover um dia
+     e um gesto curto, e abrir uma gaveta para digitar uma data sozinha e mais
+     passos do que a acao vale. */
+  if (msg.movendo && msg.movendo.dia === d.dia && msg.movendo.tipo === 'dia') {
+    html += '<div style="border-top:1px solid var(--linha);padding:10px 12px;' +
+      'display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+      '<span class="cartao-sub">' + esc(t('rd.msg_mover_para')) + '</span>' +
+      '<input type="date" id="campoMoverDia" min="' + hojeNoCampo() + '" value="' +
+        esc(msg.movendo.para || '') + '">' +
+      '<button class="btn btn-secundario" id="btnMoverConfirma"' +
+        (msg.movendo.para ? '' : ' disabled') + '>' + esc(t('rd.msg_mover_feito')) + '</button>' +
+      '<button class="btn btn-fantasma" id="btnMoverCancela">' + esc(t('rd.fechar')) + '</button>' +
+      '</div>';
+  }
+  /* ★★★★★ TROCAR O TEXTO SO EXISTE PORQUE A FILA GUARDA OS VALORES QUE
+     MONTARAM A FRASE (migracao 070). Ate a 113 a linha guardava a frase ja
+     pronta, com {{nome}} ja trocado: sem os valores, "trocar o texto" so
+     conseguiria gravar a frase crua, com as chaves a mostra, para dezenas de
+     empresas — que e exatamente o defeito que a 110.2 passou o dia
+     consertando. */
+  if (msg.texto && msg.texto.dia === d.dia) {
+    html += '<div style="border-top:1px solid var(--linha);padding:10px 12px">' +
+      '<div class="cartao-sub" style="margin-bottom:6px">' +
+        esc(t('rd.msg_texto_novo')) + '</div>' +
+      '<textarea id="campoTextoNovo" rows="4" style="width:100%">' +
+        esc(msg.texto.valor || '') + '</textarea>' +
+      '<div class="cartao-sub" style="font-size:11px;margin-top:4px">' +
+        esc(t('rd.zap_variaveis')) + '</div>' +
+      '<div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">' +
+        '<button class="btn btn-secundario" id="btnTextoConfirma"' +
+          (String(msg.texto.valor || '').trim() ? '' : ' disabled') + '>' +
+          esc(t('rd.msg_texto_feito')) + '</button>' +
+        '<button class="btn btn-fantasma" id="btnTextoCancela">' + esc(t('rd.fechar')) + '</button>' +
+      '</div></div>';
+  }
+  if (aberto) html += '<div style="border-top:1px solid var(--linha);padding:10px 12px">' +
+    empresasDoDia() + '</div>';
+  return html + '</div>';
+}
+
+/* ★★★ o resumo de cada dia sai das MESMAS contagens do painel de cima: dois
+   caminhos de contagem concordam no dia em que foram escritos e divergem na
+   primeira regra nova. */
+function resumoDoDia(d){
+  const partes = [];
+  FICHAS_DA_MENSAGEM.forEach(function (f) {
+    if (Number(d[f.chave] || 0) > 0) {
+      partes.push(Number(d[f.chave]) + ' ' + t('rd.msg_' + f.chave).toLowerCase());
+    }
+  });
+  return partes.join(' · ');
+}
+
+function empresasDoDia(){
+  if (msg.carregandoDia) return '<div class="cartao-sub">' + esc(t('rd.msg_carregando')) + '</div>';
+  if (!msg.mensagens.length) return '<div class="cartao-sub">' + esc(t('rd.msg_dia_vazio')) + '</div>';
+  const temEspera = msg.mensagens.some(function (x) { return x.estado === 'pendente'; });
+  let html = '';
+  if (msg.marcadas.length) {
+    html += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">' +
+      '<span class="cartao-sub">' +
+        esc(t('rd.msg_marcadas').replace('{{n}}', msg.marcadas.length)) + '</span>' +
+      '<button class="btn btn-secundario" id="btnAdiarMarcadas"' +
+        (msg.trabalhando ? ' disabled' : '') + '>' + esc(t('rd.msg_adiar')) + '</button>' +
+      '<button class="btn btn-fantasma" id="btnCancelarMarcadas"' +
+        (msg.trabalhando ? ' disabled' : '') + ' style="color:var(--erro)">' +
+        esc(msg.armado === 'marcadas' ? t('rd.msg_cancelar_mesmo') : t('rd.msg_cancelar')) +
+      '</button>' +
+      (msg.movendo && msg.movendo.tipo === 'marcadas'
+        ? '<input type="date" id="campoAdiarMarcadas" min="' + hojeNoCampo() + '" value="' +
+            esc(msg.movendo.para || '') + '">' +
+          '<button class="btn btn-secundario" id="btnAdiarConfirma"' +
+            (msg.movendo.para ? '' : ' disabled') + '>' + esc(t('rd.msg_mover_feito')) + '</button>'
+        : '') +
+      '</div>';
+  } else if (temEspera) {
+    html += '<div class="cartao-sub" style="margin-bottom:10px;font-size:12px">' +
+      esc(t('rd.msg_marque_para_mexer')) + '</div>';
+  }
+  html += '<div style="display:flex;flex-direction:column;gap:6px">' +
+    msg.mensagens.map(function (x) {
+      const espera = x.estado === 'pendente';
+      return '<div style="display:flex;align-items:flex-start;gap:10px;font-size:13px">' +
+        (espera
+          ? '<input type="checkbox" data-marcar-msg="' + x.id + '"' +
+            (msg.marcadas.indexOf(x.id) >= 0 ? ' checked' : '') + ' style="margin-top:3px">'
+          : '<span style="width:13px"></span>') +
+        '<div style="flex:1;min-width:0">' +
+          '<div><strong>' + esc(x.empresa) + '</strong>' +
+            '<span class="cartao-sub" style="margin-left:8px;font-size:11px">' +
+              esc(selo(x)) + '</span></div>' +
+          '<div class="cartao-sub" style="font-size:11px;margin-top:2px;' +
+            'overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+            esc(x.texto || '') + '</div>' +
+        '</div></div>';
+    }).join('') + '</div>';
+  return html;
+}
+
+/* ★★★★★ O SELO DIZ EXATAMENTE O QUE SE SABE, e nada alem. "Saiu daqui" nao e
+   "chegou", e sem recibo o selo diz isso com todas as letras em vez de
+   emprestar a palavra entregue. */
+function selo(x){
+  if (x.estado === 'pendente') return t('rd.msg_na_fila');
+  if (x.estado === 'falhou') return t('rd.msg_recusada') + (x.motivo ? ' · ' + x.motivo : '');
+  if (x.estado === 'expirado') return t('rd.msg_parada') + (x.motivo ? ' · ' + x.motivo : '');
+  if (x.entrega === 'lido') return t('rd.msg_lido');
+  if (x.entrega === 'entregue') return t('rd.msg_entregue');
+  if (x.entrega === 'servidor') return t('rd.msg_no_servidor');
+  return t('rd.msg_sem_recibo');
+}
+
+function dataLonga(dia){
+  try {
+    const [a, m, d] = String(dia).split('-').map(Number);
+    return new Date(a, m - 1, d).toLocaleDateString(mapaLang[Idioma.escolhido()] || 'pt-BR',
+      { weekday: 'short', day: '2-digit', month: '2-digit' });
+  } catch (e) { return String(dia); }
+}
+
+// ── as idas ao servidor ───────────────────────────────────────────────────
+async function carregarMensagens(){
+  msg.carregando = true; msg.erro = null;
+  if (vista === 'mensagens') desenhar();
+  try {
+    const r = await chamar('/radar/mensagens');
+    msg.contadores = r.contadores || {};
+    msg.dias = r.dias || [];
+    msg.recibo_chegando = !!r.recibo_chegando;
+    msg.sem_id_guardado = Number(r.sem_id_guardado || 0);
+    if (r.teto) agendadas.teto = Number(r.teto);
+  } catch (e) {
+    msg.erro = e.message || t('rd.nao_carregou');
+  }
+  msg.carregando = false;
+  if (vista === 'mensagens') desenhar();
+}
+
+async function abrirDiaDeMensagem(dia){
+  if (msg.aberto === dia) { msg.aberto = null; msg.mensagens = []; msg.marcadas = []; desenhar(); return; }
+  msg.aberto = dia; msg.mensagens = []; msg.marcadas = []; msg.carregandoDia = true;
+  desenhar();
+  try {
+    const r = await chamar('/radar/mensagens?dia=' + encodeURIComponent(dia));
+    msg.mensagens = r.mensagens || [];
+  } catch (e) { msg.erro = e.message || t('rd.nao_carregou'); }
+  msg.carregandoDia = false;
+  if (vista === 'mensagens') desenhar();
+}
+
+/* ★★★★ TODO PEDIDO QUE MEXE PASSA POR AQUI, com um caminho so para o aviso e
+   para o erro: cada rota com o seu tratamento divergia no dia em que uma
+   ganhasse recarga e a outra nao, e a tela ficava mostrando numero velho
+   depois de a pessoa ter mudado alguma coisa. */
+async function pedirNasMensagens(rota, corpo, feito){
+  if (msg.trabalhando) return;
+  msg.trabalhando = true; msg.erro = null; msg.aviso = null; msg.armado = null;
+  desenhar();
+  try {
+    const r = await chamar(rota, { method: 'POST', body: JSON.stringify(corpo) });
+    msg.aviso = feito(r);
+    const diaAberto = msg.aberto;
+    msg.trabalhando = false;
+    await carregarMensagens();
+    await carregarAgendadas();
+    if (diaAberto) { msg.aberto = null; await abrirDiaDeMensagem(diaAberto); }
+  } catch (e) {
+    msg.erro = e.message || t('rd.nao_deu');
+    msg.trabalhando = false;
+  }
+  if (vista === 'mensagens') desenhar();
+}
+
+function hojeNoCampo(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+         String(d.getDate()).padStart(2, '0');
+}
+
+// ── os botoes da aba ──────────────────────────────────────────────────────
+function ligarMensagens(){
+  const area = el('area');
+  if (!area) return;
+
+  area.querySelectorAll('[data-vista]').forEach(function (b) {
+    b.addEventListener('click', function () { trocarVista(b.dataset.vista); });
+  });
+  area.querySelectorAll('[data-abrir-dia]').forEach(function (b) {
+    b.addEventListener('click', function () { abrirDiaDeMensagem(b.dataset.abrirDia); });
+  });
+  area.querySelectorAll('[data-mover-dia]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      msg.movendo = msg.movendo && msg.movendo.dia === b.dataset.moverDia && msg.movendo.tipo === 'dia'
+        ? null : { tipo: 'dia', dia: b.dataset.moverDia, para: '' };
+      msg.texto = null; msg.armado = null; desenhar();
+    });
+  });
+  area.querySelectorAll('[data-texto-dia]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      msg.texto = msg.texto && msg.texto.dia === b.dataset.textoDia
+        ? null : { dia: b.dataset.textoDia, valor: '' };
+      msg.movendo = null; msg.armado = null; desenhar();
+    });
+  });
+
+  /* ★★★★★ CANCELAR PEDE DOIS CLIQUES, e nao um confirm nativo, que a regra de
+     tela proibe. O primeiro clique troca a palavra do proprio botao; o
+     segundo faz. Cancelar o dia some com dezenas de mensagens marcadas, e um
+     clique torto nao pode custar isso. */
+  area.querySelectorAll('[data-cancelar-dia]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const dia = b.dataset.cancelarDia;
+      if (msg.armado !== 'dia:' + dia) { msg.armado = 'dia:' + dia; msg.movendo = null;
+                                         msg.texto = null; desenhar(); return; }
+      pedirNasMensagens('/radar/agendadas/cancelar', { dia }, function (r) {
+        return t('rd.msg_canceladas').replace('{{n}}', Number(r.canceladas || 0));
+      });
+    });
+  });
+
+  const campoMover = el('campoMoverDia');
+  if (campoMover) campoMover.addEventListener('change', function () {
+    msg.movendo.para = campoMover.value; desenhar();
+  });
+  const btnMover = el('btnMoverConfirma');
+  if (btnMover) btnMover.addEventListener('click', function () {
+    const { dia, para } = msg.movendo;
+    msg.movendo = null;
+    pedirNasMensagens('/radar/agendadas/mover', { de: dia, para }, function (r) {
+      /* ★★★ o aviso diz o que ACONTECEU, com os dois numeros: quando o dia de
+         destino nao cabe tudo, parte fica para tras, e a tela nao pode dizer
+         "pronto" e deixar a pessoa descobrir sozinha. */
+      return Number(r.ficaram || 0)
+        ? t('rd.msg_movidas_parte').replace('{{n}}', Number(r.movidas))
+            .replace('{{f}}', Number(r.ficaram))
+        : t('rd.msg_movidas').replace('{{n}}', Number(r.movidas));
+    });
+  });
+  const btnMoverX = el('btnMoverCancela');
+  if (btnMoverX) btnMoverX.addEventListener('click', function () { msg.movendo = null; desenhar(); });
+
+  const campoTexto = el('campoTextoNovo');
+  if (campoTexto) campoTexto.addEventListener('input', function () {
+    /* ★★★ guarda sem redesenhar: redesenhar a cada tecla tiraria o cursor do
+       campo. So o estado do botao depende disto, e ele e acertado na mao. */
+    msg.texto.valor = campoTexto.value;
+    const b = el('btnTextoConfirma');
+    if (b) b.disabled = !String(campoTexto.value || '').trim();
+  });
+  const btnTexto = el('btnTextoConfirma');
+  if (btnTexto) btnTexto.addEventListener('click', function () {
+    const { dia, valor } = msg.texto;
+    msg.texto = null;
+    pedirNasMensagens('/radar/agendadas/texto',
+      { dia, textos: { primeira_conversa: valor, retomada: valor } }, function (r) {
+        return Number(r.sem_valores || 0)
+          ? t('rd.msg_texto_parte').replace('{{n}}', Number(r.mexidas))
+              .replace('{{f}}', Number(r.sem_valores))
+          : t('rd.msg_texto_trocado').replace('{{n}}', Number(r.mexidas));
+      });
+  });
+  const btnTextoX = el('btnTextoCancela');
+  if (btnTextoX) btnTextoX.addEventListener('click', function () { msg.texto = null; desenhar(); });
+
+  area.querySelectorAll('[data-marcar-msg]').forEach(function (cx) {
+    cx.addEventListener('change', function () {
+      const id = Number(cx.dataset.marcarMsg);
+      const i = msg.marcadas.indexOf(id);
+      if (cx.checked && i < 0) msg.marcadas.push(id);
+      if (!cx.checked && i >= 0) msg.marcadas.splice(i, 1);
+      msg.armado = null; desenhar();
+    });
+  });
+  const btnAdiar = el('btnAdiarMarcadas');
+  if (btnAdiar) btnAdiar.addEventListener('click', function () {
+    msg.movendo = msg.movendo && msg.movendo.tipo === 'marcadas'
+      ? null : { tipo: 'marcadas', dia: null, para: '' };
+    msg.armado = null; desenhar();
+  });
+  const campoAdiar = el('campoAdiarMarcadas');
+  if (campoAdiar) campoAdiar.addEventListener('change', function () {
+    msg.movendo.para = campoAdiar.value; desenhar();
+  });
+  const btnAdiarOk = el('btnAdiarConfirma');
+  if (btnAdiarOk) btnAdiarOk.addEventListener('click', function () {
+    const para = msg.movendo.para;
+    msg.movendo = null;
+    pedirNasMensagens('/radar/agendadas/adiar', { ids: [...msg.marcadas], para }, function (r) {
+      return Number(r.nao_couberam || 0)
+        ? t('rd.msg_adiadas_parte').replace('{{n}}', Number(r.adiadas))
+            .replace('{{f}}', Number(r.nao_couberam))
+        : t('rd.msg_adiadas').replace('{{n}}', Number(r.adiadas));
+    });
+  });
+  const btnCancelaM = el('btnCancelarMarcadas');
+  if (btnCancelaM) btnCancelaM.addEventListener('click', function () {
+    if (msg.armado !== 'marcadas') { msg.armado = 'marcadas'; desenhar(); return; }
+    pedirNasMensagens('/radar/agendadas/cancelar', { ids: [...msg.marcadas] }, function (r) {
+      return t('rd.msg_canceladas').replace('{{n}}', Number(r.canceladas || 0));
+    });
+  });
+
+  /* ★★★★ REFAZER O RITMO USA A MESMA GAVETA DO AGENDAMENTO, e nao uma
+     segunda: dois lugares para escolher dias da semana divergem na primeira
+     regra nova, e a 112 acabou de acrescentar feriados a esse calculo. */
+  const btnRitmo = el('btnRitmo');
+  if (btnRitmo) btnRitmo.addEventListener('click', function () { abrirAgendadas(); });
+}
+
+function trocarVista(qual){
+  if (vista === qual) return;
+  vista = qual;
+  msg.movendo = null; msg.texto = null; msg.armado = null;
+  desenhar();
+  if (qual === 'mensagens') carregarMensagens();
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -1244,6 +1696,31 @@ let zapRelogio = null;
 /* ★★★ o que ja esta marcado para sair, carregado junto com a lista: o botao da
    barra precisa do numero para existir, e sumir quando nao ha nada. */
 let agendadas = { total: 0, dias: [], teto: 40 };
+
+/* ═══════════════════════════════════════════════════════════════════════
+   A ABA MENSAGENS (leva 113)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE PEDIU UM CONTADOR DE ENTREGUES, E A PRIMEIRA DESCOBERTA FOI QUE O
+   SISTEMA NAO SABIA RESPONDER. Ate agora "enviado" queria dizer uma coisa so:
+   a Evolution aceitou. Numero certo sem WhatsApp, aparelho desligado, bloqueio
+   do lado de la — tudo aparecia como enviado. Um numero chamado "entregues"
+   lendo essa coluna seria a quinta promessa falsa do dia, e a mais cara,
+   porque e com ele que se decide se a prospeccao esta funcionando.
+
+   ★★★★★ POR ISSO "SEM RECIBO" E UMA CONTAGEM A PARTE, e nao um zero somado a
+   "nao entregues". Recibo que nao chega e informacao incompleta, nao e falha
+   de entrega: a tela diz as duas coisas com nomes diferentes.
+
+   ★★★★ A ABA E IRMA DA LISTA, E NAO MAIS UM RECORTE. Os recortes (fila, nunca
+   tocados, agendados) respondem "quais empresas"; esta responde "o que esta
+   marcado para sair". Pendurar uma na outra faria o filtro de empresa mandar
+   na contagem de mensagem, que sao perguntas diferentes. */
+let vista = 'lista';
+let msg = {
+  carregando: false, erro: null, contadores: {}, dias: [], recibo_chegando: false,
+  sem_id_guardado: 0, aberto: null, mensagens: [], marcadas: [],
+  trabalhando: false, aviso: null, armado: null,
+};
 /* ★★★★ OS DIAS PADRAO SAO SEGUNDA A SEXTA, E SAO SO O PADRAO. Ele respondeu
    "o usuario define" quando perguntei sobre fim de semana, e a base e de lojas
    de calcados, que trabalham sabado. Entao os sete dias ficam na tela, com
