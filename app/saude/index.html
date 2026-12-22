@@ -177,6 +177,10 @@ function frasesDo(s) {
         : t2('sd.tk_esperando').replace('{{n}}', n(s.esperando)).replace('{{horas}}', n(s.mais_antigo_h)),
       num: n(s.esperando) };
   }
+  if (s.chave === 'cofre') {
+    return { nome: t2('sd.cf'), frase: t2('sd.cf_' + (s.caso || 'sem_chave')).replace('{{n}}', n(s.abertos)),
+      num: Number(s.abertos) > 0 ? n(s.abertos) : '' };
+  }
   if (s.chave === 'backup') {
     return { nome: t2('sd.bk'),
       frase: t2('sd.bk_' + (s.caso || 'nunca')).replace('{{horas}}', n(s.horas)).replace('{{n}}', n(s.abertos)),
