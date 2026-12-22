@@ -927,6 +927,57 @@ function painelDasMensagens(){
   }
   html += '</div>';
 
+  /* ═══════════════════════════════════════════════════════════════════
+     A FILA QUE BRIGA COM AS REGRAS DE HOJE (leva 115)
+     ═══════════════════════════════════════════════════════════════════
+     ★★★★★ AS REGRAS CHEGARAM DEPOIS DA FILA, E A FILA NAO SOUBE. As 287
+     mensagens foram agendadas pela leva 111, que nao conhecia feriado (112)
+     nem janela (114). Resultado: dez mensagens frias marcadas para o dia de
+     NATAL, dez para 1 de janeiro, e as 287 todas na mesma hora, que e a
+     rajada que a 114 consertou para lote novo.
+
+     ★★★★★ CADA LEVA CONSERTOU O PLANEJADOR, E NENHUMA CONSERTOU O PLANEJADO.
+     Isso nao e defeito de nenhuma delas: remarcar sozinho o que ja estava
+     combinado seria pior, porque o ritmo e a escolha de quem manda. O que
+     faltava era a tela DIZER, em vez de deixar descobrir no dia 25 pelo
+     WhatsApp de quem recebeu. */
+  const cf = msg.conflitos || { dias: [], quantas: 0 };
+  if (cf.quantas) {
+    html += '<div class="cartao" style="margin-top:14px;border-color:var(--erro)">' +
+      '<div class="cartao-titulo" style="color:var(--erro)">' +
+        esc(t('rd.msg_conflito_titulo').replace('{{n}}', cf.quantas)) + '</div>' +
+      '<div class="cartao-sub" style="margin-top:4px">' +
+        esc(t('rd.msg_conflito_sub')) + '</div>' +
+      '<div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">' +
+      cf.dias.slice(0, 12).map(function (d) {
+        return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px">' +
+          '<strong style="min-width:150px">' + esc(dataLonga(d.dia)) + '</strong>' +
+          '<span>' + esc(t('rd.msg_conflito_linha')
+            .replace('{{n}}', d.quantas)
+            .replace('{{m}}', d.motivos.map(function (x) { return t('rd.msg_mot_' + x); }).join(', '))) +
+            (d.nome ? ' (' + esc(d.nome) + ')' : '') + '</span>' +
+          '<button class="btn btn-fantasma" data-mover-dia="' + esc(d.dia) + '"' +
+            (msg.trabalhando ? ' disabled' : '') + ' style="padding:2px 10px;font-size:12px">' +
+            esc(t('rd.msg_mover')) + '</button>' +
+          '</div>';
+      }).join('') +
+      (cf.dias.length > 12
+        ? '<div class="cartao-sub" style="font-size:12px">' +
+          esc(t('rd.msg_e_mais').replace('{{n}}', cf.dias.length - 12)) + '</div>'
+        : '') +
+      '</div>' +
+      /* ★★★ o caminho para resolver TUDO de uma vez fica aqui, e nao escondido
+         na secao de baixo: quem acabou de ler que ha mensagem marcada para o
+         Natal quer o botao ali. */
+      '<div style="margin-top:12px">' +
+        '<button class="btn btn-secundario" id="btnRitmoConflito"' +
+          (msg.trabalhando ? ' disabled' : '') + '>' +
+          icone(ICO.relogio, 14) + ' ' + esc(t('rd.msg_refazer_ritmo')) + '</button>' +
+        '<span class="cartao-sub" style="margin-left:10px;font-size:12px">' +
+          esc(t('rd.msg_conflito_ritmo')) + '</span>' +
+      '</div></div>';
+  }
+
   /* ★★★★★ A BARRA DA SELECAO FICA NO TOPO, fora de qualquer dia. Ele pediu
      "editar em massa com base na selecao", e a selecao agora atravessa os
      dias: sem uma barra que vive acima deles, marcar 5 no dia 22 e 7 no dia
@@ -1219,6 +1270,7 @@ async function carregarMensagens(){
     msg.recibo_chegando = !!r.recibo_chegando;
     msg.sem_id_guardado = Number(r.sem_id_guardado || 0);
     if (r.janela) msg.janela = r.janela;
+    msg.conflitos = r.conflitos || { dias: [], quantas: 0 };
     if (r.pode_mexer !== undefined) agendadas.pode_mexer = !!r.pode_mexer;
     if (r.teto) agendadas.teto = Number(r.teto);
   } catch (e) {
@@ -1457,6 +1509,8 @@ function ligarMensagens(){
      regra nova, e a 112 acabou de acrescentar feriados a esse calculo. */
   const btnRitmo = el('btnRitmo');
   if (btnRitmo) btnRitmo.addEventListener('click', function () { abrirAgendadas(); });
+  const btnRitmoC = el('btnRitmoConflito');
+  if (btnRitmoC) btnRitmoC.addEventListener('click', function () { abrirAgendadas(); });
 }
 
 function trocarVista(qual){

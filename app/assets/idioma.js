@@ -1200,6 +1200,15 @@ const TEXTOS = {
     'rd.fer_tirar_dia': 'Nao disparar neste dia, agora e nos proximos lotes',
     // ── a aba Mensagens · leva 113 ──────────────────────────────────────
     // ── leva 114 ────────────────────────────────────────────────────────
+    // ── leva 115 ────────────────────────────────────────────────────────
+    'rd.msg_conflito_titulo': '{{n}} mensagem(ns) marcada(s) para um dia ou horario que a conta nao usa mais',
+    'rd.msg_conflito_sub': 'Elas foram agendadas antes destas regras existirem, e continuam com o dia e a hora que receberam na epoca.',
+    'rd.msg_conflito_linha': '{{n}} mensagem(ns): {{m}}',
+    'rd.msg_conflito_ritmo': 'Remarca tudo o que ainda nao saiu, ja pulando feriado e espalhando pela janela.',
+    'rd.msg_mot_feriado': 'e feriado',
+    'rd.msg_mot_bloqueado': 'a conta bloqueou esse dia',
+    'rd.msg_mot_fora_da_janela': 'fora do horario da conta',
+    'rd.msg_mot_mesma_hora': 'todas na mesma hora, uma atras da outra',
     'rd.contatados': 'Ja contatadas',
     'rd.msg_respondeu': 'Respondeu',
     'rd.msg_ela_respondeu': 'Ela respondeu',
@@ -3176,6 +3185,15 @@ const TEXTOS = {
     'rd.fer_tirar_dia': 'Do not send on this day, now and in the next batches',
     // ── the Messages tab · leva 113 ─────────────────────────────────────
     // ── leva 114 ────────────────────────────────────────────────────────
+    // ── leva 115 ────────────────────────────────────────────────────────
+    'rd.msg_conflito_titulo': '{{n}} message(s) set for a day or time the account no longer uses',
+    'rd.msg_conflito_sub': 'They were scheduled before these rules existed, and still carry the day and time they were given then.',
+    'rd.msg_conflito_linha': '{{n}} message(s): {{m}}',
+    'rd.msg_conflito_ritmo': 'Reschedules everything still queued, skipping holidays and spreading across the window.',
+    'rd.msg_mot_feriado': 'it is a public holiday',
+    'rd.msg_mot_bloqueado': 'the account blocked this day',
+    'rd.msg_mot_fora_da_janela': 'outside the account hours',
+    'rd.msg_mot_mesma_hora': 'all at the same time, back to back',
     'rd.contatados': 'Already contacted',
     'rd.msg_respondeu': 'Replied',
     'rd.msg_ela_respondeu': 'They replied',
@@ -5151,6 +5169,15 @@ const TEXTOS = {
     'rd.fer_tirar_dia': 'No enviar en este dia, ahora y en los proximos lotes',
     // ── la pestana Mensajes · leva 113 ──────────────────────────────────
     // ── leva 114 ────────────────────────────────────────────────────────
+    // ── leva 115 ────────────────────────────────────────────────────────
+    'rd.msg_conflito_titulo': '{{n}} mensaje(s) marcado(s) para un dia u horario que la cuenta ya no usa',
+    'rd.msg_conflito_sub': 'Fueron agendados antes de que estas reglas existieran, y mantienen el dia y la hora que recibieron entonces.',
+    'rd.msg_conflito_linha': '{{n}} mensaje(s): {{m}}',
+    'rd.msg_conflito_ritmo': 'Reagenda todo lo que aun no salio, saltando feriados y repartiendo por la franja horaria.',
+    'rd.msg_mot_feriado': 'es feriado',
+    'rd.msg_mot_bloqueado': 'la cuenta bloqueo ese dia',
+    'rd.msg_mot_fora_da_janela': 'fuera del horario de la cuenta',
+    'rd.msg_mot_mesma_hora': 'todos a la misma hora, uno tras otro',
     'rd.contatados': 'Ya contactadas',
     'rd.msg_respondeu': 'Respondio',
     'rd.msg_ela_respondeu': 'Ella respondio',
