@@ -202,6 +202,20 @@
         </div>
       </div>
 
+      <!-- ════════ O CODIGO DO APLICATIVO (leva 120) ════════ -->
+      <div id="caixaSegundo" style="display:none">
+        <div class="login-subtitle" style="margin-bottom:10px" data-idioma="lg.seg_titulo">Confirme que e voce</div>
+        <div id="erroSegundo"></div>
+        <p class="rec-explica" data-idioma="lg.seg_explica">Digite o codigo de 6 digitos que aparece no seu aplicativo autenticador.</p>
+        <div class="campo">
+          <label for="segCodigo" data-idioma="lg.seg_codigo">Codigo</label>
+          <input type="text" id="segCodigo" autocomplete="one-time-code" inputmode="numeric" maxlength="7" placeholder="000000" class="campo-codigo">
+        </div>
+        <button class="btn btn-principal btn-bloco btn-login" id="btnSegundo" data-idioma="lg.entrar">Entrar</button>
+        <div class="forgot"><a href="#" id="linkReserva" data-idioma="lg.seg_sem_celular">Estou sem o celular, usar um codigo de reserva</a></div>
+        <div class="linha-rodape"><a href="#" id="linkVoltarDoSeg" data-idioma="lg.seg_voltar">Voltar</a></div>
+      </div>
+
       <!-- ════════ RECUPERAR A SENHA ════════ -->
       <!-- ★★★★★ A TERCEIRA CAIXA, que o comentario no alto deste arquivo
            promete desde a leva 1 e que nunca existiu. Ate a leva 16 o
@@ -396,11 +410,11 @@ document.querySelectorAll('.olho').forEach(function (b) {
    e uma `mostrarRecuperar(true)` separadas, abrir uma nao fecharia a outra, e
    duas caixas apareceriam juntas no mesmo cartao. Dizer QUAL abrir nao deixa
    esse estado existir. */
-const CAIXAS = ['caixaEntrar', 'caixaCriar', 'caixaRecuperar'];
-const PRIMEIRO_CAMPO = { caixaEntrar:'email', caixaCriar:'cadNome', caixaRecuperar:'recEmail' };
+const CAIXAS = ['caixaEntrar', 'caixaCriar', 'caixaRecuperar', 'caixaSegundo'];
+const PRIMEIRO_CAMPO = { caixaEntrar:'email', caixaCriar:'cadNome', caixaRecuperar:'recEmail', caixaSegundo:'segCodigo' };
 function mostrar(qual){
   CAIXAS.forEach(function(c){ el(c).style.display = (c === qual) ? '' : 'none'; });
-  limpar('erroEntrar'); limpar('erroCriar'); limpar('erroRec'); limpar('avisoRec');
+  limpar('erroEntrar'); limpar('erroCriar'); limpar('erroRec'); limpar('avisoRec'); limpar('erroSegundo');
   const campo = el(PRIMEIRO_CAMPO[qual]);
   if (campo) campo.focus();
 }
@@ -428,6 +442,40 @@ el('cadDocumento').addEventListener('input', function(){
   this.value = v;
 });
 
+/* ── a segunda etapa ───────────────────────────────────────────────────── */
+/* ★★★★ AS TRES ENTRADAS CAEM AQUI (senha, Google e depois de trocar a senha):
+   o servidor responde `segundo_passo` e nao manda sessao nenhuma. */
+let desafio = null;
+function pedirSegundo(r){
+  desafio = r.desafio; reserva(false); el('segCodigo').value = '';
+  ocupado(el('btnEntrar'), false, t('lg.entrar')); mostrar('caixaSegundo');
+}
+function reserva(sim){
+  const c = el('segCodigo');
+  c.dataset.reserva = sim ? '1' : ''; c.value = '';
+  c.maxLength = sim ? 14 : 7; c.placeholder = sim ? 'XXXXX-XXXXX' : '000000'; c.inputMode = sim ? 'text' : 'numeric';
+  el('linkReserva').textContent = t(sim ? 'lg.seg_com_celular' : 'lg.seg_sem_celular');
+}
+async function segundo(){
+  limpar('erroSegundo');
+  const codigo = el('segCodigo').value.trim();
+  if (codigo.replace(/[^0-9A-Za-z]/g, '').length < (el('segCodigo').dataset.reserva ? 10 : 6)) return erro('erroSegundo', t('lg.seg_curto'));
+  ocupado(el('btnSegundo'), true, t('lg.entrando'));
+  try {
+    const r = await chamar('/auth/segundo-passo', { method:'POST', body: JSON.stringify({ desafio, codigo }) });
+    Sessao.guardar(r.token, r.usuario);
+    window.location.href = r.completar ? '../completar/' : '/app/';
+  } catch (e) {
+    ocupado(el('btnSegundo'), false, t('lg.entrar'));
+    if (e.dados && e.dados.recomecar) { mostrar('caixaEntrar'); el('senha').value = ''; return erro('erroEntrar', e.message); }
+    erro('erroSegundo', e.message); el('segCodigo').value = ''; el('segCodigo').focus();
+  }
+}
+el('btnSegundo').addEventListener('click', segundo);
+el('segCodigo').addEventListener('keydown', e => { if (e.key === 'Enter') segundo(); });
+el('linkReserva').addEventListener('click', function(e){ e.preventDefault(); reserva(!el('segCodigo').dataset.reserva); el('segCodigo').focus(); });
+el('linkVoltarDoSeg').addEventListener('click', function(e){ e.preventDefault(); desafio = null; el('senha').value = ''; mostrar('caixaEntrar'); });
+
 /* ── entrar ────────────────────────────────────────────────────────────── */
 async function entrar(){
   limpar('erroEntrar');
@@ -438,6 +486,7 @@ async function entrar(){
   ocupado(el('btnEntrar'), true, t('lg.entrando'));
   try {
     const r = await chamar('/auth/entrar', { method:'POST', body: JSON.stringify({ email, senha }) });
+    if (r.segundo_passo) return pedirSegundo(r);
     Sessao.guardar(r.token, r.usuario);
     window.location.href = '/app/';
   } catch (e) {
@@ -579,6 +628,7 @@ async function entrarComGoogle(resposta){
       method: 'POST',
       body: JSON.stringify({ credential: resposta.credential }),
     });
+    if (r.segundo_passo) return pedirSegundo(r);
     Sessao.guardar(r.token, r.usuario);
     // ★★★ quem veio do Google ainda nao tem documento nem celular: a tela
     //   seguinte pede isso antes de soltar a pessoa no sistema.
@@ -658,6 +708,7 @@ el('btnTrocarSenha').addEventListener('click', async function(){
     const r = await chamar('/auth/entrar', {
       method:'POST', body: JSON.stringify({ email: endereco, senha: nova }),
     });
+    if (r.segundo_passo) { ocupado(el('btnTrocarSenha'), false, t('lg.rec_trocar')); return pedirSegundo(r); }
     Sessao.guardar(r.token, r.usuario);
     window.location.href = '/app/';
   } catch (e) {

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="sg.titulo">Seguranca · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.cartao-seg{ background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio); padding:22px 24px; max-width:640px; }
+.cartao-seg h2{ font-size:17px; margin:0 0 6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.cartao-seg p{ font-size:13.5px; line-height:1.6; color: var(--texto-2); margin:0 0 16px; }
+.cartao-seg .campo{ max-width:320px; }
+.marca{ font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:99px; border:1px solid var(--borda-forte); color: var(--texto-3); }
+.marca.ligada{ color: var(--verde); border-color: var(--verde); }
+.passos-seg{ margin:0 0 18px; padding-left:20px; font-size:13.5px; line-height:1.75; color: var(--texto-2); }
+.qr-branco{ display:inline-block; background:#fff; padding:10px; border-radius:14px; line-height:0; margin:0 0 14px; }
+.qr-branco canvas{ width:210px; height:210px; display:block; }
+.na-mao{ font-size:13px; color: var(--texto-3); margin:0 0 18px; line-height:1.6; }
+.na-mao code{ display:block; margin-top:6px; font-size:14px; letter-spacing:.08em; color: var(--texto); word-break:break-all; user-select:all; }
+.cod-6{ font-size:20px; letter-spacing:.3em; font-variant-numeric:tabular-nums; }
+.reservas{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; max-width:380px; margin:0 0 18px; padding:0; list-style:none; }
+.reservas li{ border:1px solid var(--borda-forte); border-radius:10px; padding:10px 12px; font-size:14.5px; letter-spacing:.06em; text-align:center; font-variant-numeric:tabular-nums; user-select:all; }
+.linha-botoes{ display:flex; gap:10px; flex-wrap:wrap; }
+.linha-botoes .btn{ padding:10px 16px; }
+</style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="conteudo">
+  <header class="topo"><h1 id="tituloTela"></h1><div class="topo-dir"></div></header>
+  <main class="area" id="area"><div class="esqueleto" style="height:160px;max-width:640px"></div></main>
+</div>
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/aviso.js" defer></script>
+<script src="../assets/menu.js"></script>
+<script src="../assets/qr.js"></script>
+<script>
+'use strict';
+if (!Sessao.exigir()) throw new Error('sem sessao');
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+Menu.montar('seguranca');
+el('tituloTela').textContent = t('sg.titulo');
+
+const ICO_ERRO = '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>';
+const ICO_CERTO = '<path d="M20 6L9 17l-5-5"></path>';
+function caixa(tom, texto){
+  return '<div class="aviso aviso-' + tom + '" role="' + (tom === 'erro' ? 'alert' : 'status') + '"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    (tom === 'certo' ? ICO_CERTO : ICO_ERRO) + '</svg><span>' + esc(texto) + '</span></div>';
+}
+let estado = null, dica = null;
+const cartao = (dentro) => { el('area').innerHTML = '<div id="recado">' + (dica ? caixa('certo', dica) : '') + '</div><div class="cartao-seg">' + dentro + '</div>'; dica = null; };
+const erro = (texto) => { el('recado').innerHTML = caixa('erro', texto); el('recado').scrollIntoView({ block: 'nearest' }); };
+const campoSenha = () => estado.tem_senha ? '<div class="campo"><label for="sgSenha">' + esc(t('sg.senha')) + '</label><input type="password" id="sgSenha" autocomplete="current-password"></div>' : '';
+const campoCodigo = (rotulo, seis) => '<div class="campo"><label for="sgCodigo">' + esc(rotulo) + '</label><input type="text" id="sgCodigo" autocomplete="one-time-code"' + (seis ? ' class="cod-6" inputmode="numeric" maxlength="7" placeholder="000000"' : ' maxlength="14"') + '></div>';
+const valor = (id) => el(id) ? el(id).value : '';
+
+/* um botao, uma chamada: trava enquanto espera, e o erro sai na caixa dele */
+function ligar(id, fazer){
+  const b = el(id); if (!b) return;
+  const vai = async function () {
+    if (b.disabled) return; b.disabled = true; el('recado').innerHTML = '';
+    try { await fazer(); } catch (e) { erro(e.message); b.disabled = false; }
+  };
+  b.addEventListener('click', vai);
+  el('area').querySelectorAll('input').forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && b.classList.contains('btn-principal')) vai(); }));
+}
+const cancelar = () => '<button class="btn btn-secundario" id="btnVoltar">' + esc(t('sg.cancelar')) + '</button>';
+const post = (rota, corpo) => chamar('/auth/duas-etapas/' + rota, { method: 'POST', body: JSON.stringify(corpo || {}) });
+
+function inicio(){
+  if (estado.ativo) {
+    cartao('<h2>' + esc(t('sg.nome')) + '<span class="marca ligada">' + esc(t('sg.ligada')) + '</span></h2><p>' + esc(t('sg.ligada_sub').replace('{{n}}', estado.reservas)) + '</p>' +
+      '<div class="linha-botoes"><button class="btn btn-secundario" id="btnReservas">' + esc(t('sg.novas')) + '</button><button class="btn btn-perigo" id="btnDesligar">' + esc(t('sg.desligar')) + '</button></div>');
+    el('btnReservas').addEventListener('click', telaReservas); el('btnDesligar').addEventListener('click', telaDesligar);
+    return;
+  }
+  cartao('<h2>' + esc(t('sg.nome')) + '<span class="marca">' + esc(t('sg.desligada')) + '</span></h2><p>' + esc(t('sg.explica')) + '</p>' + campoSenha() +
+    '<div class="linha-botoes"><button class="btn btn-principal" id="btnComecar">' + esc(t('sg.ligar')) + '</button></div>');
+  ligar('btnComecar', async () => telaQr(await post('comecar', { senha: valor('sgSenha') })));
+}
+function telaQr(r){
+  cartao('<h2>' + esc(t('sg.nome')) + '</h2><ol class="passos-seg"><li>' + esc(t('sg.p1')) + '</li><li>' + esc(t('sg.p2')) + '</li><li>' + esc(t('sg.p3')) + '</li></ol>' +
+    '<div class="qr-branco" id="qrCaixa"><canvas id="qr"></canvas></div>' +
+    '<div class="na-mao"><a href="' + esc(r.endereco) + '">' + esc(t('sg.no_celular')) + '</a><br>' + esc(t('sg.na_mao')) + '<code>' + esc(r.segredo.replace(/(.{4})/g, '$1 ').trim()) + '</code></div>' +
+    campoCodigo(t('sg.codigo'), true) +
+    '<div class="linha-botoes"><button class="btn btn-principal" id="btnConfirmar">' + esc(t('sg.confirmar')) + '</button>' + cancelar() + '</div>');
+  if (!window.qrDoPix || !window.qrDoPix(el('qr'), r.endereco)) el('qrCaixa').style.display = 'none';
+  ligar('btnConfirmar', async () => { const x = await post('confirmar', { codigo: valor('sgCodigo') }); dica = t('sg.ligou'); mostrarReservas(x.reservas); });
+  el('btnVoltar').addEventListener('click', inicio); el('sgCodigo').focus();
+}
+function mostrarReservas(lista){
+  cartao('<h2>' + esc(t('sg.res_titulo')) + '</h2><p>' + esc(t('sg.res_sub')) + '</p><ul class="reservas">' + lista.map((c) => '<li>' + esc(c) + '</li>').join('') + '</ul>' +
+    '<div class="linha-botoes"><button class="btn btn-secundario" id="btnCopiar">' + esc(t('sg.copiar')) + '</button><button class="btn btn-principal" id="btnGuardei">' + esc(t('sg.guardei')) + '</button></div>');
+  el('btnCopiar').addEventListener('click', async function () {
+    try { await navigator.clipboard.writeText(lista.join('\n')); this.textContent = t('sg.copiou'); } catch (e) { erro(t('sg.nao_copiou')); }
+  });
+  el('btnGuardei').addEventListener('click', carregar);
+}
+function telaReservas(){
+  cartao('<h2>' + esc(t('sg.novas')) + '</h2><p>' + esc(t('sg.novas_sub')) + '</p>' + campoCodigo(t('sg.codigo'), true) +
+    '<div class="linha-botoes"><button class="btn btn-principal" id="btnGerar">' + esc(t('sg.gerar')) + '</button>' + cancelar() + '</div>');
+  ligar('btnGerar', async () => mostrarReservas((await post('reservas', { codigo: valor('sgCodigo') })).reservas));
+  el('btnVoltar').addEventListener('click', inicio); el('sgCodigo').focus();
+}
+function telaDesligar(){
+  cartao('<h2>' + esc(t('sg.desligar')) + '</h2><p>' + esc(t('sg.desligar_sub')) + '</p>' + campoSenha() + campoCodigo(t('sg.codigo_ou'), false) +
+    '<div class="linha-botoes"><button class="btn btn-perigo" id="btnConfirmarDesligar">' + esc(t('sg.desligar')) + '</button>' + cancelar() + '</div>');
+  ligar('btnConfirmarDesligar', async () => { await post('desligar', { senha: valor('sgSenha'), codigo: valor('sgCodigo') }); dica = t('sg.desligou'); await carregar(); });
+  el('btnVoltar').addEventListener('click', inicio);
+}
+async function carregar(){
+  try { estado = await chamar('/auth/duas-etapas'); inicio(); }
+  catch (e) { el('area').innerHTML = caixa('erro', e.message); }
+}
+carregar();
+</script>
+</body>
+</html>

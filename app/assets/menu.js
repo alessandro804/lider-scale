@@ -171,6 +171,13 @@ function gotaDaPessoa() {
         '<path d="M9 21v-6h6v6"></path></svg>' +
       t('pessoa.dados') + '</a>';
 
+  // ★★★ de todos os papeis: a senha que vaza pode ser a de qualquer um
+  const seguranca =
+    '<a class="gota-item" href="/app/seguranca/">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>' +
+      t('pessoa.seguranca') + '</a>';
+
   // ★★★★ A AJUDA SAIU DO RELOGIO NA LEVA 32, e ela era promessa dupla: o item
   //   apagado aqui e a tela de Tickets no menu do super ADM. Uma precisa da
   //   outra para existir, porque pedido que ninguem atende e pior que nao ter
@@ -214,6 +221,7 @@ function gotaDaPessoa() {
     '<div class="gota-risca"></div>' +
     meus +
     plano +
+    seguranca +
     ajuda +
     '<div class="gota-risca"></div>' +
     '<button class="gota-item sair" data-sair="1">' +
