@@ -420,6 +420,7 @@
     <h2 id="agTitulo"></h2>
     <div class="sub" id="agSub"></div>
     <div id="agAviso"></div>
+    <div id="agRitmo"></div>
     <div id="agCorpo"></div>
     <div class="pe">
       <button class="btn btn-secundario" id="btnFecharAgenda"></button>
@@ -2698,6 +2699,153 @@ function abrirAgendadas(){
   el('btnCancelarTudo').textContent = t('rd.ag_cancelar_tudo');
   desenharAgendadas();
   el('gavetaAgenda').classList.add('aberta');
+  abrirRitmo();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   REFAZER O RITMO (leva 116)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ O BOTAO EXISTIA DESDE A 113 E NAO FAZIA NADA: abria esta gaveta, que
+   so listava. A rota tinha suite, o botao tinha suite, e ninguem cobrava que
+   um chamasse o outro.
+
+   ★★★★ O PLANO APARECE ANTES, com as datas, e o botao so liga quando o plano
+   na tela e o da escolha atual: remarcar centenas de mensagens as cegas seria
+   trocar uma surpresa por outra. */
+let ritmo = null;
+let ritmoPedido = 0;
+
+function abrirRitmo(){
+  if (!agendadas.total) { ritmo = null; el('agRitmo').innerHTML = ''; return; }
+  ritmo = { dias: DIAS_PADRAO.slice(), porDia: Number(agendadas.teto || 40),
+            plano: null, pulados: [], quantas: 0, erro: null, trabalhando: false };
+  desenharRitmo();
+  previaDoRitmo();
+}
+
+function corpoDoRitmo(){
+  const c = { agenda: { dias: ritmo.dias } };
+  if (agendadas.pode_mexer && Number(ritmo.porDia) !== Number(agendadas.teto)) c.por_dia = Number(ritmo.porDia);
+  return c;
+}
+
+function desenharRitmo(){
+  const cal = agendadas.calendario || {};
+  const trava = agendadas.pode_mexer && agendadas.calendario ? '' : ' disabled';
+  el('agRitmo').innerHTML = '<div class="zap-grupo">' +
+    '<label>' + esc(t('rd.msg_refazer_ritmo')) + '</label>' +
+    '<div class="por-dia"><span>' + esc(t('rd.ag_por_dia')) + '</span>' +
+      '<input id="ritmoPorDia" type="number" min="1" max="500" value="' + esc(ritmo.porDia) + '"' +
+      (agendadas.pode_mexer ? '' : ' disabled') + '></div>' +
+    '<div class="dias">' + ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'].map(function (d) {
+      const on = ritmo.dias.indexOf(d) >= 0;
+      return '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" data-ritmo-dia="' + d + '"' +
+        (on ? ' checked' : '') + '><span>' + esc(t('rd.dia_' + d)) + '</span></label>';
+    }).join('') + '</div>' +
+    '<div class="feriados">' +
+      '<label><input type="checkbox" id="ritmoFeriados"' + (cal.pular_feriados ? ' checked' : '') + trava + '>' +
+        '<span>' + esc(t('rd.fer_nacionais')) + '</span></label>' +
+      '<label><input type="checkbox" id="ritmoFacultativos"' + (cal.pular_facultativos ? ' checked' : '') + trava + '>' +
+        '<span>' + esc(t('rd.fer_facultativos')) + '</span></label>' +
+    '</div>' +
+    '<div id="ritmoPlano"></div>' +
+    '<button class="btn btn-principal" id="btnRemarcar" style="margin-top:12px" disabled></button>' +
+    '</div>';
+
+  /* ★★★ enquanto digita, e nao ao sair do campo: com `change`, quem digitava e
+     clicava direto em Remarcar perdia o clique, porque sair do campo refazia
+     a previa e desligava o botao no meio dele. */
+  let espera = null;
+  el('ritmoPorDia').addEventListener('input', function () {
+    ritmo.porDia = Number(el('ritmoPorDia').value);
+    ritmoPedido++; ritmo.plano = null; ritmo.erro = null; pintarRitmo();
+    clearTimeout(espera); espera = setTimeout(previaDoRitmo, 400);
+  });
+  el('agRitmo').querySelectorAll('[data-ritmo-dia]').forEach(function (cx) {
+    cx.addEventListener('change', function () {
+      const d = cx.getAttribute('data-ritmo-dia');
+      ritmo.dias = ritmo.dias.filter(function (x) { return x !== d; });
+      if (cx.checked) ritmo.dias.push(d);
+      cx.parentNode.className = cx.checked ? 'on' : '';
+      previaDoRitmo();
+    });
+  });
+  [['ritmoFeriados', 'pular_feriados'], ['ritmoFacultativos', 'pular_facultativos']].forEach(function (par) {
+    el(par[0]).addEventListener('change', async function () {
+      const mudanca = {}; mudanca[par[1]] = el(par[0]).checked;
+      ritmo.plano = null; pintarRitmo();
+      try {
+        const r = await chamar('/radar/calendario', { method: 'PUT', body: JSON.stringify(mudanca) });
+        agendadas.calendario = r.calendario || agendadas.calendario;
+        desenharAgendadas();
+        await previaDoRitmo();
+      } catch (e) {
+        el(par[0]).checked = !el(par[0]).checked;
+        ritmo.erro = (e && e.dados && e.dados.erro) || e.message; pintarRitmo();
+      }
+    });
+  });
+  el('btnRemarcar').addEventListener('click', remarcarTudo);
+  pintarRitmo();
+}
+
+function pintarRitmo(){
+  const alvo = el('ritmoPlano'), b = el('btnRemarcar');
+  if (!alvo || !b || !ritmo) return;
+  b.disabled = !ritmo.plano || ritmo.trabalhando;
+  b.textContent = t('rd.ritmo_remarcar').replace('{{n}}', ritmo.quantas || agendadas.total);
+  if (ritmo.erro) { alvo.innerHTML = caixa('erro', ritmo.erro); return; }
+  if (!ritmo.plano) { alvo.innerHTML = '<div class="ajuda">' + esc(t('rd.ritmo_calculando')) + '</div>'; return; }
+  const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
+  const dia = function (x) {
+    return new Date(x + 'T12:00:00').toLocaleDateString(lingua, { weekday: 'short', day: '2-digit', month: '2-digit' });
+  };
+  const p = ritmo.plano;
+  let html = '<div class="ajuda">' + esc(t('rd.ritmo_resumo')
+    .replace('{{n}}', ritmo.quantas).replace('{{d}}', p.length)
+    .replace('{{i}}', dia(p[0].data)).replace('{{f}}', dia(p[p.length - 1].data))) + '</div>';
+  if (ritmo.pulados.length) {
+    html += '<div class="pulados">' + esc(t('rd.fer_pulados')) + ' ' + ritmo.pulados.map(function (x) {
+      return '<b>' + esc(dia(x.data)) + '</b> ' + esc(x.nome || t('rd.fer_dia_da_conta'));
+    }).join(' · ') + '</div>';
+  }
+  alvo.innerHTML = html;
+}
+
+async function previaDoRitmo(){
+  const meu = ++ritmoPedido;
+  ritmo.plano = null; ritmo.erro = null; pintarRitmo();
+  if (!ritmo.dias.length) { ritmo.erro = t('rd.ritmo_sem_dia'); pintarRitmo(); return; }
+  try {
+    const r = await chamar('/radar/agendadas/redistribuir', { method: 'POST',
+      body: JSON.stringify(Object.assign({ so_previa: true }, corpoDoRitmo())) });
+    /* ★★★ resposta atrasada de uma escolha que ja mudou nao pode ligar o botao. */
+    if (meu !== ritmoPedido || !ritmo) return;
+    ritmo.plano = r.plano || []; ritmo.pulados = r.pulados || []; ritmo.quantas = Number(r.quantas || 0);
+    if (!ritmo.plano.length) ritmo.plano = null;
+  } catch (e) {
+    if (meu !== ritmoPedido || !ritmo) return;
+    ritmo.erro = (e && e.dados && e.dados.erro) || e.message;
+  }
+  pintarRitmo();
+}
+
+async function remarcarTudo(){
+  if (!ritmo || !ritmo.plano || ritmo.trabalhando) return;
+  ritmo.trabalhando = true; pintarRitmo();
+  try {
+    const r = await chamar('/radar/agendadas/redistribuir', { method: 'POST', body: JSON.stringify(corpoDoRitmo()) });
+    await carregarAgendadas();
+    desenharAgendadas();
+    ritmo.trabalhando = false;
+    await previaDoRitmo();
+    el('agAviso').innerHTML = caixa('certo', t('rd.ritmo_feito').replace('{{n}}', Number(r.remarcadas || 0)));
+    if (vista === 'mensagens') await carregarMensagens();
+  } catch (e) {
+    ritmo.trabalhando = false;
+    ritmo.erro = (e && e.dados && e.dados.erro) || e.message;
+    pintarRitmo();
+  }
 }
 
 function abrirZapDoLote(){
