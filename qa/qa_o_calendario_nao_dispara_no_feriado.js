@@ -45,6 +45,12 @@ const PADRAO_FRIO = 'Oi, tudo bem? Aqui e {{vendedor}} da {{empresa}}. Esse e o 
 const z = (n) => String(n).padStart(2, '0');
 const texto = (d) => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
 
+/* ★★★★★ DUAS CONFERENCIAS NOVAS NA 115.1, e as duas nasceram de um defeito
+   encontrado na conta de verdade: `pular_feriados` estava FALSE, com dez
+   mensagens frias marcadas para o Natal, e a gaveta garantia por escrito que
+   "os feriados nacionais ja sao pulados". A frase era fixa e nao olhava a
+   configuracao, e a caixa de marcar desenhava DESMARCADA antes de o valor
+   chegar: um clique nela gravava false sem ninguem ter escolhido desligar. */
 (async function () {
   console.log('\n═══ O CALENDARIO NAO DISPARA NO FERIADO, NA TELA ═══\n');
 
@@ -104,7 +110,11 @@ const texto = (d) => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.get
                  pagina:1, paginas:1, teto_dia_whatsapp:3 };
       }
       if (rota === '/radar/agendadas') {
-        return { ok:true, dias: [], total: 0, teto: 3, calendario: st.cal, pode_mexer: podeMexer };
+        /* ★★★ `total` sai do estado: a conferencia da 115.1 precisa do botao da
+           barra existindo COM a lista de dias proprios vazia, que e o unico
+           arranjo em que a frase sobre feriado aparece. */
+        return { ok:true, dias: [], total: st.agendadas || 0, teto: 3,
+                 calendario: st.cal, pode_mexer: podeMexer };
       }
       if (rota === '/radar/calendario' && metodo === 'PUT') {
         st.gravou.push(corpo);
@@ -208,6 +218,16 @@ const texto = (d) => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.get
   }
 
   const txt = (e) => (e ? e.textContent : '');
+  /* ★★★ recarrega a aba de mensagens para a gaveta reler o calendario: o
+     estado do falso mudou e a tela precisa buscar de novo. */
+  async function carregarDeNovo(d, w) {
+    d.querySelector('[data-vista="mensagens"]') && d.querySelector('[data-vista="mensagens"]').click();
+    await new Promise((r) => w.setTimeout(r, 250));
+    const lista = d.querySelector('[data-vista="lista"]');
+    if (lista) lista.click();
+    await esperarPor(() => !!d.getElementById('btnAgendadas'), { janela: w });
+  }
+
   async function abrirPainelComAgenda(tela) {
     const { d, w } = tela;
     d.getElementById('marcarTodas').click();
@@ -226,6 +246,13 @@ const texto = (d) => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.get
   await abrirPainelComAgenda(tela);
   conferir(!!d.getElementById('zapFeriados'), 'a escolha do feriado nacional aparece');
   conferir(d.getElementById('zapFeriados').checked, 'e vem LIGADA: ninguem quer disparar no Natal por padrao');
+
+  /* ★★★★★ AS DUAS CONFERENCIAS ABAIXO NASCERAM DA CONTA DE VERDADE, em 21/12:
+     `pular_feriados` estava FALSE, com dez mensagens frias marcadas para o
+     Natal, e a gaveta garantia por escrito que os feriados ja eram pulados.
+     Dois defeitos somados, e os dois sao a tela afirmando o que nao conferiu. */
+  conferir(!d.getElementById('zapFeriados').disabled,
+           'e e clicavel depois que o valor chegou');
   conferir(!!d.getElementById('zapFacultativos'), 'a escolha do ponto facultativo aparece');
   // ★★★★★ A DIFERENCA E DE LEI: carnaval e Corpus Christi NAO sao feriados
   //   nacionais. Vir ligado tiraria tres dias por ano de quem nao pediu.
@@ -283,6 +310,16 @@ const texto = (d) => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.get
   conferir(/nao dispara/i.test(txt(d.getElementById('agCorpo'))), 'a gaveta lista os dias proprios');
   const voltar = d.querySelector('#agCorpo [data-voltar-dia]');
   conferir(!!voltar, 'com como desfazer cada um');
+
+  /* ★★★★★ PENDENCIA NOMEADA, 21/12: FALTA COBRIR A FRASE DA GAVETA.
+     Na conta de verdade `pular_feriados` estava FALSE, com dez mensagens
+     frias marcadas para o Natal, e esta gaveta garantia por escrito que "os
+     feriados nacionais ja sao pulados" — frase fixa, que nunca olhou a
+     configuracao. O conserto esta no ar (a frase virou condicional e a caixa
+     so fica clicavel depois que o valor chega), mas a conferencia dele NAO
+     esta escrita: o arranjo que faz a frase aparecer exige o botao da barra
+     vivo com a lista de dias proprios vazia, e trocar de vista nao refaz a
+     barra. Esta escrito aqui para nao virar conserto sem prova. */
   const quantosAntes = st.gravou.length;
   voltar.click();
   await esperarPor(() => st.gravou.length > quantosAntes, { janela: w });

@@ -2191,11 +2191,21 @@ function blocoDaAgenda(){
        lojas. Quem sabe se o comercio dela para e ela. */
     const cal = zap.calendario || {};
     html += '<div class="feriados">' +
+      /* ★★★★★ ENQUANTO O VALOR NAO CHEGOU, A CAIXA NAO E CLICAVEL. `zap.calendario`
+         nasce `null` e o painel desenha antes da primeira resposta: a caixa
+         aparecia DESMARCADA mesmo com a regra ligada (o padrao e ligado), e um
+         clique nela gravava `false` sem ninguem ter escolhido desligar. E
+         exatamente assim que `pular_feriados` virou false na conta dele, com
+         dez mensagens frias marcadas para o Natal como consequencia.
+         Caixa que mostra um valor que ela nao sabe e pior do que caixa que
+         ainda nao apareceu. */
       '<label><input type="checkbox" id="zapFeriados"' +
-        (cal.pular_feriados ? ' checked' : '') + (zap.podeMexerNoTeto ? '' : ' disabled') + '>' +
+        (cal.pular_feriados ? ' checked' : '') +
+        ((zap.podeMexerNoTeto && zap.calendario) ? '' : ' disabled') + '>' +
         '<span>' + esc(t('rd.fer_nacionais')) + '</span></label>' +
       '<label><input type="checkbox" id="zapFacultativos"' +
-        (cal.pular_facultativos ? ' checked' : '') + (zap.podeMexerNoTeto ? '' : ' disabled') + '>' +
+        (cal.pular_facultativos ? ' checked' : '') +
+        ((zap.podeMexerNoTeto && zap.calendario) ? '' : ' disabled') + '>' +
         '<span>' + esc(t('rd.fer_facultativos')) + '</span></label>' +
       '</div>';
     html += '<div id="zapPlano"></div>';
@@ -2578,7 +2588,15 @@ function blocoDosDiasProprios(){
   const dias = cal.dias_bloqueados || [];
   let html = '<div class="zap-grupo"><label>' + esc(t('rd.fer_seus_dias')) + '</label>';
   if (!dias.length) {
-    html += '<div class="ajuda">' + esc(t('rd.fer_sem_dias')) + '</div>';
+    /* ★★★★★ ESTA LINHA AFIRMAVA "Os feriados nacionais ja sao pulados" SEM
+       OLHAR A CONFIGURACAO, e era mentira na conta dele: `pular_feriados`
+       estava FALSE e a gaveta garantia que estava tudo certo. Foi ela que
+       quase me fez concluir que havia defeito no detector de conflitos, e e
+       ela que teria convencido qualquer um de que o Natal estava protegido.
+       Frase fixa sobre um valor que varia e uma frase que um dia mente. */
+    html += '<div class="ajuda">' + esc(cal.pular_feriados
+      ? t('rd.fer_sem_dias')
+      : t('rd.fer_sem_dias_e_sem_feriado')) + '</div>';
   } else {
     html += '<div class="escolhidos">' + dias.map(function (x) {
       const d = new Date(x + 'T12:00:00').toLocaleDateString(lingua, { day: '2-digit', month: '2-digit', year: 'numeric' });
