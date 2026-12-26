@@ -41,6 +41,13 @@ A pagina `/p/` e autossuficiente: ela carrega para o cliente final, que nao tem
 cadastro, entao nao puxa `idioma.js` nem o resto do painel. As frases dela
 moram dentro dela.
 
+## A medicao de visitas
+
+`assets/medir.js` liga o Google Analytics nas paginas publicas, so depois do
+aceite. Pagina publica nova leva o script e o botao `data-medir` no rodape.
+Nunca entra em `/app/`, `/p/` nem `/c/`. A suite `qa_a_medicao_so_depois_do_sim.js`
+cobra os dois lados.
+
 ## O que o front nunca faz
 
 Nao fala com o banco direto. Toda tela passa pela API em

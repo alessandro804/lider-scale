@@ -272,10 +272,15 @@ function planoDoLote({ quantas, por_dia, dias, comprometidos }){
   const linhas = d.querySelectorAll('#zapPlano .plano .linha');
   conferir(linhas.length === 4, 'o plano mostra quatro dias para doze empresas a tres por dia');
   // ★★★★★ A DATA DE VERDADE NA TELA E O QUE PERMITE VER UM FERIADO NO MEIO.
-  const hoje = new Date();
-  const dd = String(hoje.getDate()).padStart(2, '0');
-  conferir(txt(linhas[0]).indexOf(dd) >= 0, 'e a primeira linha traz a data de hoje, por extenso');
-  conferir(/hoje/i.test(txt(linhas[0])), 'marcada como hoje');
+  // ★★★★ O PADRAO E SEGUNDA A SEXTA, entao no fim de semana a primeira linha e a
+  //   segunda-feira, e nao pode dizer hoje. Ate 26/12, um sabado, a suite cobrava
+  //   sempre a data de hoje, e reprovava (e travava a publicacao) todo fim de semana.
+  const primeiro = new Date(); primeiro.setHours(0, 0, 0, 0);
+  const ehUtil = primeiro.getDay() !== 0 && primeiro.getDay() !== 6;
+  while (primeiro.getDay() === 0 || primeiro.getDay() === 6) primeiro.setDate(primeiro.getDate() + 1);
+  const dd = String(primeiro.getDate()).padStart(2, '0');
+  conferir(txt(linhas[0]).indexOf(dd) >= 0, 'e a primeira linha traz a data do primeiro dia de envio, por extenso');
+  conferir(/hoje/i.test(txt(linhas[0])) === ehUtil, ehUtil ? 'marcada como hoje' : 'sem dizer hoje, porque hoje nao e dia de envio');
   conferir(/3 mensagens/.test(txt(linhas[0])), 'com quantas vao naquele dia');
   conferir(/ficam agendadas/i.test(txt(d.getElementById('zapInfo'))),
     'e a caixa informativa passa a dizer que as outras ficam agendadas');
