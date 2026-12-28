@@ -3,12 +3,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // ★★★★★ TUDO DEPENDE DE UM CAMPO SO, O `DESTINO`. Vazio, nenhum dos dois
 //   avisos aparece para ninguem: anunciar uma integracao com um botao que nao
-//   leva a lugar nenhum e pior do que nao anunciar. Para ligar, basta escrever
-//   aqui o endereco onde a integracao e feita. Aceita endereco completo
+//   leva a lugar nenhum e pior do que nao anunciar. Para desligar
+//   os dois, basta esvaziar este campo. Aceita endereco completo
 //   (https://...), que abre em outra aba, ou uma tela do proprio painel
 //   contada a partir da raiz do site (/app/...), que abre na mesma.
-//   Endereco previsto pela Respondiva, ainda fora do ar em 28/12:
-//   https://respondiva.com/app/liderscale/
 //
 // ★★★★ O CONVITE NAO USA A CLASSE `.aviso`, de proposito: o `aviso.js` leva a
 //   tela ate a primeira `.aviso` que nasce depois de um clique, e a tela de
@@ -16,7 +14,7 @@
 //   o lugar da resposta verdadeira ao clique.
 'use strict';
 (function () {
-  const DESTINO = '';
+  const DESTINO = 'https://respondiva.com/app/liderscale/';
 
   /* ★★★ So quem decide pela conta: closer e SDR nao fazem a integracao, e o
      dono do sistema nao trabalha lista. */

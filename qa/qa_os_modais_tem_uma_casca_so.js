@@ -58,6 +58,7 @@ const RESPOSTAS = {
     await cx.addInitScript(({ papel, idioma }) => {
       localStorage.setItem('scale_idioma', idioma);
       localStorage.setItem('scale_token', 'token-de-prova');
+      localStorage.setItem('scale_aviso_respondiva_1', '1');   // o aviso da Respondiva ja foi visto
       localStorage.setItem('scale_usuario', JSON.stringify({ id: 1, nome: 'Alessandro Teste', email: 'a@b.c', papel, conta_id: 1 }));
     }, { papel: DO_SISTEMA.test(tela) ? 'super_adm' : 'dono', idioma: idioma || 'pt' });
     const pag = await cx.newPage();
