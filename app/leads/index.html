@@ -2022,6 +2022,8 @@ function zapVazio(ids, umLead, contato){
     grupos: {}, fora: {}, desligados: [], erros: {}, amostras: {}, exemplos: {},
     escolha: {}, cabem_hoje: null, teto: null, enviados_hoje: null, daConta: null,
     carregando: true, pendente: false, erroRede: null, enviando: false,
+    /* a liberacao do primeiro contato, aqui mesmo no painel */
+    liberacao: null, liberando: false, erroLiberar: null,
   };
 }
 
@@ -2126,7 +2128,7 @@ function blocoDoZap(){
   }
   const grupos = gruposNaTela();
   if (!grupos.length) {
-    return '<div id="zapErro"></div><div id="zapInfo"></div>';
+    return '<div id="zapErro"></div><div id="zapInfo"></div><div id="zapLiberar"></div>';
   }
   let html = '';
   for (const g of grupos) {
@@ -2163,6 +2165,7 @@ function blocoDoZap(){
      motivo das 28. */
   html += '<div id="zapErro"></div>';
   html += '<div id="zapInfo"></div>';
+  html += '<div id="zapLiberar"></div>';
   if (usuario && usuario.papel === 'super_adm') {
     /* ★★★ so o super ADM: as rotas /plataforma exigem esse papel, e o menu so
        mostra Disparos para ele. Botao que leva a uma tela que recusa a pessoa
@@ -2329,7 +2332,7 @@ async function salvarCalendario(mudanca){
   }
   zap.salvandoCalendario = false;
   await previaDoZap(false);
-  const alvo = el('zapCorpo') || el('zapNoLead');
+  const alvo = corpoDoZap();
   if (aTelaAindaEsta() && alvo) { alvo.innerHTML = blocoDoZap(); ligarBlocoDoZap(); }
   /* ★★★★ O CALENDARIO DA CONTA MUDOU, ENTAO A BARRA TAMBEM. Sem isto, tirar um
      dia aqui so aparecia na proxima carga da tela: a pessoa marcava um feriado
@@ -2387,8 +2390,7 @@ async function salvarPorDia(valor){
   }
   zap.salvandoTeto = false;
   await previaDoZap(false);
-  if (aTelaAindaEsta() && el('zapCorpo')) { el('zapCorpo').innerHTML = blocoDoZap(); ligarBlocoDoZap(); }
-  else if (aTelaAindaEsta() && el('zapNoLead')) { el('zapNoLead').innerHTML = blocoDoZap(); ligarBlocoDoZap(); }
+  if (aTelaAindaEsta() && corpoDoZap()) { corpoDoZap().innerHTML = blocoDoZap(); ligarBlocoDoZap(); }
 }
 
 /* ★★★★★ PINTAR NAO REDESENHA OS CAMPOS DE TEXTO, e isto nao e detalhe: trocar
@@ -2402,6 +2404,20 @@ async function salvarPorDia(valor){
    que estiver rodando junto, porque o estouro sobe por cima do resto do script.
    Foi assim que a suite do primeiro toque, que abre a gaveta de WhatsApp e
    abandona a tela, passou a estourar. */
+/* ★★★★★ QUEM DIZ ONDE O PAINEL MORA E O `umLead`, e nao "qual elemento existe".
+   As duas gavetas estao SEMPRE na pagina, entao `el('zapCorpo') || ...` caia
+   sempre na do lote: na gaveta de uma empresa o botao de enviar era apagado e
+   nunca mais acendia. */
+function corpoDoZap(){
+  return zap ? el(zap.umLead ? 'zapNoLead' : 'zapCorpo') : null;
+}
+
+/* ★★★ as duas usam os MESMOS ids dentro: sobra de uma faria a outra pintar
+   numa gaveta fechada. */
+function limparCorposDoZap(){
+  ['zapCorpo', 'zapNoLead'].forEach(function (id) { if (el(id)) el(id).innerHTML = ''; });
+}
+
 function aTelaAindaEsta(){
   return !!zap && typeof document !== 'undefined' && !!document;
 }
@@ -2442,8 +2458,10 @@ function pintarZap(){
   }
   const caixaInfo = el('zapInfo');
   if (caixaInfo) caixaInfo.innerHTML = infoDoZap();
-  const doLote = el('btnConfirmarZap');
-  const botao = doLote || el('btnConfirmar');
+  pintarLiberacao();
+  pintarSubDoZap();
+  const doLote = zap.umLead ? null : el('btnConfirmarZap');
+  const botao = zap.umLead ? el('btnConfirmar') : doLote;
   if (botao) {
     /* ★★★★★ ENVIAR SO LIGA COM A FRASE NA TELA E SEM ERRO. Botao vivo enquanto
        a previa corre deixaria a pessoa aprovar um texto que ela ainda nao
@@ -2451,7 +2469,7 @@ function pintarZap(){
     /* ★★★ gravando o teto tambem trava: o plano na tela ainda e o do numero
        antigo, e enviar nesse instante marcaria os dias pelo plano errado. */
     const travado = zap.carregando || zap.pendente || zap.enviando || zap.salvandoTeto ||
-                    zap.salvandoCalendario || temErroNoZap() || !gruposNaTela().length;
+                    zap.salvandoCalendario || zap.liberando || temErroNoZap() || !gruposNaTela().length;
     botao.disabled = !!travado;
     /* ★★★ so o botao do lote troca de rotulo: o da gaveta do lead ja diz
        "Enviar o WhatsApp" desde a leva 7, e trocar o texto dele aqui mudaria
@@ -2475,6 +2493,101 @@ function temErroNoZap(){
   return false;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   LIBERAR O PRIMEIRO CONTATO SEM SAIR DO PAINEL
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★★ ELE EXISTE POR CAUSA DE 28/12: 43 empresas marcadas, ENVIAR apagado, e
+   a unica saida era uma chave em outra tela que o painel nem citava. Botao
+   desligado sem o caminho de liga-lo se le como defeito.
+
+   ★★★★ CONTINUA SENDO DECISAO DE RISCO: dois passos, com o custo escrito antes
+   do segundo, so para o dono, e pela MESMA rota de Conexoes, que audita.
+   ★★★★ O CUSTO DEPENDE DE QUAL NUMERO PROSPECTA, e quem sabe e o servidor. Sem
+   essa resposta o segundo passo nao aparece: dizer que os avisos nao correm
+   risco quando o numero e o mesmo seria mentir na hora da decisao. */
+function pintarLiberacao(){
+  const alvo = el('zapLiberar');
+  if (!alvo || !zap) return;
+  if (zap.carregando || !Number((zap.fora || {}).primeiro_toque || 0)) { alvo.innerHTML = ''; return; }
+  if (!zap.podeMexerNoTeto) {
+    alvo.innerHTML = '<div class="ajuda">' + esc(t('rd.zap_liberar_so_dono')) + '</div>';
+    return;
+  }
+  const parado = zap.liberando ? ' disabled' : '';
+  let html = zap.erroLiberar ? caixa('erro', zap.erroLiberar) : '';
+  if (!zap.liberacao) {
+    html += '<div class="zap-linha"><button class="btn btn-secundario" id="btnZapLiberar"' + parado + '>' +
+      esc(t('rd.zap_liberar')) + '</button></div>';
+  } else {
+    html += caixa('atencao', t(zap.liberacao.mesmo ? 'rd.zap_liberar_custo_mesmo' : 'rd.zap_liberar_custo')) +
+      '<div class="zap-linha">' +
+        '<button class="btn btn-secundario" id="btnZapNaoLiberar"' + parado + '>' + esc(t('cx.pt_cancelar')) + '</button>' +
+        '<button class="btn btn-principal" id="btnZapLiberarSim"' + parado + '>' + esc(t('cx.pt_confirmar')) + '</button>' +
+      '</div>';
+  }
+  alvo.innerHTML = html;
+  const abrir = el('btnZapLiberar');
+  if (abrir) abrir.addEventListener('click', perguntarLiberacao);
+  const nao = el('btnZapNaoLiberar');
+  if (nao) nao.addEventListener('click', function () { zap.liberacao = null; pintarZap(); });
+  const sim = el('btnZapLiberarSim');
+  if (sim) sim.addEventListener('click', liberarPrimeiroContato);
+}
+
+async function perguntarLiberacao(){
+  const meu = zap;
+  if (!meu || meu.liberando) return;
+  meu.liberando = true; meu.erroLiberar = null;
+  pintarZap();
+  try {
+    const r = await chamar('/canais');
+    meu.liberacao = { mesmo: !!r.prospeccao_usa_avisos };
+  } catch (e) {
+    meu.erroLiberar = (e && e.dados && e.dados.erro) || (e && e.message) || t('rd.nao_carregou');
+  }
+  meu.liberando = false;
+  if (zap === meu) pintarZap();
+}
+
+async function liberarPrimeiroContato(){
+  const meu = zap;
+  if (!meu || meu.liberando || !meu.liberacao) return;
+  meu.liberando = true; meu.erroLiberar = null;
+  pintarZap();
+  try {
+    await chamar('/canais/primeiro-toque', { method: 'PUT', body: JSON.stringify({ liberado: true }) });
+  } catch (e) {
+    meu.liberando = false;
+    meu.erroLiberar = (e && e.dados && e.dados.erro) || (e && e.message) || t('rd.nao_carregou');
+    if (zap === meu) pintarZap();
+    return;
+  }
+  extras.primeiro_toque_liberado = true;
+  meu.liberando = false;
+  meu.liberacao = null;
+  if (zap !== meu) return;
+  /* ★★★ o aviso de "so depois que responder" da gaveta deixou de ser verdade. */
+  if (meu.umLead && el('leadAviso')) el('leadAviso').innerHTML = '';
+  meu.carregando = true;
+  pintarZap();
+  /* ★★★ quem recebe quem diz e o servidor, de novo: nada aqui presume que
+     liberar a chave liberou estas empresas. E nada sai sem o ENVIAR. */
+  await previaDoZap(false);
+  const alvo = corpoDoZap();
+  if (zap === meu && alvo) { alvo.innerHTML = blocoDoZap(); ligarBlocoDoZap(); }
+}
+
+/* ★★★★ O TOPO DIZ QUANTAS SAEM, e nao quantas foram marcadas: "vai sair para
+   43" em cima de "43 nao recebem" era a tela se contradizendo. */
+function pintarSubDoZap(){
+  const alvo = el('zapSub');
+  if (!alvo || !zap || zap.umLead) return;
+  const vao = gruposNaTela().reduce(function (soma, g) { return soma + Number(zap.grupos[g] || 0); }, 0);
+  const saem = zap.agendar || zap.cabem_hoje == null ? vao : Math.min(vao, Number(zap.cabem_hoje));
+  alvo.textContent = zap.carregando || zap.erroRede ? t('rd.zap_sub_espera')
+    : saem ? tn('rd.zap_sub', { n: saem }) : t('rd.zap_sub_nenhuma');
+}
+
 /* ★★★★ QUEM NAO VAI, POR QUE, E QUANTAS CABEM HOJE, tudo numa caixa so e em
    ambar: nada aqui e erro. Empresa que pediu para nao ser contatada nao e
    falha, e o teto de hoje nao perdeu ninguem, so adiou. */
@@ -2482,20 +2595,25 @@ function infoDoZap(){
   if (!zap || !gruposNaTela().length && !Object.keys(zap.fora || {}).length) return '';
   const partes = [];
   const vao = gruposNaTela().reduce(function (soma, g) { return soma + Number(zap.grupos[g] || 0); }, 0);
-  if (vao) partes.push(t('rd.zap_vao').replace('{{n}}', vao));
+  /* ★★★ passando do dia e sem agendar, "43 vao receber" seria falso: quem fala
+     e a frase das vagas, logo abaixo. */
+  const passa = zap.cabem_hoje != null && vao > Number(zap.cabem_hoje);
+  if (vao && (!passa || zap.agendar)) partes.push(t('rd.zap_vao').replace('{{n}}', vao));
   const f = zap.fora || {};
   if (f.sem_telefone)   partes.push(t('rd.zap_sem_telefone').replace('{{n}}', f.sem_telefone));
   if (f.bloqueio)       partes.push(t('rd.zap_bloqueados').replace('{{n}}', f.bloqueio));
   if (f.recusou)        partes.push(t('rd.zap_recusaram').replace('{{n}}', f.recusou));
   if (f.lead)           partes.push(t('rd.zap_fora_da_lista').replace('{{n}}', f.lead));
-  if (f.primeiro_toque) partes.push(t('rd.zap_primeiro').replace('{{n}}', f.primeiro_toque));
+  if (f.primeiro_toque) partes.push(tn('rd.zap_travadas', { n: f.primeiro_toque }));
   if (f.sem_numero)     partes.push(t('rd.zap_sem_whatsapp').replace('{{n}}', f.sem_numero));
   if (f.a_conferir)     partes.push(t('rd.zap_a_conferir').replace('{{n}}', f.a_conferir));
   if (f.numero)         partes.push(t('rd.zap_sem_numero'));
   /* ★★★★★ O TETO VEM POR ULTIMO E COM AS DUAS PONTAS: quantas cabem HOJE e
      quantas ja sairam. "40 por dia" sozinho nao diz quantas restam quando 31
      ja foram, e e o numero que decide se vale apertar o botao agora. */
-  if (zap.cabem_hoje != null) {
+  /* ★★★ sem ninguem para mandar, "cabem 40 hoje" so confunde. Com o dia cheio
+     ela fica: ai o limite E o motivo. */
+  if (zap.cabem_hoje != null && (vao || !Number(zap.cabem_hoje))) {
     partes.push(t('rd.zap_cabem_hoje')
       .replace('{{n}}', Number(zap.cabem_hoje))
       .replace('{{teto}}', Number(zap.teto))
@@ -2543,7 +2661,7 @@ function ligarBlocoDoZap(){
   if (ligar) ligar.addEventListener('change', function () {
     zap.agendar = ligar.checked;
     zap.plano = null;
-    const alvo = el('zapCorpo') || el('zapNoLead');
+    const alvo = corpoDoZap();
     previaDoZap(false).then(function () {
       if (!aTelaAindaEsta() || !alvo) return;
       alvo.innerHTML = blocoDoZap();
@@ -2884,9 +3002,10 @@ async function remarcarTudo(){
 
 function abrirZapDoLote(){
   if (!selecionados.size) return;
+  limparCorposDoZap();
   zap = zapVazio([...selecionados], null, '');
   el('zapTitulo').textContent = t('rd.zap_titulo');
-  el('zapSub').textContent = tn('rd.zap_sub', { n: zap.ids.length });
+  el('zapSub').textContent = t('rd.zap_sub_espera');
   el('btnFecharZap').textContent = t('rd.fechar');
   el('btnConfirmarZap').textContent = t('rd.zap_enviar');
   el('btnConfirmarZap').disabled = true;
@@ -3121,6 +3240,7 @@ async function apagarLista(id){
   el('leadAviso').innerHTML = caixa('atencao', t('rd.apagar_lista_aviso'));
   el('leadCorpo').innerHTML = '';
   el('btnConfirmar').textContent = t('rd.apagar_lista');
+  el('btnConfirmar').disabled = false;
   el('btnConfirmar').setAttribute('data-id', id);
   el('gavetaLead').classList.add('aberta');
 }
@@ -3443,6 +3563,9 @@ function desenharLead(){
   el('leadSub').textContent = [lead.cnae_texto, [lead.municipio, lead.uf].filter(Boolean).join('/')]
     .filter(Boolean).join(' · ');
   el('btnConfirmar').removeAttribute('data-id');
+  /* ★★★ o botao e um so para todos os modos: apagado pelo WhatsApp travado, ele
+     continuaria apagado em "registrar contato". Quem precisa dele apagado apaga. */
+  el('btnConfirmar').disabled = false;
 
   if (modo === 'virou') {
     el('leadAviso').innerHTML = caixa('neutro', t('rd.virou_sub'));
@@ -3692,6 +3815,8 @@ async function confirmar(){
     ocupado = false;
     botao.disabled = false;
     botao.textContent = antes;
+    /* ★★★ no WhatsApp quem decide se ele acende e o painel, e nao o fim do clique. */
+    if (zap && zap.umLead) pintarZap();
   }
 }
 
@@ -3735,6 +3860,7 @@ function fechar(){
 function acenderZapNoLead(){
   if (!lead) return;
   clearTimeout(zapRelogio);
+  limparCorposDoZap();
   zap = zapVazio([Number(lead.id)], Number(lead.id), (el('campoContatoZap') || {}).value || '');
   const alvo = el('zapNoLead');
   if (alvo) alvo.innerHTML = '<div class="ajuda">' + esc(t('rd.zap_preparando')) + '</div>';
