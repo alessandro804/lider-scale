@@ -495,6 +495,15 @@ const Menu = {
       document.querySelectorAll('[data-sair]').forEach((b) => b.addEventListener('click', sair));
     }
 
+    // ★★★★ a casca dos modais e a chegada da tela entram por aqui, e nao por
+    //   uma linha em cada uma das telas: tela nova ja nasce com elas.
+    if (!document.getElementById('scriptCamadas')) {
+      const c = document.createElement('script');
+      c.id = 'scriptCamadas';
+      c.src = base + 'assets/camadas.js';
+      document.body.appendChild(c);
+    }
+
     async function sair() {
       try { await chamar('/auth/sair', { method: 'POST' }); } catch (e) {}
       Sessao.limpar();

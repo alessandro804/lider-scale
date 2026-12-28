@@ -18,7 +18,7 @@ body{ display:flex; min-height:100vh; }
 /* ── barra lateral ── */
 .sidebar{
   width: var(--lateral); flex:0 0 auto; overflow-x:hidden;
-  background: var(--superficie); border-right:1px solid var(--borda);
+  background: linear-gradient(180deg, #160E28, #0E0919 60%); border-right:1px solid var(--borda);
   display:flex; flex-direction:column; position:fixed; top:0; left:0; height:100vh; z-index:20;
 }
 .sb-marca{ display:flex; align-items:center; gap:11px; padding:20px 18px 18px; }
@@ -35,18 +35,24 @@ body{ display:flex; min-height:100vh; }
   padding:10px 12px; border-radius:var(--raio-p); margin-bottom:2px;
   color: var(--texto-2); font-size:14px; font-weight:550; cursor:pointer;
   transition: var(--transicao); border:1px solid transparent;
-  min-width:0; overflow:hidden;
+  min-width:0; overflow:hidden; position:relative;
 }
-.sb-ico{ display:flex; flex:0 0 auto; }
+.sb-ico{ display:flex; flex:0 0 auto; transition: transform .25s var(--entra); }
 .sb-txt{
   flex:1 1 auto; min-width:0;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .sb-item:hover{ background: var(--superficie-2); color: var(--texto); }
 .sb-item.ativo{
-  background: linear-gradient(97deg, rgba(120,44,251,.18), rgba(120,44,251,.06));
-  color: var(--texto); border-color: rgba(120,44,251,.3);
+  background: linear-gradient(97deg, rgba(120,44,251,.3), rgba(120,44,251,.07));
+  color: var(--texto); border-color: rgba(148,88,252,.34); font-weight:650;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
 }
+.sb-item.ativo::before{
+  content:''; position:absolute; left:0; top:22%; bottom:22%; width:3px;
+  border-radius:0 3px 3px 0; background: var(--violeta-300);
+}
+.sb-item:hover .sb-ico{ transform: translateX(2px); }
 .sb-item.ativo svg{ color: var(--violeta-300); }
 .sb-item svg{ flex:0 0 auto; }
 .sb-grupo{
@@ -58,12 +64,13 @@ body{ display:flex; min-height:100vh; }
 /* ── barra do topo ── */
 .conteudo{ flex:1; margin-left: var(--lateral); display:flex; flex-direction:column; min-width:0; }
 .topo{
-  background: rgba(10,6,18,.85); backdrop-filter: blur(10px);
+  background: rgba(10,6,18,.78); backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
   border-bottom:1px solid var(--borda);
-  padding:13px 26px; display:flex; align-items:center; justify-content:space-between;
-  position:sticky; top:0; z-index:10;
+  padding:12px 26px; gap:14px; min-height:64px; display:flex; align-items:center; justify-content:space-between;
+  position:sticky; top:0; z-index:10; flex:0 0 auto;
 }
-.topo h1{ font-size:19px; font-weight:700; letter-spacing:-.02em; }
+.topo h1{ font-size:18px; font-weight:700; letter-spacing:-.02em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .topo-dir{ display:flex; align-items:center; gap:14px; }
 .pessoa{ display:flex; align-items:center; gap:10px; }
 .pessoa .bolha{
@@ -92,11 +99,71 @@ body{ display:flex; min-height:100vh; }
 .faixa-cortesia .frase strong{ color: var(--violeta-100); }
 
 /* ── cartoes de numero ── */
-.grade{ display:grid; grid-template-columns: repeat(auto-fit, minmax(224px, 1fr)); gap:15px; margin-bottom:22px; }
+.grade{ display:grid; grid-template-columns: repeat(auto-fit, minmax(224px, 1fr)); gap:12px; margin-bottom:22px; }
 .metrica{ background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio); padding:17px 19px; }
 .metrica .rot{ font-size:12px; color: var(--texto-3); text-transform:uppercase; letter-spacing:.06em; font-weight:650; margin-bottom:9px; }
-.metrica .val{ font-size:27px; font-weight:750; letter-spacing:-.03em; line-height:1; }
+.metrica .val{ font-size:28px; font-weight:750; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; }
 .metrica .pe{ font-size:12.5px; color: var(--texto-3); margin-top:7px; }
+/* ★★★ no celular os numeros andam em par: um embaixo do outro, oito numeros
+   viravam tres telas de rolagem antes de chegar nas metas. */
+@media (max-width: 620px){
+  .grade{ grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; }
+  .metrica{ padding:14px 15px; }
+  .metrica .val{ font-size:21px; overflow-wrap:anywhere; }
+  .metrica .rot{ font-size:11px; letter-spacing:.04em; }
+}
+
+/* ═══ OS CARTOES DE LISTA, TODOS ═══════════════════════════════════════════
+   ★★★★ Cada tela tem a classe do proprio cartao, e todas nasceram iguais por
+   copia. A materia deles, luz de cima, relevo e resposta ao mouse, mora aqui
+   uma vez: mudar numa tela so faria o sistema parecer dois. */
+.area :is(.cartao, .metrica, .pr, .k, .modelo, .pp, .mb, .ct, .ce, .reu, .comp, .tarefa, .com,
+          .canal, .carta, .pl-cartao, .tk-cartao, .pessoa-cartao, .cartao-seg, .mp-hoje, .mp-outro,
+          .sd-caixa, .sis-caixa){
+  background-image: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 46%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px -18px rgba(0,0,0,.9);
+  transition: transform .25s var(--entra), border-color .2s, box-shadow .25s, background-color .2s;
+}
+@media (hover: hover){
+  .area :is(.metrica, .pr, .k, .pp, .mb, .ct, .ce, .carta, .pl-cartao, .tk-cartao, .mp-outro, .pessoa-cartao, .sd-caixa, .sis-caixa):hover{
+    transform: translateY(-2px); border-color: rgba(148,88,252,.42);
+    box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -20px rgba(120,44,251,.75);
+  }
+}
+.area :is(.pr, .k, .pp, .mb, .ct, .ce, .carta, .pl-cartao, .tk-cartao):active{ transform: scale(.995); }
+
+/* ★★★★ NO CELULAR A ACAO DESCE PARA BAIXO DO TEXTO, com a largura do polegar.
+   Ao lado, dois ou tres botoes deixavam o nome do cliente numa coluna de uma
+   palavra por linha. */
+@media (max-width: 620px){
+  .area :is(.comp, .tarefa, .com){ flex-wrap:wrap; }
+  .area :is(.comp, .tarefa, .com) > .dir{ flex:1 1 100%; flex-direction:row; flex-wrap:wrap; align-items:center; }
+  .area :is(.comp, .tarefa, .com) > .dir .btn{ flex:1 1 auto; }
+  .area .com > .dir .valor{ flex:1 1 100%; text-align:left; font-size:19px; }
+  .area :is(.pp, .ct, .mb, .ce) > :is(.dir, .acesso){
+    flex:1 1 100%; min-width:0; text-align:left;
+    display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  }
+  .area .canal .dir{ flex:1 1 100%; flex-wrap:wrap; }
+}
+/* ★★★ cartao seguido de cartao respira: em Integracoes e Recebimento eles
+   nasciam colados um no outro. */
+.area .cartao + .cartao{ margin-top:12px; }
+
+/* ═══ A TELA CHEGA ═════════════════════════════════════════════════════════
+   ★★★★★ O CONTEUDO NUNCA DEPENDE DISTO PARA APARECER. O `camadas.js` poe a
+   classe `chegando` no corpo e a tira sozinho pouco depois: se a animacao
+   travar num aparelho fraco, a classe sai e tudo esta no lugar.
+   ★★★ E ela sai de vez, porque varias telas se redesenham sozinhas de tempos
+   em tempos e nao podem dancar de novo a cada batida. */
+@keyframes chega{ from{ transform: translateY(14px); opacity:.15; } }
+@keyframes cresce{ from{ transform: scaleX(0); } }
+body.chegando .area > *, body.chegando .area > div > *{ animation: chega .55s var(--entra) backwards; }
+body.chegando .area > :nth-child(2), body.chegando .area > div > :nth-child(2){ animation-delay:.05s; }
+body.chegando .area > :nth-child(3), body.chegando .area > div > :nth-child(3){ animation-delay:.1s; }
+body.chegando .area > :nth-child(4), body.chegando .area > div > :nth-child(4){ animation-delay:.15s; }
+body.chegando .area > :nth-child(n+5), body.chegando .area > div > :nth-child(n+5){ animation-delay:.2s; }
+body.chegando .trilho span{ animation: cresce .85s cubic-bezier(.2,1.15,.35,1) .25s backwards; transform-origin:left; }
 
 /* ── passos ── */
 .passo{
@@ -131,13 +198,24 @@ body{ display:flex; min-height:100vh; }
 .sb-fundo{ display:none; }
 
 @media (max-width: 900px){
-  .sidebar{ transform: translateX(-100%); transition: var(--transicao); }
-  .sidebar.aberta{ transform:none; }
+  .sidebar{ transform: translateX(-100%); transition: transform .32s var(--entra); box-shadow: 30px 0 60px rgba(0,0,0,.5); visibility:hidden; }
+  .sidebar.aberta{ transform:none; visibility:visible; }
   .conteudo{ margin-left:0; }
+  /* ★★★★★ O TOPO QUEBRA EM DUAS LINHAS, e os botoes da tela descem. Numa linha
+     so, "Agenda" com dois botoes empurrava o globo e a pessoa para FORA da
+     tela: do celular nao dava para trocar o idioma nem sair da conta em
+     Inicio, Agenda e Oportunidades. O titulo e o canto ficam em cima, sempre
+     no mesmo lugar, e a acao da tela ganha a largura do polegar. */
+  .topo{ flex-wrap:wrap; padding:10px 16px; gap:9px; min-height:58px; }
+  .topo h1{ order:1; flex:1 1 calc(100% - 120px); }
+  .topo .topo-dir{ display:contents; }
+  .topo .topo-dir > *{ order:3; flex:1 1 0; min-width:0; max-width:none !important; }
+  .topo .topo-dir > .btn{ padding-left:10px; padding-right:10px; overflow:hidden; text-overflow:ellipsis; }
+  .topo .topo-dir > .canto{ order:2; flex:0 0 auto; }
   /* ★★★ o pe da area reserva a altura da barra MAIS a faixa do aparelho:
      sem o `env()`, no iPhone a ultima linha da lista fica atras da barra de
      gestos e nao da para tocar nela. */
-  .area{ padding:18px; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .area{ padding:16px; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 
   .sb-fundo.aberto{
     display:block; position:fixed; inset:0; z-index:19;
@@ -162,7 +240,13 @@ body{ display:flex; min-height:100vh; }
     font-size:10px; font-weight:600; letter-spacing:.01em;
     max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
-  .pe-item.ativo{ color: var(--violeta-200); }
+  .pe-item svg{ transition: transform .25s var(--salta); }
+  .pe-item.ativo{ color: var(--violeta-200); position:relative; }
+  .pe-item.ativo svg{ transform: translateY(-1px) scale(1.08); }
+  .pe-item.ativo::before{
+    content:''; position:absolute; top:-1px; left:50%; width:30px; margin-left:-15px; height:3px;
+    border-radius:0 0 4px 4px; background: var(--violeta-300); box-shadow:0 2px 12px rgba(178,136,252,.7);
+  }
   .pe-item:focus-visible{ outline:none; box-shadow: var(--brilho); border-radius: var(--raio-p); }
 }
 
@@ -213,7 +297,7 @@ a.sb-item{ text-decoration:none; }
 
 .canto-btn, .canto-pessoa{
   display:flex; align-items:center; justify-content:center;
-  width:37px; height:37px; padding:0; cursor:pointer;
+  width:40px; height:40px; padding:0; cursor:pointer;
   background: var(--superficie-2); border:1px solid var(--borda);
   border-radius:50%; color: var(--texto-2); transition: var(--transicao);
 }
@@ -236,9 +320,9 @@ a.sb-item{ text-decoration:none; }
   border-radius: var(--raio); box-shadow:0 14px 38px rgba(0,0,0,.5);
   display:none;
 }
-.gota.aberta{ display:block; animation: gotaEntra .13s ease-out; }
+.gota.aberta{ display:block; animation: gotaEntra .22s var(--entra); }
 .gota-larga{ min-width:248px; }
-@keyframes gotaEntra{ from{ opacity:0; transform: translateY(-5px); } }
+@keyframes gotaEntra{ from{ opacity:0; transform: translateY(-7px) scale(.97); } }
 
 .gota-titulo{
   font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
@@ -325,7 +409,13 @@ a.sb-item{ text-decoration:none; }
 .aba:hover{ background: var(--superficie-2); color: var(--texto); border-color: var(--borda-forte); }
 .aba:focus-visible{ outline:none; box-shadow: var(--brilho); }
 .aba.ativa{
-  background: var(--violeta); color:#fff; border-color: var(--violeta);
+  background: linear-gradient(180deg, #8A47FF, var(--violeta)); color:#fff; border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 8px 20px -10px rgba(120,44,251,.9);
+}
+.aba:active{ transform: scale(.97); }
+@media (max-width: 620px){
+  .abas{ gap:7px; margin-bottom:16px; }
+  .aba{ padding:10px 13px; font-size:13.5px; min-height:42px; }
 }
 .aba .ponto{
   width:7px; height:7px; border-radius:50%; flex:0 0 auto;
@@ -338,12 +428,27 @@ a.sb-item{ text-decoration:none; }
 
 /* ═══ FAIXA DO TOPO DA TELA DE PLATAFORMA ══════════════════════════════════ */
 .faixa-painel{
-  background: linear-gradient(135deg, var(--violeta-800), var(--violeta-600));
-  border-radius: var(--raio-g); padding:22px 24px; margin-bottom:22px;
-  border:1px solid var(--violeta-700);
+  position:relative; overflow:hidden; isolation:isolate;
+  background: linear-gradient(120deg, #24134A, #170E2B 58%);
+  border:1px solid rgba(148,88,252,.28);
+  border-radius: var(--raio-g); padding:24px 26px; margin-bottom:20px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
 }
-.faixa-painel h2{ font-size:19px; font-weight:700; color:#fff; margin:0 0 4px; }
-.faixa-painel p{ font-size:13.5px; color: var(--violeta-100); margin:0; }
+/* ★★★ a luz anda devagar e some com `prefers-reduced-motion`. So `transform`
+   se move, que o aparelho faz sem redesenhar a tela. */
+.faixa-painel::before{
+  content:''; position:absolute; z-index:-1; width:460px; height:460px; right:-90px; top:-250px;
+  background: radial-gradient(closest-side, rgba(148,88,252,.6), transparent);
+  animation: luz 14s ease-in-out infinite alternate;
+}
+@keyframes luz{ to{ transform: translate(-190px, 50px) scale(1.12); } }
+.faixa-painel h2{ font-size:25px; font-weight:750; letter-spacing:-.025em; line-height:1.2; color:#fff; margin:0 0 6px; }
+.faixa-painel p{ font-size:14px; line-height:1.55; color: var(--violeta-100); margin:0; max-width:74ch; }
+@media (max-width: 620px){
+  .faixa-painel{ padding:17px 18px; margin-bottom:16px; }
+  .faixa-painel h2{ font-size:21px; }
+  .faixa-painel p{ font-size:13px; }
+}
 
 /* ═══ LINHAS DE DADO (rotulo a esquerda, valor a direita) ══════════════════
    ★★★ O valor vazio mostra o traco sozinho, e isso e regra de sistema: ali
@@ -380,16 +485,56 @@ a.sb-item{ text-decoration:none; }
    lista, sempre visivel, e a tela parece ter duas telas. */
 .gaveta{
   display:none; position:fixed; inset:0; z-index:60;
-  background: rgba(8,6,16,.72); backdrop-filter: blur(3px);
+  background: rgba(6,3,13,.7); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
   align-items:flex-start; justify-content:center; padding:28px 18px; overflow-y:auto;
 }
-.gaveta.aberta{ display:flex; }
+.gaveta.aberta{ display:flex; animation: fundoEntra .25s ease-out; }
+/* ★★★ `saindo` e posta pelo `camadas.js` no instante em que a tela tira a
+   `aberta`: a tela continua mandando fechar do jeito dela, e a folha desce
+   antes de sumir. Ela nao recebe clique enquanto sai. */
+.gaveta.saindo:not(.aberta){ display:flex; pointer-events:none; animation: fundoSai .2s ease-in forwards; }
 .gaveta-folha{
-  width:100%; max-width:520px; background: var(--superficie);
-  border:1px solid var(--borda); border-radius: var(--raio-g);
-  padding:24px; box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  position:relative; margin:auto; outline:none;
+  width:100%; max-width:560px;
+  background: var(--superficie);
+  border:1px solid var(--borda-forte); border-radius: var(--raio-g);
+  padding:24px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 40px 90px -20px rgba(0,0,0,.85), 0 0 70px -30px rgba(120,44,251,.6);
 }
-.gaveta-folha h2{ font-size:18px; font-weight:700; margin:0 0 4px; }
+.gaveta.aberta .gaveta-folha{ animation: folhaEntra .34s var(--entra); }
+.gaveta.saindo:not(.aberta) .gaveta-folha{ animation: folhaSai .2s ease-in forwards; }
+@keyframes fundoEntra{ from{ background-color: rgba(6,3,13,0); } }
+@keyframes fundoSai{ to{ background-color: rgba(6,3,13,0); backdrop-filter: blur(0); } }
+@keyframes folhaEntra{ from{ transform: translateY(26px) scale(.97); opacity:.2; } }
+@keyframes folhaSai{ to{ transform: translateY(18px) scale(.98); opacity:0; } }
+.gaveta-folha h2{ font-size:20px; font-weight:720; letter-spacing:-.02em; line-height:1.3; margin:0 0 4px; }
+
+/* ── a casca, igual em todo modal: alca no celular e o fechar no canto ── */
+.camada-topo{ position:sticky; top:0; z-index:3; float:right; margin:-6px -6px 0 12px; }
+.camada-fechar{
+  width:40px; height:40px; border-radius:50%; padding:0; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  background: var(--superficie-3); border:1px solid var(--borda-forte); color: var(--texto-2);
+  transition: var(--transicao);
+}
+.camada-fechar:hover{ color: var(--texto); border-color: var(--violeta-400); transform: rotate(90deg); }
+.camada-alca{ display:none; }
+
+/* ── a pergunta antes de perder o que foi digitado ── */
+.camada-pergunta{
+  position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center; padding:20px;
+  background: rgba(6,3,13,.66); animation: fundoEntra .2s ease-out;
+}
+.camada-pergunta > div{
+  width:100%; max-width:380px; padding:24px; text-align:center;
+  background: var(--superficie-2); border:1px solid var(--borda-forte); border-radius: var(--raio-g);
+  box-shadow: 0 40px 90px -20px rgba(0,0,0,.9); animation: folhaEntra .3s var(--entra);
+}
+.camada-pergunta .ico{ color: var(--ambar); margin-bottom:10px; }
+.camada-pergunta h3{ font-size:17px; font-weight:700; letter-spacing:-.01em; }
+.camada-pergunta p{ font-size:14px; color: var(--texto-2); margin:6px 0 18px; }
+.camada-pergunta .botoes{ display:flex; gap:10px; flex-wrap:wrap; }
+.camada-pergunta .btn{ flex:1 1 140px; white-space:normal; }
 .gaveta-folha .sub{ font-size:13px; color: var(--texto-3); margin-bottom:18px; }
 
 /* ★★★★ DOIS CAMPOS LADO A LADO, numa coluna no celular.
@@ -399,6 +544,9 @@ a.sb-item{ text-decoration:none; }
      estilizada, e foi ela que apontou. */
 .par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
 @media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+/* ★★★ a acao principal fica sempre a direita, no mesmo lugar em todo modal:
+   cinco telas escreviam os dois botoes na ordem trocada. */
+.gaveta-folha .pe .btn-principal{ order:2; }
 /* ★★★★ O RODAPE DA GAVETA FICA GRUDADO NO PE DA TELA.
      Subiu para ca na leva 11: os Contratos ja tinham esta regra em folha
      propria e o Catalogo precisou dela no mesmo dia. Sem isto, gaveta alta
@@ -431,11 +579,32 @@ a.sb-item{ text-decoration:none; }
   border-top:1px solid var(--borda);
   border-radius: 0 0 var(--raio-g) var(--raio-g);
 }
+/* ★★★★ NO CELULAR A FOLHA SOBE DO PE DA TELA, e para antes do topo: a fresta
+   de cima mostra que a tela continua atras e da onde tocar para sair.
+   `margin-top:auto` e que encosta a folha embaixo; com `align-items:flex-end`
+   a parte de cima de uma folha alta ficaria inalcancavel. */
 @media (max-width: 560px){
-  .gaveta{ padding:0; }
-  .gaveta-folha{ max-width:none; min-height:100%; border:0; border-radius:0; }
-  /* ★★★ sem cantos no celular, entao o rodape tambem nao arredonda. */
-  .gaveta-folha .pe{ border-radius:0; }
+  .gaveta{ padding:44px 0 0; }
+  .gaveta-folha{
+    max-width:none; margin:auto 0 0; border-width:1px 0 0;
+    border-radius: var(--raio-g) var(--raio-g) 0 0;
+    padding-top:30px;
+  }
+  @keyframes folhaEntra{ from{ transform: translateY(60%); } }
+  @keyframes folhaSai{ to{ transform: translateY(100%); } }
+  .camada-alca{
+    display:block; position:absolute; top:0; left:0; right:0; height:30px; touch-action:none;
+  }
+  .camada-alca::before{
+    content:''; position:absolute; top:10px; left:50%; width:42px; height:5px; margin-left:-21px;
+    border-radius:5px; background: var(--borda-forte);
+  }
+  /* ★★★ aqui a gaveta nao tem respiro embaixo, entao o rodape gruda no zero:
+     com os -28px do computador, metade dos botoes ficava abaixo da tela. */
+  .gaveta-folha .pe{
+    bottom:0; border-radius:0; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .gaveta-folha .pe .btn{ flex:1 1 auto; }
 }
 
 /* ── a caixa de marcar, com o rotulo ao lado ─────────────────────────────
@@ -452,7 +621,7 @@ label.marcar{
   display:flex; align-items:center; gap:9px;
   font-size:13.5px; color: var(--texto-2); margin-top:10px;
 }
-label.marcar input{ width:16px; height:16px; accent-color: var(--violeta); }
+label.marcar input{ width:18px; height:18px; flex:0 0 auto; accent-color: var(--violeta); }
 
 /* ── o convite de integracao com a Respondiva ────────────────────────────
    ★★★ Uma linha no computador e botao embaixo no celular: a primeira empresa

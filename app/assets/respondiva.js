@@ -75,6 +75,8 @@
       botao('btnConviteRespondiva') + '</div>';
   }
 
+  /* ★★★ O fechar no canto, o Escape e o foco vem do `camadas.js`, que fecha
+     sempre com um toque no fundo. */
   /* ★★★ O modal aparece ate a pessoa fechar ou seguir, e depois nunca mais
      neste navegador. A marca e gravada ao FECHAR, e nao ao abrir: se um modal
      obrigatorio (telefone, assinatura) cobrir este, ele volta na proxima. */
@@ -87,9 +89,6 @@
     const fundo = document.createElement('div');
     fundo.className = 'gaveta aberta';
     fundo.id = 'modalRespondiva';
-    fundo.setAttribute('role', 'dialog');
-    fundo.setAttribute('aria-modal', 'true');
-    fundo.setAttribute('aria-labelledby', 'respTitulo');
     fundo.innerHTML = '<div class="gaveta-folha">' +
       '<span class="convite-ico">' + icone(CONVERSA, 22) + '</span>' +
       '<h2 id="respTitulo">' + esc(t('resp.titulo')) + '</h2>' +
@@ -102,14 +101,12 @@
 
     function fechar() {
       localStorage.setItem(chaveDoVisto(), '1');
-      document.removeEventListener('keydown', noEscape);
-      fundo.remove();
+      fundo.classList.remove('aberta');
+      setTimeout(function () { fundo.remove(); }, 250);   // o tempo da saida animada
     }
-    function noEscape(ev) { if (ev.key === 'Escape') fechar(); }
 
     document.body.appendChild(fundo);
     fundo.addEventListener('click', function (ev) { if (ev.target === fundo) fechar(); });
-    document.addEventListener('keydown', noEscape);
     document.getElementById('btnRespDepois').addEventListener('click', fechar);
     document.getElementById('btnRespIntegrar').addEventListener('click', fechar);
     document.getElementById('btnRespDepois').focus();

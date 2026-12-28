@@ -63,6 +63,14 @@
 }
 .prov-amao input:focus{ outline:none; border-color: var(--violeta-400); }
 .prov-amao .btn{ padding:6px 12px; font-size:12px; }
+
+/* ★★★ no celular o motivo da falha espremia numa coluna de uma letra, e o
+   ultimo botao saia da tela. */
+@media (max-width: 620px){
+  .prov{ flex-wrap:wrap; }
+  .prov .porque{ flex:1 1 100%; }
+  .prov .btn{ margin-left:0; flex:1 1 auto; }
+}
 </style>
 </head>
 <body>

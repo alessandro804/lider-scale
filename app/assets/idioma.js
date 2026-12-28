@@ -41,6 +41,13 @@ const TEXTOS = {
     'menu.embreve': 'em breve',
     'menu.idioma': 'Idioma',
 
+    // ── cam. · a casca comum dos modais (camadas.js) ──
+    'cam.fechar': 'Fechar',
+    'cam.titulo': 'Descartar o que voce mudou?',
+    'cam.texto': 'O que foi preenchido aqui ainda nao foi salvo.',
+    'cam.continuar': 'Continuar editando',
+    'cam.descartar': 'Descartar',
+
     'pessoa.planos': 'Seu plano',
     'pessoa.perfil': 'Meu perfil',
     'pessoa.ajuda': 'Ajuda',
@@ -2128,6 +2135,13 @@ const TEXTOS = {
     'menu.embreve': 'coming soon',
     'menu.idioma': 'Language',
 
+    // ── cam. · a casca comum dos modais (camadas.js) ──
+    'cam.fechar': 'Close',
+    'cam.titulo': 'Discard your changes?',
+    'cam.texto': 'What you filled in here has not been saved yet.',
+    'cam.continuar': 'Keep editing',
+    'cam.descartar': 'Discard',
+
     'pessoa.planos': 'Your plan',
     'pessoa.perfil': 'My profile',
     'pessoa.ajuda': 'Help',
@@ -4211,6 +4225,13 @@ const TEXTOS = {
     'menu.sair': 'Salir',
     'menu.embreve': 'proximamente',
     'menu.idioma': 'Idioma',
+
+    // ── cam. · a casca comum dos modais (camadas.js) ──
+    'cam.fechar': 'Cerrar',
+    'cam.titulo': 'Descartar lo que cambio?',
+    'cam.texto': 'Lo que lleno aqui todavia no se guardo.',
+    'cam.continuar': 'Seguir editando',
+    'cam.descartar': 'Descartar',
 
     'pessoa.planos': 'Tu plan',
     'pessoa.perfil': 'Mi perfil',

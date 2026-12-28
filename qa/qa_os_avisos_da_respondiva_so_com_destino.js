@@ -118,7 +118,7 @@ const RESPOSTAS = {
   // ── 1 · sem destino, ninguem ve nada ───────────────────────────────────
   for (const tela of ['/app/', '/app/leads/']) {
     const p = await abrir({ destino: '', tela });
-    conferir(!(await tem(p, '#modalRespondiva')) && !(await tem(p, '#conviteRespondiva')),
+    conferir(!(await tem(p, '#modalRespondiva.aberta')) && !(await tem(p, '#conviteRespondiva')),
       'sem destino, ' + tela + ' nao mostra nenhum dos dois');
     conferir(!p.erros.length, 'e ' + tela + ' abre sem erro' + (p.erros[0] ? ': ' + p.erros[0] : ''));
     await p.context().close();
@@ -127,7 +127,7 @@ const RESPOSTAS = {
   // ── 2 · com destino, dono e gestor veem; closer e SDR nao ──────────────
   for (const [papel, ve] of [['dono', true], ['gestor', true], ['closer', false], ['sdr', false]]) {
     const p = await abrir({ destino: DE_PROVA, papel });
-    conferir((await tem(p, '#modalRespondiva')) === ve && (await tem(p, '#conviteRespondiva')) === ve,
+    conferir((await tem(p, '#modalRespondiva.aberta')) === ve && (await tem(p, '#conviteRespondiva')) === ve,
       papel + (ve ? ' ve os dois avisos' : ' nao ve nenhum'));
     await p.context().close();
   }
@@ -140,12 +140,12 @@ const RESPOSTAS = {
     conferir((await link.getAttribute('target')) === '_blank', 'e endereco de fora abre em outra aba');
 
     await p.reload(); await pronta(p, '/app/leads/');
-    conferir(await tem(p, '#modalRespondiva'), 'recarregar sem ter fechado mostra o modal de novo');
+    conferir(await tem(p, '#modalRespondiva.aberta'), 'recarregar sem ter fechado mostra o modal de novo');
 
     await p.keyboard.press('Escape');
-    conferir(!(await tem(p, '#modalRespondiva')), 'Escape fecha o modal');
+    conferir(!(await tem(p, '#modalRespondiva.aberta')), 'Escape fecha o modal');
     await p.reload(); await pronta(p, '/app/leads/');
-    conferir(!(await tem(p, '#modalRespondiva')), 'e depois de fechado ele nao volta');
+    conferir(!(await tem(p, '#modalRespondiva.aberta')), 'e depois de fechado ele nao volta');
     conferir(await tem(p, '#conviteRespondiva'), 'mas o convite da tela de Leads continua');
 
     await p.click('[data-vista="mensagens"]');
@@ -158,12 +158,16 @@ const RESPOSTAS = {
   {
     const p = await abrir({ destino: DE_PROVA });
     await p.click('#btnRespDepois');
-    conferir(!(await tem(p, '#modalRespondiva')), 'o botao Agora nao fecha o modal');
+    conferir(!(await tem(p, '#modalRespondiva.aberta')), 'o botao Agora nao fecha o modal');
+    await p.waitForSelector('#modalRespondiva', { state: 'detached' });
+    await p.evaluate(() => { localStorage.removeItem('scale_aviso_respondiva_1'); Respondiva.abrirModal(); });
+    await p.click('#modalRespondiva .camada-fechar');
+    conferir(!(await tem(p, '#modalRespondiva.aberta')), 'e o fechar do canto tambem');
     await p.context().close();
   }
   {
     const p = await abrir({ destino: '/app/conexoes/', tela: '/app/' });
-    conferir(await tem(p, '#modalRespondiva'), 'o modal tambem aparece no Inicio');
+    conferir(await tem(p, '#modalRespondiva.aberta'), 'o modal tambem aparece no Inicio');
     conferir((await p.locator('#btnRespIntegrar').getAttribute('target')) === null,
       'e destino dentro do painel abre na mesma aba');
     await p.context().close();
@@ -173,7 +177,7 @@ const RESPOSTAS = {
   /* a resposta atrasada prova a troca do convite que ja estava na tela */
   for (const espera of [0, 900]) {
     const p = await abrir({ destino: DE_PROVA, situacao: { ok: true, ligada: true }, espera });
-    conferir(!(await tem(p, '#modalRespondiva')) && !(await tem(p, '#btnConviteRespondiva')),
+    conferir(!(await tem(p, '#modalRespondiva.aberta')) && !(await tem(p, '#btnConviteRespondiva')),
       'conta ligada nao ve modal nem convite' + (espera ? ', mesmo com a resposta atrasada' : ''));
     conferir((await p.locator('#btnVerRespondiva').getAttribute('href')) === '/app/respondiva/',
       'e ve o atalho para a ligacao');
@@ -184,7 +188,7 @@ const RESPOSTAS = {
   }
   {
     const p = await abrir({ destino: DE_PROVA, situacao: null });
-    conferir(await tem(p, '#modalRespondiva') && await tem(p, '#btnConviteRespondiva') && !p.erros.length,
+    conferir(await tem(p, '#modalRespondiva.aberta') && await tem(p, '#btnConviteRespondiva') && !p.erros.length,
       'sem a rota no ar, o modal e o convite aparecem como antes');
     await p.context().close();
   }
@@ -206,6 +210,7 @@ const RESPOSTAS = {
                    && document.documentElement.scrollWidth <= innerWidth,
                  crua: /resp\./.test(e.textContent), altura: Math.round(c.height) };
       }, sel);
+      await p.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity));
       const m = await medir('#modalRespondiva .gaveta-folha');
       const botoes = await p.locator('#btnRespIntegrar').boundingBox();
       await foto(p, 'modal-' + nome + '-' + lingua);

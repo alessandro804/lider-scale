@@ -59,7 +59,7 @@
 .comp .oque{ font-size:14.5px; font-weight:620; }
 .comp .quem{ font-size:12.5px; color: var(--texto-3); margin-top:2px; }
 .comp .pe{ font-size:11.5px; color: var(--texto-3); margin-top:7px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-.comp .dir{ flex:0 0 auto; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+.comp .dir{ flex:0 0 auto; display:flex; gap:8px; align-items:center; align-self:center; }
 .comp .btn{ padding:7px 12px; font-size:12.5px; }
 .comp .onde{ color: var(--violeta-200); text-decoration:none; word-break:break-all; }
 .comp .onde:hover{ text-decoration:underline; }
@@ -159,9 +159,9 @@
       <label for="onde" id="lblOnde"></label>
       <input type="text" id="onde" maxlength="300">
     </div>
-    <div style="display:flex;gap:10px;margin-top:6px">
-      <button class="btn btn-secundario" id="btnFechar" style="flex:0 0 auto"></button>
-      <button class="btn btn-principal" id="btnSalvar" style="flex:1"></button>
+    <div class="pe">
+      <button class="btn btn-secundario" id="btnFechar"></button>
+      <button class="btn btn-principal" id="btnSalvar"></button>
     </div>
   </div>
 </div>
