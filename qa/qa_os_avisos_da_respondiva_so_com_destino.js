@@ -215,6 +215,7 @@ const RESPOSTAS = {
       const botoes = await p.locator('#btnRespIntegrar').boundingBox();
       await foto(p, 'modal-' + nome + '-' + lingua);
       await p.click('#btnRespDepois');
+      await p.waitForSelector('#modalRespondiva', { state: 'detached' });
       const c = await medir('#conviteRespondiva');
       await foto(p, 'leads-' + nome + '-' + lingua);
       conferir(m.cabe && !m.crua && botoes.y + botoes.height <= altura,
