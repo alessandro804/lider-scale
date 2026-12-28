@@ -3786,6 +3786,7 @@ function abrirLista(){
       '<input id="campoRamo" type="text" autocomplete="off">' +
       '<div class="ajuda">' + t('rd.ramo_dica_todos') + '</div>' +
       '<div class="escolhidos" id="escolhidosRamo"></div>' +
+      '<div class="ajuda" id="notaOnline"></div>' +
       '<div id="sugereRamo"></div>' +
     '</div>' +
     '<div class="campo"><label>' + t('rd.porte') + '</label>' +
@@ -3846,7 +3847,12 @@ async function sugerir(qual, texto, onde){
     alvo.innerHTML = caixa('erro', e.message);
     return;
   }
-  if (!lista.length) { alvo.innerHTML = ''; return; }
+  /* ★★★★★ LISTA VAZIA PRECISA DIZER QUE ESTA VAZIA. Ele escreveu "Ecommerce",
+     a base nao tem esse ramo, e a tela ficou muda: parecia defeito. */
+  if (!lista.length) {
+    alvo.innerHTML = '<div class="ajuda">' + t('rd.nada_com_esse_nome') + '</div>';
+    return;
+  }
 
   /* ★★★ O lugar mostra o TIPO antes do nome, e e isso que responde a duvida
      dele: "Sao Paulo" aparece duas vezes, uma como estado e outra como
@@ -3857,12 +3863,13 @@ async function sugerir(qual, texto, onde){
     const lado = qual === 'lugares'
       ? '<span class="tipo">' + esc(t('rd.tipo_' + x.tipo)) + '</span>'
       : '';
-    const fim = qual === 'lugares'
+    const nome = nomeDaOpcao(codigo, x.nome);
+    const fim = ehOnline(codigo) ? '' : qual === 'lugares'
       ? '<span class="codigo">' + esc(x.detalhe || '') + '</span>'
       : '<span class="codigo">' + esc(x.codigo) + '</span>';
     return '<button type="button" data-escolher="' + qual + '" data-codigo="' + esc(codigo) +
-      '" data-nome="' + esc(x.nome) + '" data-tipo="' + esc(x.tipo || '') + '">' +
-      lado + esc(x.nome) + fim + '</button>';
+      '" data-nome="' + esc(nome) + '" data-tipo="' + esc(x.tipo || '') + '">' +
+      lado + esc(nome) + fim + '</button>';
   }).join('') + '</div>';
 
   alvo.querySelectorAll('[data-escolher]').forEach(function (b) {
@@ -3877,6 +3884,8 @@ async function sugerir(qual, texto, onde){
       if (chave === 'lugares' && escolha.lugares.some(function (x) { return x.codigo === 'brasil'; })) {
         escolha.lugares = [];
       }
+      /* as duas opcoes de venda online sao tamanhos da mesma busca: uma troca a outra */
+      if (ehOnline(codigo)) escolha.ramos = escolha.ramos.filter(function (x) { return !ehOnline(x.codigo); });
       if (!escolha[chave].some(function (x) { return x.codigo === codigo; })) {
         escolha[chave].push({ codigo: codigo, nome: b.getAttribute('data-nome'), tipo: tipo });
       }
@@ -3886,6 +3895,14 @@ async function sugerir(qual, texto, onde){
       limparResumo();
     });
   });
+}
+
+/* ★★★★ "VENDE PELA INTERNET" NAO E UM RAMO DA RECEITA, e por isso o nome dela e
+   nosso, nas tres linguas, e a tela avisa que e sinal e nao certeza: cada
+   empresa que entra gasta moeda. */
+function ehOnline(codigo){ return /^online:/.test(String(codigo || '')); }
+function nomeDaOpcao(codigo, nome){
+  return ehOnline(codigo) ? t(codigo === 'online:amplo' ? 'rd.online_amplo' : 'rd.online_direto') : nome;
 }
 
 function desenharEscolhidos(){
@@ -3904,6 +3921,8 @@ function desenharEscolhidos(){
      de tirar: ela nao e uma escolha que se desfaz, e a descricao do que vai
      acontecer se ninguem escolher nada. Sem ela, campo vazio e silencio, e
      silencio nao diz se traz tudo ou se nao traz nada. */
+  el('notaOnline').textContent = escolha.ramos.some(function (x) { return ehOnline(x.codigo); })
+    ? t('rd.online_nota') : '';
   if (!escolha.ramos.length) {
     el('escolhidosRamo').innerHTML =
       '<span class="escolhido" style="opacity:.75">' + esc(t('rd.todos_os_ramos')) + '</span>';
