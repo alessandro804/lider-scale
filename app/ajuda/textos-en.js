@@ -87,7 +87,7 @@ window.AJUDA_TEXTOS = {
       ['Follow up in Messages', 'This tab shows what left, what was delivered and who answered.'],
       ['Change what has not left yet', 'You can move the day, change the text or cancel everything still in the queue.'] ],
       a: 'Messaging people who never talked to you is the main reason WhatsApp blocks a number. Use a separate number and start with a few per day.',
-      f: [['Why is the send button off?', 'The prospecting number is not connected, or first contact by WhatsApp is locked. Both live in Connections.'], ['What time do messages leave?', 'Within your account hours, one at a time. You change the hours in the Messages tab.']] },
+      f: [['Why is the send button off?', 'Either the prospecting number is not connected yet, in Connections, or the first contact over WhatsApp is locked. The account owner unlocks it right in the sending window.'], ['What time do messages leave?', 'Within your account hours, one at a time. You change the hours in the Messages tab.']] },
     'moedas': { t: 'Download the list and use credits', r: 'What costs a credit, what does not, and how to take the list in a file.', p: [
       ['Click the download button', '[[rd.baixar]] takes what is on the screen: filter first to download only what matters. Your balance is right beside it.'],
       ['Check the cost', 'Before creating the file, the screen shows how many rows go, how many were already paid and your balance.'],

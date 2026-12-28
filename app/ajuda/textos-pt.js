@@ -90,7 +90,7 @@ window.AJUDA_TEXTOS = {
       ['Acompanhe em Mensagens', 'Esta aba mostra o que saiu, o que foi entregue e quem respondeu.'],
       ['Mude o que ainda não saiu', 'Você pode mover o dia, trocar o texto ou cancelar tudo que ainda está na fila.'] ],
       a: 'Mensagem para quem nunca falou com você é o que mais derruba número no WhatsApp. Use um número separado e comece com poucas por dia.',
-      f: [['Por que o botão de enviar está apagado?', 'Falta conectar o número de prospecção, ou o primeiro contato por WhatsApp está travado. Os dois ficam em Conexões.'], ['A que horas as mensagens saem?', 'Dentro do horário da conta, uma de cada vez. O horário se muda na aba Mensagens.']] },
+      f: [['Por que o botão de enviar está apagado?', 'Falta conectar o número de prospecção, em Conexões, ou o primeiro contato por WhatsApp está travado. O dono da conta libera na própria janela de envio.'], ['A que horas as mensagens saem?', 'Dentro do horário da conta, uma de cada vez. O horário se muda na aba Mensagens.']] },
     'moedas': { t: 'Baixar a lista e usar as moedas', r: 'O que custa moeda, o que não custa, e como levar a lista em arquivo.', p: [
       ['Clique em Baixar a lista', 'O botão [[rd.baixar]] leva o que está na tela: filtre antes para baixar só o que interessa. O saldo fica logo ao lado.'],
       ['Confira o custo', 'Antes de gerar, a tela mostra quantas linhas vão, quantas já foram pagas e o seu saldo.'],
