@@ -145,11 +145,10 @@ let abertoSlug = null;   // null = criando
 // A LISTA
 // ═══════════════════════════════════════════════════════════════════════════
 function desenhar() {
-  let html = '';
+  let html = Menu.faixa(t('pln.titulo'), t('pln.explica'));
   if (aviso) html += caixa(aviso.tom, aviso.texto);
 
-  html += '<p style="font-size:13px;color:var(--texto-3);line-height:1.6;margin:0 0 15px">'
-       + esc(t('pln.explica')) + '</p>';
+
 
   if (!planos.length) {
     html += '<div class="vazio">' + esc(t('pln.nenhum')) + '</div>';

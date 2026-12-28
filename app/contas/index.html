@@ -39,7 +39,7 @@
 .selo-ct.plano{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform:none; letter-spacing:0; }
 
 .busca-caixa{ margin-bottom:14px; }
-.busca-caixa input{ max-width:460px; }
+.busca-caixa input{ max-width:560px; text-overflow:ellipsis; }
 
 .gaveta-folha{ max-width:660px; }
 
@@ -205,7 +205,7 @@ function desenharConta(c){
   if (c.plano) selos.push('<span class="selo-ct plano">' + esc(c.plano) + '</span>');
 
   const usa = [];
-  usa.push(t('cn.n_pessoas').replace('{{n}}', Number(c.usuarios || 0)));
+  usa.push(tn('cn.n_pessoas', { n: Number(c.usuarios || 0) }));
   if (Number(c.propostas || 0)) usa.push(t('cn.n_propostas').replace('{{n}}', Number(c.propostas)));
   else if (Number(c.oportunidades || 0)) usa.push(t('cn.n_negocios').replace('{{n}}', Number(c.oportunidades)));
 

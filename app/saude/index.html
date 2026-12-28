@@ -110,8 +110,7 @@ function frasesDo(s) {
         .replace('{{min}}', n(s.idade_min)).replace('{{cada}}', n(s.cada_min)) };
     }
     if (s.nunca) return { nome: t2('sd.desp'), frase: t2('sd.desp_nunca') };
-    return { nome: t2('sd.desp'), frase: t2('sd.desp_ok')
-      .replace('{{min}}', n(s.idade_min)).replace('{{cada}}', n(s.cada_min)) };
+    return { nome: t2('sd.desp'), frase: tn('sd.desp_ok', { min: n(s.idade_min), cada: n(s.cada_min) }) };
   }
   if (s.chave === 'fila') {
     return { nome: t2('sd.fila'),
@@ -144,22 +143,21 @@ function frasesDo(s) {
     return { nome: t2('sd.conexoes'),
       frase: s.estado === 'ok'
         ? (s.total === 0 ? t2('sd.conexoes_nenhuma')
-           : t2('sd.conexoes_ok').replace('{{n}}', n(s.conectadas)).replace('{{total}}', n(s.total)))
+           : tn('sd.conexoes_ok', { n: n(s.conectadas), total: n(s.total) }))
         : t2('sd.conexoes_fora').replace('{{total}}', n(s.total)),
       num: n(s.conectadas) + '/' + n(s.total) };
   }
   if (s.chave === 'webhook') {
     return { nome: t2('sd.webhook'),
       frase: s.estado === 'ok'
-        ? t2('sd.webhook_ok').replace('{{n}}', n(s.em_24h))
-        : t2('sd.webhook_calado').replace('{{horas}}', n(s.horas_sem_evento))
-            .replace('{{aguardando}}', n(s.cobrancas_aguardando)),
+        ? tn('sd.webhook_ok', { n: n(s.em_24h) })
+        : tn('sd.webhook_calado', { horas: n(s.horas_sem_evento), aguardando: n(s.cobrancas_aguardando) }),
       num: n(s.em_24h) };
   }
   if (s.chave === 'webhook_token') {
     return { nome: t2('sd.wtoken'),
       frase: s.estado === 'ok' ? t2('sd.wtoken_ok')
-        : t2('sd.wtoken_ruim').replace('{{n}}', n(s.nao_autenticados)) };
+        : tn('sd.wtoken_ruim', { n: n(s.nao_autenticados) }) };
   }
   if (s.chave === 'banco') {
     return { nome: t2('sd.banco'),
@@ -173,8 +171,8 @@ function frasesDo(s) {
     return { nome: t2('sd.tk'),
       frase: s.estado === 'ok'
         ? (Number(s.esperando) === 0 ? t2('sd.tk_vazio')
-           : t2('sd.tk_ok').replace('{{n}}', n(s.esperando)))
-        : t2('sd.tk_esperando').replace('{{n}}', n(s.esperando)).replace('{{horas}}', n(s.mais_antigo_h)),
+           : tn('sd.tk_ok', { n: n(s.esperando) }))
+        : tn('sd.tk_esperando', { n: n(s.esperando), horas: n(s.mais_antigo_h) }),
       num: n(s.esperando) };
   }
   if (s.chave === 'cofre') {
@@ -189,7 +187,7 @@ function frasesDo(s) {
   if (s.chave === 'provisionamento') {
     return { nome: t2('sd.prov'),
       frase: s.estado === 'ok' ? t2('sd.prov_ok')
-        : t2('sd.prov_presas').replace('{{n}}', n(s.presas)),
+        : tn('sd.prov_presas', { n: n(s.presas) }),
       num: n(s.presas) };
   }
   return { nome: s.chave, frase: '' };
@@ -204,7 +202,7 @@ function desenhar(d) {
   const parados = sinais.filter((s) => s.estado === 'parado');
   const atencao = sinais.filter((s) => s.estado === 'atencao');
 
-  let html = '';
+  let html = Menu.faixa(t('sd.titulo'), t('sd.faixa'));
 
   // ★★★★★ O ERRO PRIMEIRO, EM VERMELHO, E NA CAIXA DELE. A regra dele de
   //   21/11: a pessoa bate o olho e sabe que aquilo e erro, e nao instrucao.
@@ -213,7 +211,7 @@ function desenhar(d) {
     html += caixa('erro', frasesDo(parados[0]).frase);
   }
   if (atencao.length) {
-    html += caixa('atencao', t('sd.resumo_atencao').replace('{{n}}', String(atencao.length)));
+    html += caixa('atencao', tn('sd.resumo_atencao', { n: String(atencao.length) }));
   }
   if (!parados.length && !atencao.length) {
     html += caixa('certo', t('sd.resumo_bom'));
@@ -259,9 +257,7 @@ function desenhar(d) {
     + '<div class="sd-caixa"><b>' + (c.propostas || 0) + '</b><span>' + esc(t('sd.c_propostas')) + '</span></div>'
     + '</div>';
 
-  html += '<div class="sd-rodape">' + esc(t('sd.rodape')
-    .replace('{{batidas}}', String((d.historico || []).length))
-    .replace('{{cada}}', String(d.cada_min))) + '</div>';
+  html += '<div class="sd-rodape">' + esc(tn('sd.rodape', { batidas: String((d.historico || []).length), cada: String(d.cada_min) })) + '</div>';
 
   el('area').innerHTML = html;
 }

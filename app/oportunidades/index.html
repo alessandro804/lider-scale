@@ -582,16 +582,13 @@ async function salvarTroca(id){
        achar que a correcao terminou. */
     const partes = [t('op.trocou')];
     if (r.comissoes_movidas) {
-      partes.push(t('op.moveu').replace('{{n}}', r.comissoes_movidas)
-        .replace('{{valor}}', emReais(r.comissoes_movidas_centavos)));
+      partes.push(tn('op.moveu', { n: r.comissoes_movidas, valor: emReais(r.comissoes_movidas_centavos) }));
     }
     const pagas = r.comissoes_pagas_ficaram || [];
     if (pagas.length) {
       const nomes = pagas.map(function (x) { return x.com || t('op.sem_responsavel'); })
         .filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ');
-      partes.push(t('op.pagas_ficaram').replace('{{n}}', pagas.length)
-        .replace('{{valor}}', emReais(pagas.reduce(function (a, x) { return a + Number(x.valor_centavos); }, 0)))
-        .replace('{{com}}', nomes));
+      partes.push(tn('op.pagas_ficaram', { n: pagas.length, valor: emReais(pagas.reduce(function (a, x) { return a + Number(x.valor_centavos); }, 0)), com: nomes }));
     }
     certo('aviso', partes.join(' '));
   } catch (e) {

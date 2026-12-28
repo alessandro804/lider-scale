@@ -15,8 +15,7 @@
 /* ★★★ O PLANO DE HOJE TEM MOLDURA PROPRIA, e os outros vem depois dele: numa
    tela chamada "Seu plano", a primeira pergunta e sempre "qual e o meu". */
 .mp-hoje{
-  background: var(--superficie); border:1px solid var(--violeta-borda, var(--borda-forte));
-  border-radius: var(--raio); padding:17px 19px; margin-bottom:11px;
+  margin-bottom:14px;
 }
 .mp-rotulo{
   font-size:10.5px; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
@@ -25,6 +24,9 @@
 .mp-topo{ display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
 .mp-nome{ font-size:17px; font-weight:750; }
 .mp-preco{ margin-top:10px; display:flex; align-items:baseline; gap:7px; flex-wrap:wrap; }
+.mp-hoje .mp-preco b{ font-size:clamp(30px, 3.4vw, 40px); letter-spacing:-.03em; color:#fff; }
+.mp-hoje :is(.mp-rotulo, .mp-preco span, .mp-partes, .mp-pe, .mp-equivale){ color: var(--violeta-100); }
+.mp-hoje .mp-risca{ background: rgba(255,255,255,.14); }
 .mp-preco b{ font-size:25px; font-weight:750; font-variant-numeric: tabular-nums; }
 .mp-preco span{ font-size:12.5px; color: var(--texto-3); }
 .mp-equivale{ font-size:12px; color: var(--texto-3); margin-top:3px; }
@@ -47,6 +49,8 @@
 }
 .mp-outro:hover{ border-color: var(--borda-forte); }
 .mp-outro-txt{ flex:1 1 240px; }
+.mp-bloco .mp-secao{ margin-top:0; }
+.mp-bloco .mp-outro:last-child{ margin-bottom:0; }
 .mp-secao{ font-size:14px; font-weight:700; margin:21px 0 4px; }
 .mp-secao-sub{ font-size:12.5px; color: var(--texto-3); line-height:1.55; margin:0 0 13px; }
 .mp-so-um{ font-size:12.5px; color: var(--texto-3); line-height:1.6; }
@@ -154,8 +158,7 @@ function partesDe(p) {
   linhas.push('<span>' + esc(t('mp.p_plano')) + ' <b>' + esc(emReais(p.plano_centavos)) + '</b></span>');
   if (Number(p.pessoas_a_mais) > 0) {
     linhas.push('<span>' +
-      esc(t('mp.p_pessoas').replace('{{n}}', String(p.pessoas_a_mais))
-        .replace('{{inclusos}}', String(p.inclusos))) +
+      esc(tn('mp.p_pessoas', { n: String(p.pessoas_a_mais), inclusos: String(p.inclusos) })) +
       ' <b>' + esc(emReais(p.pessoas_a_mais_centavos)) + '</b></span>');
   }
   if (Number(p.setup_centavos) > 0) {
@@ -204,7 +207,7 @@ function desenhar() {
     html += caixa('atencao', t('mp.sem_plano'));
   } else {
     const equivale = equivalentePorMes(atual);
-    html += '<div class="mp-hoje">' +
+    html += '<div class="faixa-painel mp-hoje">' +
       '<div class="mp-rotulo">' + esc(t('mp.atual')) + '</div>' +
       '<div class="mp-topo">' +
         '<span class="mp-nome">' + esc(atual.nome) + '</span>' +
@@ -219,7 +222,7 @@ function desenhar() {
       '<div class="mp-risca"></div>' +
       '<div class="mp-pe">' +
         '<span>' + esc(fraseDaSituacao(c)) + '</span>' +
-        '<span>' + esc(t('mp.equipe').replace('{{n}}', String(atual.pessoas == null ? 0 : atual.pessoas))) + '</span>' +
+        '<span>' + esc(tn('mp.equipe', { n: String(atual.pessoas == null ? 0 : atual.pessoas) })) + '</span>' +
       '</div>' +
     '</div>';
   }
@@ -232,7 +235,7 @@ function desenhar() {
   //   anual" na mesma tela em que paga um mes, e a conta dele nao fecharia.
   if (cob && cob.link_pagamento) {
     const deOutroPlano = !!(cob.partes && atual && cob.plano_slug && cob.plano_slug !== atual.slug);
-    html += '<div class="mp-secao">' + esc(t('mp.cob_titulo')) + '</div>';
+    html += '<div class="cartao mp-bloco"><div class="mp-secao">' + esc(t('mp.cob_titulo')) + '</div>';
     html += '<p class="mp-secao-sub">' +
       esc(t('mp.cob_texto')
         .replace('{{valor}}', emReais(cob.valor_centavos))
@@ -242,15 +245,15 @@ function desenhar() {
         .replace('{{antigo}}', cob.plano_nome)
         .replace('{{novo}}', atual.nome));
     }
-    html += botaoDePagar(t('mp.abrir_pagamento'));
+    html += botaoDePagar(t('mp.abrir_pagamento')) + '</div>';
   } else if (dados.a_pagar_centavos) {
-    html += '<div class="mp-secao">' + esc(t('mp.renovar_titulo')) + '</div>';
+    html += '<div class="cartao mp-bloco"><div class="mp-secao">' + esc(t('mp.renovar_titulo')) + '</div>';
     html += '<p class="mp-secao-sub">' + esc(t('mp.renovar_sub')) + '</p>';
-    html += botaoDePagar(t('mp.renovar'));
+    html += botaoDePagar(t('mp.renovar')) + '</div>';
   }
 
   // ── os outros planos ─────────────────────────────────────────────────────
-  html += '<div class="mp-secao">' + esc(t('mp.trocar_titulo')) + '</div>';
+  html += '<div class="cartao mp-bloco"><div class="mp-secao">' + esc(t('mp.trocar_titulo')) + '</div>';
   if (!outros.length) {
     html += '<p class="mp-so-um">' + esc(t('mp.so_um')) + '</p>';
   } else {
@@ -272,6 +275,8 @@ function desenhar() {
       '</div>';
     }
   }
+
+  html += '</div>';
 
   el('area').innerHTML = html;
   recado = null;

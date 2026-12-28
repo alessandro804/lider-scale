@@ -46,6 +46,14 @@
 .gav-ajuste{ grid-column:1 / -1; margin-top:12px; padding:14px; border-radius:var(--raio-p);
              background:var(--fundo); border:1px solid var(--borda); }
 .gav-ajuste .campo{ margin-bottom:10px; }
+/* ★★★ no computador, valor e botoes numa linha: empilhados, cada comissao
+   ficava com um degrau de tres alturas do lado direito. */
+@media (min-width: 700px){
+  .com{ align-items:center; }
+  .com .dir{ flex-direction:row; align-items:center; gap:9px; }
+  .com .valor{ margin-right:10px; }
+  .com .dir .btn-principal{ order:2; }
+}
 @media (max-width: 620px){ .pessoas{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
 </style>
 </head>

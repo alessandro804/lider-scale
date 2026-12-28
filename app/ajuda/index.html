@@ -132,8 +132,9 @@ let pedidos = [];
 let abertoId = null;
 
 function desenhar() {
+  const faixa = Menu.faixa(t('aj.titulo'), t('aj.faixa'));
   if (!pedidos.length) {
-    el('area').innerHTML =
+    el('area').innerHTML = faixa +
       '<div class="tk-vazio">' +
         '<svg class="tk-ico" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
         'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ICO.ajuda + '</svg>' +
@@ -142,7 +143,7 @@ function desenhar() {
       '</div>';
     return;
   }
-  el('area').innerHTML = pedidos.map(function (p) {
+  el('area').innerHTML = faixa + pedidos.map(function (p) {
     const previa = p.ultima_mensagem
       ? (p.ultima_do_suporte ? esc(t('aj.previa_suporte')) + ' ' : '') + esc(p.ultima_mensagem)
       : '';
@@ -155,7 +156,7 @@ function desenhar() {
       (previa ? '<div class="tk-previa">' + previa + '</div>' : '') +
       '<div class="tk-pe">' +
         '<span>' + esc(t('aj.aberto_em')) + ' ' + quando(p.criado_em) + '</span>' +
-        '<span>' + esc(t('aj.mensagens').replace('{{n}}', String(p.mensagens || 0))) + '</span>' +
+        '<span>' + esc(tn('aj.mensagens', { n: String(p.mensagens || 0) })) + '</span>' +
       '</div>' +
     '</div>';
   }).join('');

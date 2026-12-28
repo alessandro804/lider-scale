@@ -48,7 +48,10 @@
   transition: var(--transicao);
 }
 .comp:hover{ border-color: var(--violeta-800); }
-.comp.passou{ opacity:.6; }
+/* ★★★ o que passou recua pela cor, e nao por transparencia: a .6 o nome do
+   cliente e o botao de registrar ficavam apagados como se nao funcionassem. */
+.comp.passou:not(.feita){ background: transparent; box-shadow:none; }
+.comp.passou:not(.feita) .hora, .comp.passou:not(.feita) .oque{ color: var(--texto-2); }
 /* ★★★ A reuniao registrada tem marca propria na lateral: numa linha do tempo
    com as duas coisas juntas, a diferenca entre "vai acontecer" e "aconteceu"
    tem de ser visivel sem ler. */
@@ -87,6 +90,12 @@
 .mes-item:hover{ color: var(--texto); border-left-color: var(--violeta); }
 .mes-item.feita{ border-left-color: var(--violeta); }
 .mes-mais{ font-size:11px; color: var(--texto-3); padding:1px 6px; }
+@media (max-width: 620px){
+  .cal-periodo{ min-width:0; flex:1; text-align:right; font-size:14.5px; }
+  .cal-visoes{ margin-left:0; flex:1 1 100%; }
+  .cal-visoes button{ flex:1; }
+}
+@media (pointer:coarse){ .cal-nav button, .cal-visoes button{ min-height:42px; } .cal-nav button{ min-width:42px; } }
 @media (max-width: 760px){
   .mes-cel{ min-height:74px; }
   .mes-item{ font-size:10.5px; }
@@ -269,7 +278,7 @@ function rotuloDoDia(iso){
   if (diaDe(iso) === diaDe(hoje)) return '<span class="hoje">' + t('ag.hoje') + '</span>';
   if (diaDe(iso) === diaDe(amanha)) return t('ag.amanha');
   try {
-    return d.toLocaleDateString(lang(), { weekday:'long', day:'2-digit', month:'long', timeZone:'America/Sao_Paulo' });
+    return meioDia(d).toLocaleDateString(lang(), { weekday:'long', day:'2-digit', month:'long', timeZone:'America/Sao_Paulo' });
   } catch (e) { return diaDe(iso); }
 }
 function hora(iso){
@@ -286,6 +295,10 @@ function hora(iso){
    funcionaria hoje, com 136 compromissos, e deixaria de funcionar no ano em
    que a conta tiver dez mil, sem nenhum aviso: o teto de 300 da rota cortaria
    em silencio e a semana de dezembro simplesmente nao apareceria. */
+/* ★★★★ O NOME DO DIA SAI DO MEIO-DIA, e nao da meia-noite: para quem abre de
+   um fuso a leste de Brasilia, a meia-noite de segunda ainda e domingo aqui,
+   e a semana inteira aparecia com o nome do dia anterior. */
+function meioDia(d){ const x = new Date(d); x.setHours(12,0,0,0); return x; }
 function comecoDoDia(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
 function janela(){
   const a = comecoDoDia(ancora);
@@ -317,15 +330,15 @@ function rotuloDoPeriodo(){
   const j = janela();
   try {
     if (visao === 'dia') {
-      return comecoDoDia(ancora).toLocaleDateString(lang(),
+      return meioDia(ancora).toLocaleDateString(lang(),
         { weekday:'long', day:'2-digit', month:'long', timeZone:'America/Sao_Paulo' });
     }
     if (visao === 'semana') {
       const a = j.dias[0], b = j.dias[6];
-      const f = (d) => d.toLocaleDateString(lang(), { day:'2-digit', month:'short', timeZone:'America/Sao_Paulo' });
+      const f = (d) => meioDia(d).toLocaleDateString(lang(), { day:'2-digit', month:'short', timeZone:'America/Sao_Paulo' });
       return f(a) + ' – ' + f(b);
     }
-    return comecoDoDia(ancora).toLocaleDateString(lang(), { month:'long', year:'numeric', timeZone:'America/Sao_Paulo' });
+    return meioDia(ancora).toLocaleDateString(lang(), { month:'long', year:'numeric', timeZone:'America/Sao_Paulo' });
   } catch (e) { return ''; }
 }
 
@@ -413,7 +426,7 @@ function desenharMes(j){
   for (let i = 0; i < 7; i++) {
     const d = new Date(j.dias[0]); d.setDate(d.getDate() + i);
     let nome = '';
-    try { nome = d.toLocaleDateString(lang(), { weekday:'short', timeZone:'America/Sao_Paulo' }); } catch (e) { nome = ''; }
+    try { nome = meioDia(d).toLocaleDateString(lang(), { weekday:'short', timeZone:'America/Sao_Paulo' }); } catch (e) { nome = ''; }
     cabecalho += '<div class="mes-cab">' + esc(nome.replace('.', '')) + '</div>';
   }
   const celulas = j.dias.map(function(d){

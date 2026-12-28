@@ -142,7 +142,7 @@ let abertoId = null;
 
 function desenhar() {
   const ordem = ['abertos', 'nossa_vez', 'respondido', 'todos'];
-  let html = '<div class="abas">' + ordem.map(function (x) {
+  let html = Menu.faixa(t('tk.titulo'), t('tk.faixa')) + '<div class="abas">' + ordem.map(function (x) {
     const n = x === 'nossa_vez' ? contagem.nossa_vez
       : (x === 'respondido' ? contagem.com_o_cliente
       : (x === 'todos' ? contagem.total : (contagem.nossa_vez || 0) + (contagem.com_o_cliente || 0)));
@@ -174,7 +174,7 @@ function desenhar() {
           '<span><b>' + esc(p.empresa || '') + '</b></span>' +
           '<span>' + esc(p.quem_abriu || '') + '</span>' +
           '<span>' + esc(t('tk.idade').replace('{{n}}', String(p.idade_h || 0))) + '</span>' +
-          '<span>' + esc(t('tk.mensagens').replace('{{n}}', String(p.mensagens || 0))) + '</span>' +
+          '<span>' + esc(tn('tk.mensagens', { n: String(p.mensagens || 0) })) + '</span>' +
         '</div>' +
       '</div>';
     }).join('');

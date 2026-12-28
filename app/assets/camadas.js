@@ -162,15 +162,22 @@
     esquecer(g);
     deQuem.set(g, document.activeElement);
     const folha = vestir(g);
+    /* ★★★★ COMECA DO COMECO: no celular a folha entra subindo, e o foco que a
+       tela poe no primeiro campo fazia o navegador rolar atras dele no meio
+       da subida. O modal de plano abria ja no fim do formulario. */
+    g.scrollTop = 0;
     travarFundo();
     marcarHistorico();
+    let mexeu = false;
+    ['wheel', 'touchmove', 'keydown'].forEach(function (e) { g.addEventListener(e, function () { mexeu = true; }, { once: true, passive: true }); });
     /* ★★★ sem roubar o foco de quem ja escolheu um campo: varias telas poem o
        cursor no lugar certo ao abrir. */
     setTimeout(function () {
+      if (g.classList.contains('aberta') && !mexeu) g.scrollTop = 0;
       if (folha && g.classList.contains('aberta') && !g.contains(document.activeElement) && !pergunta) {
         folha.focus({ preventScroll: true });
       }
-    }, 60);
+    }, 90);
   }
   function fechou(g) {
     abertas = abertas.filter(function (x) { return x !== g; });
@@ -301,6 +308,24 @@
     olho.observe(area, { childList: true, subtree: true });
     ver();
     setTimeout(sair, 8000);
+  }());
+
+  // ── o titulo do topo espera a faixa sair ─────────────────────────────────
+  (function () {
+    const area = document.querySelector('main.area');
+    const topo = document.querySelector('.topo');
+    const h1 = topo && topo.querySelector('h1');
+    if (!area || !h1) return;
+    const ver = function () {
+      if (!window.document) return;
+      const h2 = area.querySelector('.faixa-painel h2');
+      const a_vista = !!h2 && h2.textContent.trim() === h1.textContent.trim() &&
+        h2.getBoundingClientRect().bottom > topo.getBoundingClientRect().bottom;
+      if (a_vista !== document.body.classList.contains('titulo-na-faixa')) document.body.classList.toggle('titulo-na-faixa', a_vista);
+    };
+    new MutationObserver(ver).observe(area, { childList: true, subtree: true });
+    window.addEventListener('scroll', ver, { passive: true, capture: true });
+    ver();
   }());
 
   window.Camadas = { fechar: pedirFechar };

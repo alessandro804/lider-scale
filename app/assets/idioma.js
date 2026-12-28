@@ -47,6 +47,10 @@ const TEXTOS = {
     'cam.texto': 'O que foi preenchido aqui ainda nao foi salvo.',
     'cam.continuar': 'Continuar editando',
     'cam.descartar': 'Descartar',
+    'aj.faixa': 'Peca ajuda e acompanhe a resposta por aqui, sem sair do sistema.',
+    'tk.faixa': 'Quem pediu ajuda, ha quanto tempo espera e de quem e a vez.',
+    'sd.faixa': 'O que esta funcionando agora, o que pede atencao e o tamanho do sistema.',
+    'sg.faixa': 'Proteja a sua entrada com um codigo que so aparece no seu celular.',
 
     'pessoa.planos': 'Seu plano',
     'pessoa.perfil': 'Meu perfil',
@@ -68,7 +72,6 @@ const TEXTOS = {
     'sis.r_assinantes': 'Assinantes',
     'sis.r_cortesia': 'Em cortesia',
     'sis.r_vencidas': 'Vencidas',
-    'sis.dinheiro': 'O dinheiro',
     'sis.r_recorrente': 'Receita por mes',
     'sis.n_recorrente': 'de {{n}} conta(s) assinante(s)',
     'sis.r_entrou': 'Entrou neste mes',
@@ -982,7 +985,7 @@ const TEXTOS = {
     'op.email': 'E-mail',
     'op.documento': 'CPF ou CNPJ',
     'op.origem': 'Como chegou',
-    'op.escolher': '— escolher —',
+    'op.escolher': 'Escolher',
     'op.origem.indicacao': 'Indicacao',
     'op.origem.instagram': 'Instagram',
     'op.origem.google': 'Google',
@@ -1617,7 +1620,7 @@ const TEXTOS = {
     'cn.estado.suspensa': 'Suspensa',
     'cn.cortesia_dias': 'Cortesia: {{n}} dias',
     'cn.cortesia_hoje': 'Cortesia acaba hoje',
-    'cn.n_pessoas': '{{n}} pessoas',
+    'cn.n_pessoas': '{{n}} pessoa(s)',
     'cn.n_propostas': '{{n}} propostas',
     'cn.n_negocios': '{{n}} negocios',
     'cn.visto_em': 'visto em {{dia}}',
@@ -1742,7 +1745,7 @@ const TEXTOS = {
     'sd.titulo': 'Saude',
     'sd.medir': 'Medir agora',
     'sd.resumo_bom': 'Tudo funcionando: a fila anda, os canais respondem e o banco esta rapido.',
-    'sd.resumo_atencao': '{{n}} ponto(s) pedem atencao. Nada falhou agora, e algo vai cobrar o preco depois se ficar assim.',
+    'sd.resumo_atencao': 'Atencao em {{n}} ponto(s). Nada falhou agora, e algo vai cobrar o preco depois se ficar assim.',
     'sd.g_fila': 'A fila de avisos, nas ultimas 24 horas',
     'sd.g_sinais': 'Os sinais do sistema',
     'sd.g_censo': 'O tamanho do sistema',
@@ -2141,6 +2144,10 @@ const TEXTOS = {
     'cam.texto': 'What you filled in here has not been saved yet.',
     'cam.continuar': 'Keep editing',
     'cam.descartar': 'Discard',
+    'aj.faixa': 'Ask for help and follow the answer here, without leaving the system.',
+    'tk.faixa': 'Who asked for help, how long they have been waiting and whose turn it is.',
+    'sd.faixa': 'What is working now, what needs attention and the size of the system.',
+    'sg.faixa': 'Protect your sign in with a code that only shows on your phone.',
 
     'pessoa.planos': 'Your plan',
     'pessoa.perfil': 'My profile',
@@ -2162,7 +2169,6 @@ const TEXTOS = {
     'sis.r_assinantes': 'Subscribers',
     'sis.r_cortesia': 'On trial',
     'sis.r_vencidas': 'Lapsed',
-    'sis.dinheiro': 'The money',
     'sis.r_recorrente': 'Revenue per month',
     'sis.n_recorrente': 'from {{n}} subscribing account(s)',
     'sis.r_entrou': 'Received this month',
@@ -2182,7 +2188,7 @@ const TEXTOS = {
     'sis.suporte_esperando': '{{n}} help request(s) in the queue',
     'sis.suporte_horas': 'the oldest {{n}}h ago',
     'sis.saude_parado': 'A system signal is down. Open the Health screen now.',
-    'sis.saude_atencao': '{{n}} signal(s) asking for attention. Nothing failed right now.',
+    'sis.saude_atencao': 'Attention needed on {{n}} signal(s). Nothing failed right now.',
     'sis.sinais': 'Signals out of order',
     'sis.parado': 'down',
     'sis.atencao': 'attention',
@@ -2198,7 +2204,7 @@ const TEXTOS = {
     'mp.p_plano': 'Plan',
     'mp.p_pessoas': '{{n}} seat(s) beyond the {{inclusos}} in the plan',
     'mp.p_setup': 'Onboarding, charged once',
-    'mp.equipe': 'Your team has {{n}} person(s) working',
+    'mp.equipe': 'Your team has {{n}} person(s) at work',
     'mp.sit_cortesia': 'Trial through {{dia}}',
     'mp.sit_assinante': 'Subscription paid through {{dia}}',
     'mp.sit_vencida': 'The subscription has ended, and the system comes back as soon as the payment clears',
@@ -3073,7 +3079,7 @@ const TEXTOS = {
     'op.email': 'Email',
     'op.documento': 'Tax ID',
     'op.origem': 'How they found you',
-    'op.escolher': '— choose —',
+    'op.escolher': 'Choose',
     'op.origem.indicacao': 'Referral',
     'op.origem.instagram': 'Instagram',
     'op.origem.google': 'Google',
@@ -3708,7 +3714,7 @@ const TEXTOS = {
     'cn.estado.suspensa': 'Suspended',
     'cn.cortesia_dias': 'Trial: {{n}} days',
     'cn.cortesia_hoje': 'Trial ends today',
-    'cn.n_pessoas': '{{n}} people',
+    'cn.n_pessoas': '{{n}} person(s)',
     'cn.n_propostas': '{{n}} proposals',
     'cn.n_negocios': '{{n}} deals',
     'cn.visto_em': 'seen on {{dia}}',
@@ -3833,7 +3839,7 @@ const TEXTOS = {
     'sd.titulo': 'Health',
     'sd.medir': 'Measure now',
     'sd.resumo_bom': 'Everything is working: the queue is moving, the channels answer and the database is fast.',
-    'sd.resumo_atencao': '{{n}} point(s) need attention. Nothing failed just now, and something will charge for it later if it stays this way.',
+    'sd.resumo_atencao': 'Attention needed on {{n}} point(s). Nothing failed just now, and something will charge for it later if it stays this way.',
     'sd.g_fila': 'The notice queue, in the last 24 hours',
     'sd.g_sinais': 'System signals',
     'sd.g_censo': 'The size of the system',
@@ -4232,6 +4238,10 @@ const TEXTOS = {
     'cam.texto': 'Lo que lleno aqui todavia no se guardo.',
     'cam.continuar': 'Seguir editando',
     'cam.descartar': 'Descartar',
+    'aj.faixa': 'Pida ayuda y siga la respuesta por aqui, sin salir del sistema.',
+    'tk.faixa': 'Quien pidio ayuda, hace cuanto espera y de quien es el turno.',
+    'sd.faixa': 'Lo que funciona ahora, lo que pide atencion y el tamano del sistema.',
+    'sg.faixa': 'Proteja su entrada con un codigo que solo aparece en su celular.',
 
     'pessoa.planos': 'Tu plan',
     'pessoa.perfil': 'Mi perfil',
@@ -4253,7 +4263,6 @@ const TEXTOS = {
     'sis.r_assinantes': 'Suscriptores',
     'sis.r_cortesia': 'En cortesia',
     'sis.r_vencidas': 'Vencidas',
-    'sis.dinheiro': 'El dinero',
     'sis.r_recorrente': 'Ingreso por mes',
     'sis.n_recorrente': 'de {{n}} cuenta(s) con suscripcion',
     'sis.r_entrou': 'Entro este mes',
@@ -5163,7 +5172,7 @@ const TEXTOS = {
     'op.email': 'Correo',
     'op.documento': 'Identificacion fiscal',
     'op.origem': 'Como llego',
-    'op.escolher': '— elegir —',
+    'op.escolher': 'Elegir',
     'op.origem.indicacao': 'Recomendacion',
     'op.origem.instagram': 'Instagram',
     'op.origem.google': 'Google',
@@ -5798,7 +5807,7 @@ const TEXTOS = {
     'cn.estado.suspensa': 'Suspendida',
     'cn.cortesia_dias': 'Cortesia: {{n}} dias',
     'cn.cortesia_hoje': 'La cortesia termina hoy',
-    'cn.n_pessoas': '{{n}} personas',
+    'cn.n_pessoas': '{{n}} persona(s)',
     'cn.n_propostas': '{{n}} propuestas',
     'cn.n_negocios': '{{n}} negocios',
     'cn.visto_em': 'visto el {{dia}}',
@@ -5923,7 +5932,7 @@ const TEXTOS = {
     'sd.titulo': 'Salud',
     'sd.medir': 'Medir ahora',
     'sd.resumo_bom': 'Todo funcionando: la fila avanza, los canales responden y la base de datos esta rapida.',
-    'sd.resumo_atencao': '{{n}} punto(s) piden atencion. Nada fallo ahora, y algo va a cobrar el precio despues si sigue asi.',
+    'sd.resumo_atencao': 'Atencion en {{n}} punto(s). Nada fallo ahora, y algo va a cobrar el precio despues si sigue asi.',
     'sd.g_fila': 'La fila de avisos, en las ultimas 24 horas',
     'sd.g_sinais': 'Las senales del sistema',
     'sd.g_censo': 'El tamano del sistema',
@@ -6319,6 +6328,28 @@ function t(chave, valores) {
   return s;
 }
 
+// ★★★★ "1 PESSOA", "3 PESSOAS", E NUNCA "pessoa(s)": o parentese e a tela
+//   confessando que nao fez a conta. O texto continua escrito uma vez so, com
+//   a marca do plural, e aqui ela vira a palavra certa pelo numero que veio
+//   antes dela na frase.
+function tn(chave, valores) {
+  let n = 2;
+  return t(chave).replace(/\{\{(\w+)\}\}|(\w*)\((s|is|ns|es|oes)\)/g, function (tudo, nome, palavra, fim) {
+    if (nome) {
+      if (!valores || valores[nome] == null) return tudo;
+      const v = Number(valores[nome]);
+      if (!isNaN(v)) n = v;
+      return String(valores[nome]);
+    }
+    if (n === 1) return palavra;
+    if (palavra === 'person') return 'people';
+    if (fim === 'is') return palavra.replace(/l$/, '') + fim;
+    if (fim === 'ns') return palavra.replace(/m$/, '') + fim;
+    if (fim === 'oes') return palavra.replace(/ao$/, '') + fim;
+    return palavra + fim;
+  });
+}
+
 function trocar(id) {
   if (!TEXTOS[id]) return;
   localStorage.setItem(CHAVE, id);
@@ -6416,5 +6447,6 @@ function aplicar(raiz) {
   document.documentElement.setAttribute('lang', LANG[escolhido()] || 'pt-BR');
 }
 
-window.Idioma = { t, escolhido, trocar, montarBotoes, aplicar, IDIOMAS, TEXTOS };
+window.Idioma = { t, tn, escolhido, trocar, montarBotoes, aplicar, IDIOMAS, TEXTOS };
 window.t = t;
+window.tn = tn;

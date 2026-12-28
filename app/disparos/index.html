@@ -162,11 +162,11 @@ function desenhar() {
   const contaFila = dados.envios.length;
   const contaMail = dados.emails.length;
   html += '<div class="abas">' +
-    '<button class="aba' + (aba === 'cenarios' ? ' atual' : '') + '" data-aba="cenarios">' +
+    '<button class="aba' + (aba === 'cenarios' ? ' ativa' : '') + '" data-aba="cenarios">' +
       esc(t('msg.aba_cenarios')) + ' (' + dados.disparos.length + ')</button>' +
-    '<button class="aba' + (aba === 'fila' ? ' atual' : '') + '" data-aba="fila">' +
+    '<button class="aba' + (aba === 'fila' ? ' ativa' : '') + '" data-aba="fila">' +
       esc(t('msg.aba_fila')) + ' (' + contaFila + ')</button>' +
-    '<button class="aba' + (aba === 'emails' ? ' atual' : '') + '" data-aba="emails">' +
+    '<button class="aba' + (aba === 'emails' ? ' ativa' : '') + '" data-aba="emails">' +
       esc(t('msg.aba_emails')) + ' (' + contaMail + ')</button>' +
     '</div>';
 
@@ -322,7 +322,7 @@ async function empurrarFila() {
   try {
     const r = await chamar('/plataforma/envios/despachar', { method: 'POST', body: '{}' });
     const c = r.conta || {};
-    aviso = t('msg.empurrou').replace('{{n}}', c.olhados || 0).replace('{{e}}', c.enviados || 0);
+    aviso = tn('msg.empurrou', { n: c.olhados || 0, e: c.enviados || 0 });
     await carregar();
     return;
   } catch (e) {

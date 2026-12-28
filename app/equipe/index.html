@@ -19,6 +19,12 @@
 }
 .mb:hover{ border-color: var(--borda-forte); }
 .mb.fora{ opacity:.55; }
+.mb .rosto{
+  flex:0 0 40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:13.5px; font-weight:700; letter-spacing:.02em; color: var(--violeta-100);
+  background: linear-gradient(145deg, rgba(148,88,252,.42), rgba(61,20,133,.5)); border:1px solid rgba(148,88,252,.35);
+}
+@media (max-width: 620px){ .mb .quem{ flex:1 1 calc(100% - 60px) !important; } .mb .lado{ justify-content:flex-start; } }
 .mb .quem{ flex:1 1 220px; min-width:0; }
 .mb .nome{ font-size:14.5px; font-weight:650; line-height:1.35; }
 .mb .email{ font-size:12.5px; color: var(--texto-3); margin-top:2px; overflow:hidden; text-overflow:ellipsis; }
@@ -38,7 +44,7 @@
 
 .gaveta-folha{ max-width:640px; }
 .par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+@media (max-width: 620px){ .par{ grid-template-columns:1fr; gap:0; } }
 
 /* a caixa do link, que aparece uma vez */
 .link-caixa{
@@ -217,6 +223,7 @@ function desenharMembro(m){
     : t('eq.nunca_entrou');
 
   return '<div class="mb' + (m.ativo ? '' : ' fora') + '" data-membro="' + m.id + '">' +
+    '<span class="rosto" aria-hidden="true">' + esc(String(m.nome || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase()) + '</span>' +
     '<div class="quem">' +
       '<div class="nome">' + esc(m.nome) + (m.id === eu ? ' <span class="selo-eq">' + t('eq.voce') + '</span>' : '') + '</div>' +
       '<div class="email">' + esc(m.email) + '</div>' +

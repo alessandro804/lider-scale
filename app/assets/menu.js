@@ -511,6 +511,38 @@ const Menu = {
     }
 
   },
+  /* a faixa do topo da tela, igual em todas: o nome e uma frase do que ha ali */
+  faixa(titulo, texto) {
+    const limpo = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return '<div class="faixa-painel"><h2>' + limpo(titulo) + '</h2><p>' + limpo(texto) + '</p></div>';
+  },
+
+  /* ★★★★ OS NUMEROS SOBEM ATE O VALOR, uma vez por visita. O texto certo ja
+     esta na tela antes de comecar e volta letra por letra no fim: se a
+     animacao nao rodar, ninguem perde nada. */
+  contar() {
+    if (this.contou) return;
+    this.contou = true;
+    if (typeof window.requestAnimationFrame !== 'function' || !window.matchMedia ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const alvos = Array.from(document.querySelectorAll('.metrica .val')).map(function (e) {
+      const certo = e.textContent;
+      const m = certo.match(/[\d.]*\d(,\d+)?/);
+      if (!m) return null;
+      const casas = m[1] ? m[1].length - 1 : 0;
+      return { e: e, certo: certo, de: m[0], casas: casas, v: Number(m[0].replace(/\./g, '').replace(',', '.')) };
+    }).filter(function (x) { return x && x.v > 0; });
+    const t0 = window.performance.now();
+    (function passo(agora){
+      const p = Math.min(1, Math.max(0, (agora - t0) / 750));
+      const curva = 1 - Math.pow(1 - p, 3);
+      alvos.forEach(function (x) {
+        x.e.textContent = p === 1 ? x.certo : x.certo.replace(x.de,
+          (x.v * curva).toLocaleString('pt-BR', { minimumFractionDigits: x.casas, maximumFractionDigits: x.casas }));
+      });
+      if (p < 1) window.requestAnimationFrame(passo);
+    }(t0));
+  },
 };
 
 window.Menu = Menu;

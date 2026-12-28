@@ -37,7 +37,7 @@
 .sis-item:hover{ border-color: var(--borda-forte); }
 .sis-dias{ font-variant-numeric: tabular-nums; font-weight:650; white-space:nowrap; }
 .sis-sinal{ display:flex; gap:9px; align-items:baseline; font-size:12.5px; padding:3px 0; }
-.sis-chave{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px; color: var(--texto-3); }
+.sis-chave{ font-size:13px; color: var(--texto-2); }
 @media (max-width: 619px){ .sis-linha.quatro{ grid-template-columns: repeat(2, minmax(0,1fr)); } }
 </style>
 </head>
@@ -90,6 +90,22 @@ function numero(rotulo, valor, nota) {
   '</div>';
 }
 
+function principal(rotulo, valor, nota) {
+  return '<div class="metrica"><div class="rot">' + esc(rotulo) + '</div>' +
+    '<div class="val num">' + esc(valor) + '</div>' +
+    '<div class="pe">' + esc(nota) + '</div></div>';
+}
+
+/* o nome do sinal e o mesmo da tela de Saude, e nao a chave do servidor */
+const NOME_DO_SINAL = { despachante: 'sd.desp', fila: 'sd.fila', conexoes: 'sd.conexoes', webhook: 'sd.webhook',
+  webhook_token: 'sd.wtoken', banco: 'sd.banco', ticket: 'sd.tk', cofre: 'sd.cf', backup: 'sd.bk', provisionamento: 'sd.prov' };
+function nomeDoSinal(chave) {
+  const p = String(chave || '').split(':');
+  if (p[0] === 'chave') return t('sd.k_' + (/^(whatsapp|email|cobranca)$/.test(p[1]) ? p[1] : 'ia'));
+  if (p[0] === 'entrega') return t('sd.entrega').replace('{{canal}}', t(p[1] === 'email' ? 'sd.canal_email' : 'sd.canal_whatsapp'));
+  return NOME_DO_SINAL[p[0]] ? t(NOME_DO_SINAL[p[0]]) : p[0];
+}
+
 const SITUACAO = { cortesia: 'sis.sit_cortesia', assinante: 'sis.sit_assinante',
                    vencida: 'sis.sit_vencida', suspensa: 'sis.sit_suspensa' };
 
@@ -110,8 +126,20 @@ function desenhar() {
   if (dados.saude === 'parado') {
     html += caixa('erro', t('sis.saude_parado'));
   } else if (dados.saude === 'atencao') {
-    html += caixa('atencao', t('sis.saude_atencao').replace('{{n}}', String((dados.sinais || []).length)));
+    html += caixa('atencao', tn('sis.saude_atencao', { n: String((dados.sinais || []).length) }));
   }
+
+  /* ★★★★ a receita do mes manda, e o resto do dinheiro acompanha: o mesmo
+     bloco do Inicio de quem vende, para as duas entradas serem uma so. */
+  html += '<section class="faixa-painel heroi"><div class="heroi-dono">' +
+    principal(t('sis.r_recorrente'), emReais(r.mensal_centavos || 0),
+           tn('sis.n_recorrente', { n: String(r.contas == null ? 0 : r.contas) })) +
+    '</div><div class="heroi-lado heroi-dois">' +
+    principal(t('sis.r_entrou'), emReais(entrou.centavos || 0),
+           tn('sis.n_entrou', { n: String(entrou.cobrancas == null ? 0 : entrou.cobrancas) })) +
+    principal(t('sis.r_aberto'), emReais(aberto.centavos || 0),
+           tn('sis.n_aberto', { n: String(aberto.cobrancas == null ? 0 : aberto.cobrancas) })) +
+  '</div></section>';
 
   html += '<div class="sis-secao">' + esc(t('sis.clientes')) + '</div>';
   html += '<div class="sis-linha quatro">' +
@@ -122,16 +150,6 @@ function desenhar() {
     numero(t('sis.r_vencidas'), String(c.vencidas == null ? 0 : c.vencidas)) +
   '</div>';
 
-  html += '<div class="sis-secao">' + esc(t('sis.dinheiro')) + '</div>';
-  html += '<div class="sis-linha tres">' +
-    numero(t('sis.r_recorrente'), emReais(r.mensal_centavos || 0),
-           t('sis.n_recorrente').replace('{{n}}', String(r.contas == null ? 0 : r.contas))) +
-    numero(t('sis.r_entrou'), emReais(entrou.centavos || 0),
-           t('sis.n_entrou').replace('{{n}}', String(entrou.cobrancas == null ? 0 : entrou.cobrancas))) +
-    numero(t('sis.r_aberto'), emReais(aberto.centavos || 0),
-           t('sis.n_aberto').replace('{{n}}', String(aberto.cobrancas == null ? 0 : aberto.cobrancas))) +
-  '</div>';
-
   html += '<div class="sis-secao">' + esc(t('sis.vencendo')) + '</div>';
   const vencendo = dados.vencendo || [];
   if (!vencendo.length) {
@@ -139,7 +157,7 @@ function desenhar() {
   } else {
     for (const v of vencendo) {
       const dias = Number(v.dias);
-      const quando = dias <= 0 ? t('sis.hoje') : t('sis.em_dias').replace('{{n}}', String(dias));
+      const quando = dias <= 0 ? t('sis.hoje') : tn('sis.em_dias', { n: String(dias) });
       html += '<a class="sis-item" href="../contas/">' +
         '<span>' + esc(v.nome) + '</span>' +
         '<span class="sis-dias">' + esc(t(SITUACAO[v.situacao] || 'sis.sit_cortesia')) +
@@ -155,7 +173,7 @@ function desenhar() {
   } else {
     const horas = sup.horas_do_mais_antigo;
     html += '<a class="sis-item" href="../tickets/">' +
-      '<span>' + esc(t('sis.suporte_esperando').replace('{{n}}', String(esperando))) + '</span>' +
+      '<span>' + esc(tn('sis.suporte_esperando', { n: String(esperando) })) + '</span>' +
       (horas != null
         ? '<span class="sis-dias">' + esc(t('sis.suporte_horas').replace('{{n}}', String(horas))) + '</span>'
         : '') +
@@ -172,7 +190,7 @@ function desenhar() {
       html += '<div class="sis-sinal">' +
         '<span class="etiqueta ' + (s.estado === 'parado' ? 'et-recusada' : 'et-expirada') + '">' +
           esc(t(s.estado === 'parado' ? 'sis.parado' : 'sis.atencao')) + '</span>' +
-        '<span class="sis-chave">' + esc(s.chave) + '</span>' +
+        '<span class="sis-chave">' + esc(nomeDoSinal(s.chave)) + '</span>' +
       '</div>';
     }
     html += '<p class="sis-nota" style="margin-top:7px"><a href="../saude/">' +
@@ -180,6 +198,7 @@ function desenhar() {
   }
 
   el('area').innerHTML = html;
+  Menu.contar();
 }
 
 async function carregar() {

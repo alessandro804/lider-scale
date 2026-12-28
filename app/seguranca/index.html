@@ -56,7 +56,7 @@ function caixa(tom, texto){
     (tom === 'certo' ? ICO_CERTO : ICO_ERRO) + '</svg><span>' + esc(texto) + '</span></div>';
 }
 let estado = null, dica = null;
-const cartao = (dentro) => { el('area').innerHTML = '<div id="recado">' + (dica ? caixa('certo', dica) : '') + '</div><div class="cartao-seg">' + dentro + '</div>'; dica = null; };
+const cartao = (dentro) => { el('area').innerHTML = Menu.faixa(t('sg.titulo'), t('sg.faixa')) + '<div id="recado">' + (dica ? caixa('certo', dica) : '') + '</div><div class="cartao-seg">' + dentro + '</div>'; dica = null; };
 const erro = (texto) => { el('recado').innerHTML = caixa('erro', texto); el('recado').scrollIntoView({ block: 'nearest' }); };
 const campoSenha = () => estado.tem_senha ? '<div class="campo"><label for="sgSenha">' + esc(t('sg.senha')) + '</label><input type="password" id="sgSenha" autocomplete="current-password"></div>' : '';
 const campoCodigo = (rotulo, seis) => '<div class="campo"><label for="sgCodigo">' + esc(rotulo) + '</label><input type="text" id="sgCodigo" autocomplete="one-time-code"' + (seis ? ' class="cod-6" inputmode="numeric" maxlength="7" placeholder="000000"' : ' maxlength="14"') + '></div>';

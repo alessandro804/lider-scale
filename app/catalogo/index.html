@@ -44,7 +44,7 @@
    primeiro da grade e ocupa a coluna da esquerda sozinho. */
 #blocoPlano:empty{ display:none; }
 .par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
-@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+@media (max-width: 620px){ .par{ grid-template-columns:1fr; gap:0; } }
 
 /* ── os marcos de entrega ─────────────────────────────────────────────── */
 .gaveta-folha > div > .marcar{ margin-bottom:4px; }
@@ -122,6 +122,7 @@
 .mens-linha select.m-ciclo{ flex:0 0 112px; }
 .mens input.m-desc{ width:100%; }
 
+@media (max-width: 620px){ .pr .cab > :first-child{ flex:1 1 100%; } }
 </style>
 </head>
 <body>
@@ -308,7 +309,7 @@ function desenharProduto(p){
   if (p.preco_editavel) marcas.push('<span class="marca">' + t('cat.preco_editavel') + '</span>');
   if ((p.mensalidades || []).length) {
     marcas.push('<span class="marca">' +
-      t('cat.n_mens').replace('{{n}}', p.mensalidades.length) + '</span>');
+      tn('cat.n_mens', { n: p.mensalidades.length }) + '</span>');
   }
   if ((p.marcos || []).length) {
     marcas.push('<span class="marca">' + t('cat.n_marcos').replace('{{n}}', p.marcos.length) + '</span>');

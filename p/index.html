@@ -277,6 +277,32 @@ body{
    dois sao importantes, mas o do projeto e o numero da decisao. */
 .total.rec .val{ font-size:.82em; color:var(--violeta-200, #CFB4FD); }
 .total.rec{ margin-top:4px; }
+
+/* ── a chegada e a materia, na repaginacao de 28/12 ───────────────────────
+   ★★★ So acabamento: nada aqui muda ordem, texto ou botao. A animacao usa
+   `backwards`, entao quem nao anima ve a pagina pronta do mesmo jeito. */
+:root{ --raio:22px; --raio-p:12px; }
+body{ background: radial-gradient(900px 420px at 50% -120px, #E4D6FF, transparent) no-repeat, var(--papel-2); }
+.folha{ box-shadow: 0 1px 2px rgba(23,19,42,.05), 0 30px 70px -34px rgba(74,27,158,.42); animation: folhaChega .6s cubic-bezier(.2,.8,.2,1) backwards; }
+.topo{ position:relative; overflow:hidden; isolation:isolate; }
+.topo::before{
+  content:''; position:absolute; z-index:-1; width:420px; height:420px; right:-110px; top:-230px;
+  background: radial-gradient(closest-side, rgba(255,255,255,.3), transparent);
+}
+:is(.btn-aceitar, .forma:not(.alt), .pix .copiar:not(.feito)){
+  background-image: linear-gradient(180deg, #8A47FF, #6F22F0); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 12px 26px -14px rgba(120,44,251,.9);
+}
+:is(.btn-aceitar, .forma, .copiar, .baixar){ min-height:46px; transition: transform .2s cubic-bezier(.2,.8,.2,1), background-color .15s, filter .15s; }
+:is(.btn-aceitar, .forma, .copiar, .baixar):active:not(:disabled){ transform: scale(.985); }
+:is(a, button, input, canvas):focus-visible{ outline:2px solid var(--violeta); outline-offset:2px; }
+@media (pointer:coarse){ input[type=text]{ font-size:16px !important; } }
+/* ★★★ a parcela do sinal herdava o respiro da SECAO do sinal, que tem a mesma
+   classe: ficava com o dobro da altura e desalinhada das outras. */
+.parcela.sinal{ padding:12px 15px; }
+.forma{ text-decoration:none; }
+@media (max-width: 560px){ .aceitar, .sinal:not(.parcela){ padding:22px 20px 26px; } }
+@keyframes folhaChega{ from{ opacity:0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce){ *, *::before{ animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>

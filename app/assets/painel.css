@@ -113,12 +113,21 @@ body{ display:flex; min-height:100vh; }
   .metrica .rot{ font-size:11px; letter-spacing:.04em; }
 }
 
+/* ★★★ no tablet, quatro numeros ficam numa linha: com largura livre saiam tres
+   e um sozinho embaixo. */
+@media (min-width: 621px) and (max-width: 1160px){
+  .grade:has(> :nth-child(4):last-child){ grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .grade .metrica{ padding:15px 14px; }
+  .grade .metrica .val{ font-size:22px; }
+  .area .pp > .dir{ flex:1 1 100%; text-align:left; display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+}
+
 /* ═══ OS CARTOES DE LISTA, TODOS ═══════════════════════════════════════════
    ★★★★ Cada tela tem a classe do proprio cartao, e todas nasceram iguais por
    copia. A materia deles, luz de cima, relevo e resposta ao mouse, mora aqui
    uma vez: mudar numa tela so faria o sistema parecer dois. */
 .area :is(.cartao, .metrica, .pr, .k, .modelo, .pp, .mb, .ct, .ce, .reu, .comp, .tarefa, .com,
-          .canal, .carta, .pl-cartao, .tk-cartao, .pessoa-cartao, .cartao-seg, .mp-hoje, .mp-outro,
+          .canal, .carta, .pl-cartao, .tk-cartao, .pessoa-cartao, .cartao-seg, .cartao-rv, .mp-outro,
           .sd-caixa, .sis-caixa){
   background-image: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 46%);
   box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px -18px rgba(0,0,0,.9);
@@ -210,6 +219,7 @@ body.chegando .trilho span{ animation: cresce .85s cubic-bezier(.2,1.15,.35,1) .
   .topo h1{ order:1; flex:1 1 calc(100% - 120px); }
   .topo .topo-dir{ display:contents; }
   .topo .topo-dir > *{ order:3; flex:1 1 0; min-width:0; max-width:none !important; }
+  .topo .topo-dir > select{ flex:1.5 1 0; padding-left:12px; padding-right:28px; }
   .topo .topo-dir > .btn{ padding-left:10px; padding-right:10px; overflow:hidden; text-overflow:ellipsis; }
   .topo .topo-dir > .canto{ order:2; flex:0 0 auto; }
   /* ★★★ o pe da area reserva a altura da barra MAIS a faixa do aparelho:
@@ -415,7 +425,10 @@ a.sb-item{ text-decoration:none; }
 .aba:active{ transform: scale(.97); }
 @media (max-width: 620px){
   .abas{ gap:7px; margin-bottom:16px; }
-  .aba{ padding:10px 13px; font-size:13.5px; min-height:42px; }
+  .aba{ padding:10px 13px; font-size:13.5px; min-height:42px; flex:1 1 auto; justify-content:center; }
+  /* ★★★ quatro abas viram dois pares, em vez de tres e uma sobrando */
+  .abas:has(> .aba:nth-child(4):last-child){ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .abas:has(> .aba:nth-child(4):last-child) > .aba{ white-space:normal; line-height:1.25; padding:8px 10px; }
 }
 .aba .ponto{
   width:7px; height:7px; border-radius:50%; flex:0 0 auto;
@@ -448,6 +461,49 @@ a.sb-item{ text-decoration:none; }
   .faixa-painel{ padding:17px 18px; margin-bottom:16px; }
   .faixa-painel h2{ font-size:21px; }
   .faixa-painel p{ font-size:13px; }
+}
+
+/* ── o bloco principal: o vendido manda, o resto do dinheiro acompanha ──── */
+.heroi{ display:grid; grid-template-columns: minmax(0,1.15fr) minmax(0,2fr); gap:18px 30px; align-items:center; margin-bottom:26px; }
+.area .heroi .metrica{ background:none; border:0; box-shadow:none; padding:0; }
+.heroi .metrica .rot{ color: var(--violeta-100); }
+.heroi .metrica .pe{ color: var(--violeta-100); }
+.heroi .metrica .pe.bom{ color: var(--verde); }
+.heroi .metrica .pe.ruim{ color:#FF8F9C; }
+.heroi-dono .val{ font-size:clamp(34px, 3.6vw, 46px); color:#fff; }
+.heroi-dono .trilho{ height:8px; border-radius:99px; background: rgba(255,255,255,.13); margin-top:14px; overflow:hidden; }
+.heroi-dono .trilho span{ display:block; height:100%; border-radius:99px; background: linear-gradient(90deg, var(--violeta-400), #fff); }
+.heroi-meta{ font-size:12.5px; color: var(--violeta-100); margin-top:7px; font-variant-numeric:tabular-nums; }
+.heroi-lado{ display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+.area .heroi-lado .metrica{ padding:6px 0 6px 20px; border-left:1px solid rgba(255,255,255,.13); border-radius:0; }
+.heroi-lado .val{ font-size:22px; }
+.heroi-lado.heroi-dois{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+@media (max-width: 1100px){ .heroi{ grid-template-columns:minmax(0,1fr); } .area .heroi-lado .metrica:first-child{ padding-left:0; border-left:0; } }
+@media (max-width: 620px){
+  .heroi-lado, .heroi-lado.heroi-dois{ grid-template-columns:minmax(0,1fr); }
+  /* ★★★ em linha no celular: nome e detalhe a esquerda, valor a direita */
+  .area .heroi-lado .metrica{
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 12px;
+    padding:11px 0; border-left:0; border-top:1px solid rgba(255,255,255,.13);
+  }
+  .area .heroi-lado .metrica:last-child{ padding-bottom:0; }
+  .heroi-lado .rot{ margin:0; }
+  .heroi-lado .pe{ grid-row:2; margin-top:3px; }
+  .heroi-lado .val{ grid-row:1 / 3; grid-column:2; font-size:19px; }
+}
+
+/* ★★★★ O NOME DA TELA APARECE UMA VEZ. Com a faixa a vista, o topo repetia o
+   mesmo titulo dois dedos acima; agora ele so entra quando a faixa rola para
+   fora, e a pessoa nunca fica sem saber onde esta. Quem liga a classe e o
+   `camadas.js`, e so quando os dois textos sao iguais. */
+.topo h1{ transition: opacity .22s ease, transform .3s var(--entra); }
+body.titulo-na-faixa .topo h1{ opacity:0; transform: translateY(8px); }
+@media (max-width: 900px){
+  .topo::before{
+    content:'Lider Scale'; position:absolute; left:16px; top:19px; font-size:16px; font-weight:750; letter-spacing:-.02em;
+    color: var(--violeta-200); opacity:0; transition: opacity .22s ease; pointer-events:none;
+  }
+  body.titulo-na-faixa .topo::before{ opacity:1; }
 }
 
 /* ═══ LINHAS DE DADO (rotulo a esquerda, valor a direita) ══════════════════
@@ -543,7 +599,7 @@ a.sb-item{ text-decoration:none; }
      precisou dela no mesmo dia. A suite do front cobra classe usada e nao
      estilizada, e foi ela que apontou. */
 .par{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+@media (max-width: 620px){ .par{ grid-template-columns:1fr; gap:0; } }
 /* ★★★ a acao principal fica sempre a direita, no mesmo lugar em todo modal:
    cinco telas escreviam os dois botoes na ordem trocada. */
 .gaveta-folha .pe .btn-principal{ order:2; }

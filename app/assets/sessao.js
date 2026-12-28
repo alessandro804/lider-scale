@@ -89,6 +89,22 @@ const Sessao = {
    troca um motivo de verdade por "demorou demais". */
 const TEMPO_IA = 210000;
 
+/* ★★★ os modais desta folha chegam com o mesmo movimento dos do painel, e
+   rolam quando o celular e baixo: centralizado sem rolagem, o topo e o botao
+   ficavam os dois fora da tela com o teclado aberto. */
+function chegarModal(fundo) {
+  const folha = fundo.firstElementChild;
+  if (!folha) return;
+  fundo.style.overflowY = 'auto';
+  fundo.style.alignItems = 'flex-start';
+  folha.style.margin = 'auto';
+  if (typeof folha.animate !== 'function') return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  fundo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  folha.animate([{ transform: 'translateY(26px) scale(.97)' }, { transform: 'none' }],
+    { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
 async function chamar(caminho, opcoes) {
   // ★★★★★ FALHA DE REDE NAO PODE SUBIR CRUA ATE A TELA. Sem este try, o
   //   navegador joga "TypeError: Failed to fetch" na caixa de erro: ingles,
@@ -348,7 +364,7 @@ const Cadastro = {
     //   telas que nao trazem a folha do painel, e um modal sem estilo e um
     //   monte de texto solto no alto da pagina.
     fundo.style.cssText =
-      'position:fixed;inset:0;z-index:9999;background:rgba(10,12,18,.72);' +
+      'position:fixed;inset:0;z-index:9999;background:rgba(6,3,13,.72);' +
       'display:flex;align-items:center;justify-content:center;padding:18px;' +
       'backdrop-filter:blur(3px)';
 
@@ -358,14 +374,14 @@ const Cadastro = {
           T(rotulo) + '</label>' +
         '<input id="' + id + '" type="' + (tipo || 'text') + '" placeholder="' + T(dica) + '"' +
           (tipo === 'tel' ? ' inputmode="numeric"' : '') +
-          ' style="width:100%;box-sizing:border-box;padding:10px 12px;font-size:14px;' +
-          'font-family:inherit;border:1px solid var(--borda,#2a2f3a);border-radius:9px;' +
+          ' style="width:100%;box-sizing:border-box;padding:11px 13px;font-size:16px;' +
+          'font-family:inherit;border:1px solid var(--borda,#2a2f3a);border-radius:12px;' +
           'background:var(--fundo,#12141b);color:var(--tinta,#e8eaf0)">' +
       '</div>';
 
     fundo.innerHTML =
       '<div style="background:var(--superficie,#171a22);border:1px solid var(--borda,#2a2f3a);' +
-      'border-radius:16px;padding:26px;max-width:430px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.45)">' +
+      'border-radius:22px;padding:28px 26px;max-width:430px;width:100%;box-shadow:0 40px 90px -20px rgba(0,0,0,.9)">' +
         '<h2 style="margin:0 0 8px;font-size:19px;font-weight:700">' + T('oc.titulo') + '</h2>' +
         '<p style="margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--tinta-3,#8b95a7)">' +
           T('oc.sub') + '</p>' +
@@ -374,14 +390,15 @@ const Cadastro = {
         (pede.documento ? campo('ocDocumento', 'oc.documento', 'oc.documento_dica') : '') +
         (pede.telefone  ? campo('ocTelefone', 'oc.telefone', 'oc.telefone_dica', 'tel') : '') +
         '<button id="ocSalvar" style="width:100%;margin-top:6px;padding:11px;font-size:14.5px;' +
-          'font-weight:650;font-family:inherit;border:0;border-radius:9px;cursor:pointer;' +
-          'background:var(--violeta,#7c5cff);color:#fff">' + T('oc.salvar') + '</button>' +
+          'font-weight:650;font-family:inherit;border:0;border-radius:12px;cursor:pointer;' +
+          'min-height:46px;background:linear-gradient(180deg,#8A47FF,#782CFB);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);color:#fff">' + T('oc.salvar') + '</button>' +
         '<div style="text-align:center;margin-top:14px">' +
           '<a href="#" id="ocSair" style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' +
             T('oc.sair') + '</a></div>' +
       '</div>';
 
     document.body.appendChild(fundo);
+    chegarModal(fundo);
     // ★★★ a rolagem do fundo e travada: rolar uma tela que nao se pode usar
     //   da a impressao de que o modal e um aviso que se ignora.
     document.body.style.overflow = 'hidden';
@@ -405,7 +422,7 @@ const Cadastro = {
     const erro = (texto) => {
       document.getElementById('ocErro').innerHTML =
         '<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);' +
-        'color:#fca5a5;border-radius:9px;padding:9px 11px;font-size:12.5px;margin-bottom:13px">' +
+        'color:#fca5a5;border-radius:12px;padding:9px 11px;font-size:12.5px;margin-bottom:13px">' +
         String(texto) + '</div>';
     };
 
@@ -506,12 +523,12 @@ const Documento = {
       fundo.setAttribute('role', 'dialog');
       fundo.setAttribute('aria-modal', 'true');
       fundo.style.cssText =
-        'position:fixed;inset:0;z-index:9998;background:rgba(10,12,18,.72);' +
+        'position:fixed;inset:0;z-index:9998;background:rgba(6,3,13,.72);' +
         'display:flex;align-items:center;justify-content:center;padding:18px;' +
         'backdrop-filter:blur(3px)';
       fundo.innerHTML =
         '<div style="background:var(--superficie,#171a22);border:1px solid var(--borda,#2a2f3a);' +
-        'border-radius:16px;padding:26px;max-width:420px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.45)">' +
+        'border-radius:22px;padding:28px 26px;max-width:420px;width:100%;box-shadow:0 40px 90px -20px rgba(0,0,0,.9)">' +
           '<h2 style="margin:0 0 8px;font-size:19px;font-weight:700">' + T('doc.titulo') + '</h2>' +
           '<p style="margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--tinta-3,#8b95a7)">' +
             T('doc.sub') + '</p>' +
@@ -521,18 +538,19 @@ const Documento = {
               T('doc.campo') + '</label>' +
             '<input id="docCampo" type="text" inputmode="numeric" placeholder="' + T('doc.campo_dica') + '"' +
             ' style="width:100%;box-sizing:border-box;padding:10px 12px;font-size:15px;' +
-            'font-family:inherit;border:1px solid var(--borda,#2a2f3a);border-radius:9px;' +
+            'font-family:inherit;border:1px solid var(--borda,#2a2f3a);border-radius:12px;' +
             'background:var(--fundo,#12141b);color:var(--tinta,#e8eaf0)">' +
           '</div>' +
           '<button id="docSalvar" style="width:100%;padding:11px;font-size:14.5px;font-weight:650;' +
-            'font-family:inherit;border:0;border-radius:9px;cursor:pointer;' +
-            'background:var(--violeta,#7c5cff);color:#fff">' + T('doc.salvar') + '</button>' +
+            'font-family:inherit;border:0;border-radius:12px;cursor:pointer;' +
+            'min-height:46px;background:linear-gradient(180deg,#8A47FF,#782CFB);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);color:#fff">' + T('doc.salvar') + '</button>' +
           '<div style="text-align:center;margin-top:13px">' +
             '<a href="#" id="docDepois" style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' +
               T('doc.depois') + '</a></div>' +
         '</div>';
 
       document.body.appendChild(fundo);
+    chegarModal(fundo);
       document.body.style.overflow = 'hidden';
       const campo = document.getElementById('docCampo');
       campo.focus();
@@ -554,7 +572,7 @@ const Documento = {
       const erro = (texto) => {
         document.getElementById('docErro').innerHTML =
           '<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);' +
-          'color:#fca5a5;border-radius:9px;padding:9px 11px;font-size:12.5px;margin-bottom:13px">' +
+          'color:#fca5a5;border-radius:12px;padding:9px 11px;font-size:12.5px;margin-bottom:13px">' +
           String(texto) + '</div>';
       };
 
@@ -634,12 +652,12 @@ const DocumentoDoCliente = {
       fundo.setAttribute('role', 'dialog');
       fundo.setAttribute('aria-modal', 'true');
       fundo.style.cssText =
-        'position:fixed;inset:0;z-index:9998;background:rgba(10,12,18,.72);' +
+        'position:fixed;inset:0;z-index:9998;background:rgba(6,3,13,.72);' +
         'display:flex;align-items:center;justify-content:center;padding:18px;' +
         'backdrop-filter:blur(3px)';
       fundo.innerHTML =
         '<div style="background:var(--superficie,#171a22);border:1px solid var(--borda,#2a2f3a);' +
-        'border-radius:16px;padding:26px;max-width:420px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.45)">' +
+        'border-radius:22px;padding:28px 26px;max-width:420px;width:100%;box-shadow:0 40px 90px -20px rgba(0,0,0,.9)">' +
           '<h2 style="margin:0 0 8px;font-size:19px;font-weight:700">' + T('docc.titulo') + '</h2>' +
           '<p style="margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--tinta-3,#8b95a7)">' +
             T('docc.sub') + '</p>' +
@@ -651,18 +669,19 @@ const DocumentoDoCliente = {
               T('docc.campo') + '</label>' +
             '<input id="doccCampo" type="text" inputmode="numeric" placeholder="' + T('docc.campo_dica') + '"' +
             ' style="width:100%;box-sizing:border-box;padding:10px 12px;font-size:15px;' +
-            'font-family:inherit;border:1px solid var(--borda,#2a2f3a);border-radius:9px;' +
+            'font-family:inherit;border:1px solid var(--borda,#2a2f3a);border-radius:12px;' +
             'background:var(--fundo,#12141b);color:var(--tinta,#e8eaf0)">' +
           '</div>' +
           '<button id="doccSalvar" style="width:100%;padding:11px;font-size:14.5px;font-weight:650;' +
-            'font-family:inherit;border:0;border-radius:9px;cursor:pointer;' +
-            'background:var(--violeta,#7c5cff);color:#fff">' + T('docc.salvar') + '</button>' +
+            'font-family:inherit;border:0;border-radius:12px;cursor:pointer;' +
+            'min-height:46px;background:linear-gradient(180deg,#8A47FF,#782CFB);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);color:#fff">' + T('docc.salvar') + '</button>' +
           '<div style="text-align:center;margin-top:13px">' +
             '<a href="#" id="doccDepois" style="font-size:12.5px;color:var(--tinta-3,#8b95a7)">' +
               T('docc.depois') + '</a></div>' +
         '</div>';
 
       document.body.appendChild(fundo);
+    chegarModal(fundo);
       document.body.style.overflow = 'hidden';
       const campo = document.getElementById('doccCampo');
       campo.focus();
@@ -684,7 +703,7 @@ const DocumentoDoCliente = {
       const erro = (texto) => {
         document.getElementById('doccErro').innerHTML =
           '<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);' +
-          'color:#fca5a5;border-radius:9px;padding:9px 11px;font-size:12.5px;margin-bottom:13px">' +
+          'color:#fca5a5;border-radius:12px;padding:9px 11px;font-size:12.5px;margin-bottom:13px">' +
           String(texto) + '</div>';
       };
 
@@ -798,13 +817,13 @@ const Vencida = {
     fundo.setAttribute('role', 'dialog');
     fundo.setAttribute('aria-modal', 'true');
     fundo.style.cssText =
-      'position:fixed;inset:0;z-index:9999;background:rgba(10,12,18,.72);' +
+      'position:fixed;inset:0;z-index:9999;background:rgba(6,3,13,.72);' +
       'display:flex;align-items:center;justify-content:center;padding:18px;' +
       'backdrop-filter:blur(3px)';
 
     fundo.innerHTML =
       '<div style="background:var(--superficie,#171a22);border:1px solid var(--borda,#2a2f3a);' +
-      'border-radius:16px;padding:26px;max-width:430px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.45)">' +
+      'border-radius:22px;padding:28px 26px;max-width:430px;width:100%;box-shadow:0 40px 90px -20px rgba(0,0,0,.9)">' +
         '<h2 style="margin:0 0 8px;font-size:19px;font-weight:700">' +
           T(fechavel ? 'vc.titulo_antes' : 'vc.titulo') + '</h2>' +
         '<p style="margin:0 0 10px;font-size:13.5px;line-height:1.6">' +
@@ -849,6 +868,7 @@ const Vencida = {
       '</div>';
 
     document.body.appendChild(fundo);
+    chegarModal(fundo);
     // ★★★ Travar a rolagem de quem NAO esta travado seria mentir com o corpo
     //   da pagina: a conta dele funciona, e a tela de tras e dele.
     if (!fechavel) document.body.style.overflow = 'hidden';
@@ -935,8 +955,8 @@ const Vencida = {
     const jaTem = !!(d.cobranca && d.cobranca.link_pagamento);
     caixaAcao.innerHTML =
       '<button id="vcPagar" style="width:100%;padding:11px;font-size:14.5px;' +
-      'font-weight:650;font-family:inherit;border:0;border-radius:9px;cursor:pointer;' +
-      'background:var(--violeta,#7c5cff);color:#fff">' +
+      'font-weight:650;font-family:inherit;border:0;border-radius:12px;cursor:pointer;' +
+      'min-height:46px;background:linear-gradient(180deg,#8A47FF,#782CFB);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);color:#fff">' +
       T(jaTem ? 'vc.abrir_pagamento' : 'vc.ativar') + '</button>' +
       '<div id="vcErro"></div>';
 
@@ -963,7 +983,7 @@ const Vencida = {
         if (!Vencida.fechavel) document.body.style.overflow = 'hidden';
         document.getElementById('vcErro').innerHTML =
           '<div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);' +
-          'color:#fca5a5;border-radius:9px;padding:9px 11px;font-size:12.5px;margin-top:11px">' +
+          'color:#fca5a5;border-radius:12px;padding:9px 11px;font-size:12.5px;margin-top:11px">' +
           String(e.message || e) + '</div>';
         b.disabled = false;
         b.textContent = antes;
