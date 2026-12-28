@@ -87,6 +87,13 @@
   margin-bottom:8px; cursor:pointer; transition: var(--transicao);
 }
 .prod:hover{ border-color: var(--violeta-800); }
+/* ★★★★ NO MOVER E NO MOTIVO A LINHA E UM <button>, e botao traz fundo branco,
+   texto preto e a largura da palavra: a lista saia como sete pilulas brancas
+   num modal escuro. */
+button.prod{
+  width:100%; min-height:46px; font:inherit; text-align:left; color: var(--texto); background: var(--superficie-2);
+}
+button.prod:not(:disabled):hover{ background: var(--superficie-3); }
 .prod.escolhido{ border-color: var(--violeta); background: rgba(120,44,251,.09); }
 .prod .marca{
   width:19px; height:19px; border-radius:5px; flex:0 0 auto;

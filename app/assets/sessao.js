@@ -128,7 +128,7 @@ async function chamar(caminho, opcoes) {
     console.error('[chamar] as opcoes precisam ser um objeto, e vieram como '
       + (Array.isArray(opcoes) ? 'lista' : typeof opcoes)
       + '. Use chamar(caminho, { method, body }).');
-    throw new Error('Nao foi possivel completar esta acao. Tente de novo em instantes.');
+    throw new Error('Não foi possível completar esta ação. Tente de novo em instantes.');
   }
 
   /* ★★★★★ VINTE SEGUNDOS SERVE PARA CRUD, E NAO PARA A IA (leva 78). Ele
@@ -165,7 +165,7 @@ async function chamar(caminho, opcoes) {
     const e = new Error(
       falha && falha.name === 'AbortError'
         ? 'O sistema demorou demais para responder. Tente de novo em instantes.'
-        : 'Nao foi possivel falar com o sistema. Confira sua conexao com a internet e tente de novo em instantes.'
+        : 'Não foi possível falar com o sistema. Confira sua conexão com a internet e tente de novo em instantes.'
     );
     e.rede = true;
     // o detalhe tecnico fica no console, para quem for investigar
@@ -275,7 +275,7 @@ async function chamar(caminho, opcoes) {
   }
 
   if (!r.ok || (dados && dados.ok === false)) {
-    const e = new Error((dados && dados.erro) || 'Nao foi possivel concluir agora. Tente de novo em instantes.');
+    const e = new Error((dados && dados.erro) || 'Não foi possível concluir agora. Tente de novo em instantes.');
     e.status = r.status;
     /* ★★★★ O CORPO DA RESPOSTA VAI JUNTO COM O ERRO, e isto apareceu na leva
        7: a rota do Radar devolve `guarda`, dizendo QUAL das tres guardas

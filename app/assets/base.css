@@ -152,7 +152,11 @@ a:hover{ color: var(--violeta-200); }
 .btn:disabled{ opacity:.45; cursor:not-allowed; }
 .btn:active:not(:disabled){ transform: scale(.98); }
 /* ★★★ no toque o alvo cresce, inclusive nos botoes que as telas encolhem */
-@media (pointer: coarse){ .btn.btn{ min-height:44px; } }
+@media (pointer: coarse){
+  .btn.btn{ min-height:44px; }
+  /* o X do modal e os dois botoes do canto sao os alvos mais tocados do painel */
+  .camada-fechar.camada-fechar, .canto-btn.canto-btn, .canto-pessoa.canto-pessoa{ width:44px; height:44px; }
+}
 
 .btn-principal{
   background: linear-gradient(180deg, #8A47FF, var(--violeta) 55%, #6C1DF0); color:#fff;

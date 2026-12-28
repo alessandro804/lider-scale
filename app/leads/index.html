@@ -320,6 +320,8 @@
 .zap-linha select{ width:auto; max-width:100%; padding:6px 9px; font-size:12.5px; }
 .zap-linha .btn{ padding:6px 11px; font-size:12.5px; }
 .zap-grupo{ border-top:1px solid var(--borda-forte); padding-top:15px; margin-top:15px; }
+.zap-grupo #ritmoPlano{ margin-top:14px; }
+#agRitmo + #agCorpo{ margin-top:16px; }
 .zap-grupo:first-child{ border-top:0; padding-top:0; margin-top:0; }
 .zap-grupo textarea{
   width:100%; min-height:96px; resize:vertical; font:inherit; font-size:13.5px;
@@ -2130,8 +2132,8 @@ function blocoDoZap(){
     html += '<div class="zap-grupo">' +
       '<div class="campo">' +
         '<label>' + esc(tituloDoGrupo(g)) + ' ' +
-          '<span class="zap-quantas">' + esc(t('rd.zap_quantas_no_grupo')
-            .replace('{{n}}', Number(zap.grupos[g] || 0))) + '</span></label>' +
+          '<span class="zap-quantas">' + esc(tn('rd.zap_quantas_no_grupo',
+            { n: Number(zap.grupos[g] || 0) })) + '</span></label>' +
         '<textarea id="zapTexto_' + g + '" rows="4">' + esc(valor) + '</textarea>' +
         '<div class="ajuda">' + esc(t('rd.zap_variaveis')) + '</div>' +
       '</div>' +
@@ -2881,7 +2883,7 @@ function abrirZapDoLote(){
   if (!selecionados.size) return;
   zap = zapVazio([...selecionados], null, '');
   el('zapTitulo').textContent = t('rd.zap_titulo');
-  el('zapSub').textContent = t('rd.zap_sub').replace('{{n}}', zap.ids.length);
+  el('zapSub').textContent = tn('rd.zap_sub', { n: zap.ids.length });
   el('btnFecharZap').textContent = t('rd.fechar');
   el('btnConfirmarZap').textContent = t('rd.zap_enviar');
   el('btnConfirmarZap').disabled = true;
@@ -3240,7 +3242,7 @@ function desenharOArquivo(){
     (o.repetidas
       ? '<div class="orc-linha fraca"><span>' +
         esc(t('rd.arq_filiais').replace('{{n}}', n(o.repetidas))) + '</span>' +
-        '<b>' + esc(t('rd.arq_empresas').replace('{{n}}', n(o.empresas))) + '</b></div>'
+        '<b>' + esc(tn('rd.arq_empresas', { n: n(o.empresas) })) + '</b></div>'
       : '') +
     (o.sem_contato
       ? '<div class="orc-linha fraca"><span>' + esc(t('rd.arq_sem_contato')) + '</span>' +

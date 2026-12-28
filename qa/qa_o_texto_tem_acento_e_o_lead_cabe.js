@@ -10,7 +10,10 @@
 //     3. no Lead, o nome encosta na caixa que o seleciona;
 //     4. no celular, todo botao do cartao e da barra tem 44 de altura, e nada
 //        sai pelo lado; no computador, a barra de selecao nao some no topo;
-//     5. o indice da pagina legal acompanha a leitura.
+//     5. o indice da pagina legal acompanha a leitura;
+//     6. o contrato e a proposta do cliente tem dicionario PROPRIO, e a regra do
+//        acento vale la tambem; depois de assinado, o pagamento e um botao;
+//     7. no Mover para e no motivo da perda, a linha e escura e ocupa a largura.
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -31,6 +34,12 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const LEADS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ id: i, cnpj: '0000000000019' + i, razao_social: 'CALCADOS PROVA ' + i + ' INDUSTRIA E COMERCIO LTDA', nome_fantasia: 'Prova ' + i,
   cnae_texto: 'Fabricacao de calcados', municipio: 'NOVA SERRANA', uf: 'MG', telefone: '3799881234' + i, tipo_telefone: 'celular', email: 'c' + i + '@prova.local', toques: 0, estado: 'novo' }));
 
+const CONTRATO = { contrato: { numero: 'C-1', versao: 1, estado: 'assinado', titulo: 'Contrato de prova', corpo: 'CONTRATO DE PROVA', impressao: 'abc', total_centavos: 100, total: 'R$ 1,00',
+  de: { nome: 'Loja', documento: '1' }, para: { nome: 'Ana', empresa: 'Prova', documento: '2' },
+  assinado_em: '2026-12-28T12:00:00Z', assinante_nome: 'Ana Prova', assinante_documento: '11222333000181', assinatura_resumo: 'abc' }, pagamento: null };
+CONTRATO.contrato.pagamento = CONTRATO.pagamento = { pode: true, valor_centavos: 750000, eh_sinal: true, recebido_em: null, combinado_para: '2027-01-10',
+  cobranca: { forma: 'cartao', estado: 'aguardando', valor_centavos: 750000, link_pagamento: 'https://exemplo.test/x' } };
+
 (async function () {
   console.log('\n═══ O TEXTO TEM ACENTO, E O LEAD CABE NA MAO ═══\n');
   const pasta = raiz();
@@ -43,6 +52,18 @@ const LEADS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ id: i, cnpj: '0000000000019
     const re = new RegExp('(?<![\\wÀ-ÿ@./-])(' + SEM_ACENTO[id].split(' ').join('|') + ')(?![\\wÀ-ÿ@])', 'i');
     const maus = Object.keys(TEXTOS[id]).filter((k) => typeof TEXTOS[id][k] === 'string' && !/^\/|^https?:/.test(TEXTOS[id][k]) && re.test(TEXTOS[id][k].replace(/\{+\w+\}+/g, '')));
     conferir(!maus.length, id + ': nenhuma palavra sem o acento dela' + (maus.length ? ' ' + JSON.stringify(maus.slice(0, 4).map((k) => k + ': ' + TEXTOS[id][k].slice(0, 60))) : ''));
+  }
+  // as duas paginas que o cliente abre levam os textos dentro delas
+  for (const pagina of ['c/index.html', 'p/index.html']) {
+    const html = fs.readFileSync(path.join(pasta, pagina), 'utf8');
+    const i0 = html.indexOf('const FRASES = {') + 'const FRASES = '.length;
+    const F = vm.runInNewContext('(' + html.slice(i0, i0 + /^};/m.exec(html.slice(i0)).index + 1) + ')');
+    for (const id of ['pt', 'es']) {
+      const re = new RegExp('(?<![\\wÀ-ÿ@./-])(' + SEM_ACENTO[id].split(' ').join('|') + '|(?:contrato|pagamento|tarjeta|Pix) esta)(?![\\wÀ-ÿ@])', 'i');
+      const maus = Object.keys(F[id]).filter((k) => re.test(F[id][k]));
+      conferir(!maus.length, pagina + ' ' + id + ': com acento ' + maus.slice(0, 4).join(' '));
+    }
+    conferir(!/quien (lo |la )?envío/.test(html), pagina + ' es: quien lo envió');
   }
   const abertas = Object.keys(TEXTOS.es).filter((k) => typeof TEXTOS.es[k] === 'string' && /[a-zà-ÿ]\?/.test(TEXTOS.es[k]) && !/¿/.test(TEXTOS.es[k]) && !/^\/|^https?:/.test(TEXTOS.es[k]));
   conferir(!abertas.length, 'es: toda pergunta abre com o sinal dela ' + abertas.slice(0, 4).join(' '));
@@ -62,8 +83,8 @@ const LEADS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ id: i, cnpj: '0000000000019
   await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + servidor.address().port;
   const navegador = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  async function abrir(tela, largura, altura) {
-    const cx = await navegador.newContext({ viewport: { width: largura, height: altura }, reducedMotion: 'reduce' });
+  async function abrir(tela, largura, altura, toque) {
+    const cx = await navegador.newContext({ viewport: { width: largura, height: altura }, reducedMotion: 'reduce', hasTouch: !!toque, isMobile: !!toque && largura < 620 });
     await cx.addInitScript(() => {
       localStorage.setItem('scale_token', 'x'); localStorage.setItem('scale_idioma', 'pt'); localStorage.setItem('scale_aviso_respondiva_1', '1');
       localStorage.setItem('scale_usuario', JSON.stringify({ id: 1, conta_id: 2, nome: 'Dona', papel: 'dono', conta_nome: 'Loja', telefone_ok: true, documento_ok: true }));
@@ -78,7 +99,9 @@ const LEADS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ id: i, cnpj: '0000000000019
         '/radar/base': { base: { total: 9 }, extras: { pode_montar_lista: true, portes: {} }, pode_montar_lista: true },
         '/radar/buscas': { buscas: [] }, '/radar/moedas': { saldo: { total: 100, centavos: 1 } }, '/radar/rodada': { rodada: null, saldo: 100 },
         '/radar/fila': { leads: LEADS, resumo: {}, total: LEADS.length, pagina: 1, paginas: 1, por_pagina: 50, de: 1, ate: LEADS.length },
-        '/radar/agendadas': { total: 0, dias: [], teto: 40 }, '/equipe': { equipe: [{ id: 1, nome: 'Dona' }], usuarios: [{ id: 1, nome: 'Dona' }] },
+        '/radar/agendadas': { total: 0, dias: [], teto: 40 }, '/c/provaprovaprovaprovaprova': CONTRATO,
+        '/oportunidades/funil': { total: 1, mostrando: 1, motivos: [{ slug: 'preco', nome: 'Preço' }, { slug: 'outro', nome: 'Outro motivo' }], equipe: [], etapas: ['novo', 'contato', 'reuniao', 'proposta', 'negociacao', 'ganho', 'perdido'].map((id) => ({ id: id, n: 0, centavos: 0, cartas: id !== 'novo' ? [] : [{ id: 1, titulo: 'Prova', etapa: 'novo', cliente_nome: 'Ana', cliente_empresa: 'Prova', valor_centavos: 100, propostas: 0, dias_parada: 0, criada_em: '2026-12-01T12:00:00Z', atualizada_em: '2026-12-01T12:00:00Z' }] })) },
+        '/equipe': { equipe: [{ id: 1, nome: 'Dona' }], usuarios: [{ id: 1, nome: 'Dona' }] },
       }[u.pathname]);
       return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: r.request().method() === 'OPTIONS' ? '' : JSON.stringify(resposta) });
     });
@@ -96,6 +119,8 @@ const LEADS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ id: i, cnpj: '0000000000019
     });
     conferir(/^1 comissão a/.test(r.pt[0]) && /^2 comissões a/.test(r.pt[1]), 'pt ' + JSON.stringify(r.pt));
     conferir(/^1 comisión por/.test(r.es[0]) && /^2 comisiones por/.test(r.es[1]), 'es ' + JSON.stringify(r.es));
+    const m = await pg.evaluate(() => { localStorage.setItem('scale_idioma', 'pt'); return [1, '1', '1.000'].map((n) => tn('rd.arq_empresas', { n: n })).join(); });
+    conferir(m === '1 empresa,1 empresa,1.000 empresas', 'mil formatado nao e um (' + m + ')');
     await cx.close();
   }
 
@@ -134,6 +159,41 @@ const LEADS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ id: i, cnpj: '0000000000019
     await pg.waitForTimeout(250);
     const meio = await acesa();
     conferir(antes === '#s1' && meio === '#s9' && !erros.length, tela + ' acende a secao lida (' + antes + ' ' + meio + ')');
+    await cx.close();
+  }
+
+  console.log('\n5 · o contrato do cliente, assinado e esperando pagamento');
+  for (const largura of [1280, 390]) {
+    const { cx, pg, erros } = await abrir('/c/?t=provaprovaprovaprovaprova', largura, 800, true);
+    await pg.waitForSelector('.assinado', { timeout: 8000 });
+    const r = await pg.evaluate(() => {
+      const a = document.querySelector('a.btn'), c = a && getComputedStyle(a);
+      return { linha: c && c.textDecorationLine, meio: c && c.justifyContent, sobra: document.documentElement.scrollWidth - innerWidth,
+        menor: Math.min.apply(null, Array.from(document.querySelectorAll('button, a.btn')).map((b) => Math.round(b.getBoundingClientRect().height))) };
+    });
+    conferir(r.linha === 'none' && r.meio === 'center', largura + ': abrir o pagamento tem cara de botao ' + JSON.stringify(r));
+    conferir(r.sobra <= 0 && !erros.length, largura + ': nada sai pelo lado ' + erros.join(' '));
+    if (largura < 620) conferir(r.menor >= 44, 'no celular, todo alvo do contrato tem 44 (' + r.menor + ')');
+    await cx.close();
+  }
+
+  console.log('\n6 · mover para');
+  {
+    const { cx, pg, erros } = await abrir('/app/oportunidades/', 390, 800, true);
+    await pg.click('[data-mover]');
+    const mede = (q) => pg.evaluate((x) => {
+      const f = document.querySelector('#gavetaMover .gaveta-folha').clientWidth, alvo = Array.from(document.querySelectorAll(x));
+      return { quantos: alvo.length, bons: alvo.filter((b) => {
+        const s = getComputedStyle(b), fundo = (s.backgroundColor.match(/[\d.]+/g) || []).map(Number), r = b.getBoundingClientRect();
+        return (fundo[3] < 0.3 || Math.max(fundo[0], fundo[1], fundo[2]) < 90) && r.width > f * 0.8 && r.height >= 44;
+      }).length, x: Math.round(document.querySelector('#gavetaMover .camada-fechar').getBoundingClientRect().height) };
+    }, q);
+    const etapas = await mede('#moverEtapas [data-para]');
+    conferir(etapas.quantos === 7 && etapas.bons === 7, 'as sete etapas sao escuras, largas e tocaveis ' + JSON.stringify(etapas));
+    conferir(etapas.x >= 44, 'o X do modal tem 44 no toque (' + etapas.x + ')');
+    await pg.click('[data-para="perdido"]');
+    const motivos = await mede('#motivoLista [data-motivo]');
+    conferir(motivos.quantos === 2 && motivos.bons === 2 && !erros.length, 'e os motivos da perda tambem ' + JSON.stringify(motivos) + erros.join(' '));
     await cx.close();
   }
 

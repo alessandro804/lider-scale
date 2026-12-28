@@ -16,9 +16,9 @@
 'use strict';
 
 const IDIOMAS = [
-  { id: 'pt', nome: 'Portugues', bandeira: 'BR' },
+  { id: 'pt', nome: 'Português', bandeira: 'BR' },
   { id: 'en', nome: 'English',   bandeira: 'US' },
-  { id: 'es', nome: 'Espanol',   bandeira: 'ES' },
+  { id: 'es', nome: 'Español',   bandeira: 'ES' },
 ];
 
 const TEXTOS = {
@@ -1110,7 +1110,7 @@ const TEXTOS = {
     'rd.arq_vazio': 'Não há nada para baixar com os filtros de agora.',
     'rd.arq_no_recorte': 'Linhas no recorte',
     'rd.arq_filiais': '{{n}} são filiais de empresas que já estão na lista',
-    'rd.arq_empresas': '{{n}} empresas',
+    'rd.arq_empresas': '{{n}} empresa(s)',
     'rd.arq_sem_contato': 'Sem telefone e sem e-mail na base',
     'rd.arq_ja_pagos': '{{n}} você já pagou antes',
     'rd.arq_de_graca': 'sem custo',
@@ -1161,10 +1161,10 @@ const TEXTOS = {
     'rd.marcar_todas': 'Marcar as {{n}} desta página',
     'rd.marcadas_na_pagina': '{{n}} de {{total}} marcadas nesta página',
     'rd.zap_titulo': 'Mandar WhatsApp',
-    'rd.zap_sub': 'Leia o texto que vai sair para as {{n}} empresas antes de enviar.',
+    'rd.zap_sub': 'Leia o texto antes de enviar. Vai sair para {{n}} empresa(s).',
     'rd.zap_grupo_frio': 'Primeira conversa',
     'rd.zap_grupo_quente': 'Retomada de quem já respondeu',
-    'rd.zap_quantas_no_grupo': '{{n}} empresas',
+    'rd.zap_quantas_no_grupo': '{{n}} empresa(s)',
     'rd.zap_variaveis': 'Pode usar {{nome}}, {{empresa}} e {{vendedor}}. O {{nome}} é o contato, ou o nome da empresa quando não houver contato.',
     'rd.zap_voltar_padrao': 'Voltar ao texto padrão',
     'rd.zap_assim_chega': 'Assim a mensagem chega:',
@@ -3204,7 +3204,7 @@ const TEXTOS = {
     'rd.arq_vazio': 'There is nothing to download with the current filters.',
     'rd.arq_no_recorte': 'Rows in this selection',
     'rd.arq_filiais': '{{n}} are branches of companies already on the list',
-    'rd.arq_empresas': '{{n}} companies',
+    'rd.arq_empresas': '{{n}} company(ies)',
     'rd.arq_sem_contato': 'No phone and no e-mail on record',
     'rd.arq_ja_pagos': '{{n}} you have paid for before',
     'rd.arq_de_graca': 'no charge',
@@ -3255,10 +3255,10 @@ const TEXTOS = {
     'rd.marcar_todas': 'Select the {{n}} on this page',
     'rd.marcadas_na_pagina': '{{n}} of {{total}} selected on this page',
     'rd.zap_titulo': 'Send WhatsApp',
-    'rd.zap_sub': 'Read the text that will go out to the {{n}} companies before sending.',
+    'rd.zap_sub': 'Read the text before sending. It goes out to {{n}} company(ies).',
     'rd.zap_grupo_frio': 'First conversation',
     'rd.zap_grupo_quente': 'Follow-up with those who replied',
-    'rd.zap_quantas_no_grupo': '{{n}} companies',
+    'rd.zap_quantas_no_grupo': '{{n}} company(ies)',
     'rd.zap_variaveis': 'You can use {{nome}}, {{empresa}} and {{vendedor}}. {{nome}} is the contact, or the company name when there is no contact.',
     'rd.zap_voltar_padrao': 'Back to the default text',
     'rd.zap_assim_chega': 'This is how the message arrives:',
@@ -5297,7 +5297,7 @@ const TEXTOS = {
     'rd.arq_vazio': 'No hay nada para descargar con los filtros actuales.',
     'rd.arq_no_recorte': 'Filas en esta selección',
     'rd.arq_filiais': '{{n}} son sucursales de empresas que ya están en la lista',
-    'rd.arq_empresas': '{{n}} empresas',
+    'rd.arq_empresas': '{{n}} empresa(s)',
     'rd.arq_sem_contato': 'Sin teléfono y sin correo en la base',
     'rd.arq_ja_pagos': '{{n}} ya las pagó antes',
     'rd.arq_de_graca': 'sin costo',
@@ -5348,10 +5348,10 @@ const TEXTOS = {
     'rd.marcar_todas': 'Marcar las {{n}} de esta página',
     'rd.marcadas_na_pagina': '{{n}} de {{total}} marcadas en esta página',
     'rd.zap_titulo': 'Enviar WhatsApp',
-    'rd.zap_sub': 'Lee el texto que va a salir para las {{n}} empresas antes de enviar.',
+    'rd.zap_sub': 'Lee el texto antes de enviar. Va a salir para {{n}} empresa(s).',
     'rd.zap_grupo_frio': 'Primera conversación',
     'rd.zap_grupo_quente': 'Retomar con quien ya respondió',
-    'rd.zap_quantas_no_grupo': '{{n}} empresas',
+    'rd.zap_quantas_no_grupo': '{{n}} empresa(s)',
     'rd.zap_variaveis': 'Puedes usar {{nome}}, {{empresa}} y {{vendedor}}. El {{nome}} es el contacto, o el nombre de la empresa cuando no hay contacto.',
     'rd.zap_voltar_padrao': 'Volver al texto estándar',
     'rd.zap_assim_chega': 'Así llega el mensaje:',
@@ -6334,10 +6334,13 @@ function t(chave, valores) {
 //   antes dela na frase.
 function tn(chave, valores) {
   let n = 2;
-  return t(chave).replace(/\{\{(\w+)\}\}|([\wÀ-ÿ]*)\((s|is|ns|es|ões)\)/g, function (tudo, nome, palavra, fim) {
+  return t(chave).replace(/\{\{(\w+)\}\}|([\wÀ-ÿ]*)\((s|is|ns|es|ões|ies)\)/g, function (tudo, nome, palavra, fim) {
     if (nome) {
       if (!valores || valores[nome] == null) return tudo;
-      const v = Number(valores[nome]);
+      // ★★★ "1.000" ja formatado NAO e um: Number('1.000') da 1, e mil empresas
+      //   apareciam no singular. Do texto formatado contam so os digitos.
+      const v = typeof valores[nome] === 'string'
+        ? Number(valores[nome].replace(/\D/g, '') || NaN) : Number(valores[nome]);
       if (!isNaN(v)) n = v;
       return String(valores[nome]);
     }
@@ -6345,6 +6348,7 @@ function tn(chave, valores) {
     if (palavra === 'person') return 'people';
     if (fim === 'is') return palavra.replace(/l$/, '') + fim;
     if (fim === 'ns') return palavra.replace(/m$/, '') + fim;
+    if (fim === 'ies') return palavra.replace(/y$/, '') + fim;
     if (fim === 'ões') return palavra.replace(/ão$/, '') + fim;
     // ★★ em espanhol o plural perde o acento: comisión, comisiones.
     if (fim === 'es') return palavra.replace(/ón$/, 'on') + fim;

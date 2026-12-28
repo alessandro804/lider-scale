@@ -130,6 +130,8 @@ body{
   background: var(--violeta); color:#fff; transition:.15s;
 }
 .btn:hover{ background: var(--violeta-escuro); }
+/* abrir o pagamento e um link: sem isto ele saia sublinhado e colado a esquerda */
+a.btn{ display:flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; }
 .btn:disabled{ opacity:.55; cursor:default; }
 .btn-fraco{
   background: var(--papel); color: var(--tinta-2); border:1px solid var(--borda);
@@ -150,7 +152,7 @@ body{
   padding:18px 20px; background: var(--verde-fundo);
   border:1px solid var(--verde-borda); border-radius: var(--raio-p);
 }
-.assinado h2{ font-size:16px; font-weight:720; color:#0B6B3C; margin-bottom:9px; }
+.assinado h2{ display:flex; align-items:center; gap:7px; font-size:16px; font-weight:720; color:#0B6B3C; margin-bottom:9px; }
 .assinado .linha{ display:flex; gap:10px; font-size:13.5px; padding:3px 0; flex-wrap:wrap; }
 .assinado .rot{ color: var(--tinta-3); min-width:120px; }
 .assinado .val{ font-weight:650; color: var(--tinta); }
@@ -200,10 +202,10 @@ body{ background: radial-gradient(900px 420px at 50% -120px, #E4D6FF, transparen
 .btn:not(.btn-fraco){
   background-image: linear-gradient(180deg, #8A47FF, #6F22F0); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 12px 26px -14px rgba(120,44,251,.9);
 }
-:is(.btn-aceitar, .forma, .copiar, .baixar, .btn:not(.btn-fraco)){ min-height:46px; transition: transform .2s cubic-bezier(.2,.8,.2,1), background-color .15s, filter .15s; }
+:is(.btn-aceitar, .forma, .copiar, .baixar, .btn){ min-height:46px; transition: transform .2s cubic-bezier(.2,.8,.2,1), background-color .15s, filter .15s; }
 :is(.btn):active:not(:disabled){ transform: scale(.985); }
 :is(a, button, input, canvas):focus-visible{ outline:2px solid var(--violeta); outline-offset:2px; }
-@media (pointer:coarse){ input[type=text]{ font-size:16px !important; } }
+@media (pointer:coarse){ input[type=text]{ font-size:16px !important; } .idiomas button{ min-height:44px; padding-left:16px; padding-right:16px; } }
 @keyframes folhaChega{ from{ opacity:0; transform: translateY(18px); } }
 @media (prefers-reduced-motion: reduce){ *, *::before{ animation:none !important; transition:none !important; } }
 </style>
@@ -228,44 +230,44 @@ const API = 'https://api.scale.lidercommerce.com.br';
      lembrar de trocar nada. */
 const FRASES = {
   pt: {
-    titulo: 'Contrato', contrato_de: 'Contrato numero', versao: 'Versao',
+    titulo: 'Contrato', contrato_de: 'Contrato número', versao: 'Versão',
     entre: 'Entre', e: 'e', documento: 'CNPJ ou CPF',
     total: 'Valor total', primeiro_pagamento: 'Primeiro pagamento',
     texto_do_contrato: 'O contrato',
     baixar: 'Baixar o contrato em PDF', baixando: 'Preparando o arquivo',
-    baixar_erro: 'Nao foi possivel preparar o arquivo agora. Tente de novo em instantes.',
+    baixar_erro: 'Não foi possível preparar o arquivo agora. Tente de novo em instantes.',
     assinar_titulo: 'Assinar este contrato',
-    assinar_sub: 'Leia o contrato inteiro acima antes de assinar. Ao assinar, ficam registrados o seu nome, o seu documento, o horario, o endereco de onde voce acessou e o resumo digital do texto que estava na tela.',
-    nome: 'Seu nome completo', nome_dica: 'Como esta no documento',
+    assinar_sub: 'Leia o contrato inteiro acima antes de assinar. Ao assinar, ficam registrados o seu nome, o seu documento, o horário, o endereço de onde você acessou e o resumo digital do texto que estava na tela.',
+    nome: 'Seu nome completo', nome_dica: 'Como está no documento',
     doc: 'Seu CNPJ ou CPF',
     concordo: 'Li o contrato inteiro e concordo com ele.',
     assinar: 'Assinar o contrato', assinando: 'Registrando a assinatura',
     assinado_titulo: 'Contrato assinado',
     assinado_quem: 'Assinado por', assinado_doc: 'Documento',
     assinado_quando: 'Data e hora', assinado_resumo: 'Resumo digital do texto assinado',
-    assinado_explica: 'Este resumo foi calculado sobre o texto exato que estava na tela no momento da assinatura. Qualquer alteracao posterior faz ele deixar de bater, e e assim que se confere que o contrato continua sendo o mesmo.',
+    assinado_explica: 'Este resumo foi calculado sobre o texto exato que estava na tela no momento da assinatura. Qualquer alteração posterior faz ele deixar de bater, e é assim que se confere que o contrato continua sendo o mesmo.',
     pagar_titulo: 'Pagar o primeiro valor',
-    pagar_sub: 'O contrato esta assinado. Agora falta o primeiro pagamento, e ele pode ser feito aqui mesmo.',
+    pagar_sub: 'O contrato está assinado. Agora falta o primeiro pagamento, e ele pode ser feito aqui mesmo.',
     pagar_valor: 'Valor', pagar_combinado: 'Combinado para',
-    pagar_pix: 'Pagar por Pix', pagar_cartao: 'Pagar por cartao',
-    pagar_gerando: 'Preparando a cobranca',
-    pagar_pix_rotulo: 'Abra o seu banco, escolha Pix copia e cola e use o codigo abaixo.',
-    pagar_copiar: 'Copiar o codigo', pagar_copiado: 'Codigo copiado',
-    pagar_abrir: 'Abrir a pagina de pagamento',
-    pagar_espera: 'Assim que o seu banco confirmar, esta pagina mostra o pagamento como recebido. Isso costuma levar alguns instantes.',
+    pagar_pix: 'Pagar por Pix', pagar_cartao: 'Pagar por cartão',
+    pagar_gerando: 'Preparando a cobrança',
+    pagar_pix_rotulo: 'Abra o seu banco, escolha Pix copia e cola e use o código abaixo.',
+    pagar_copiar: 'Copiar o código', pagar_copiado: 'Código copiado',
+    pagar_abrir: 'Abrir a página de pagamento',
+    pagar_espera: 'Assim que o seu banco confirmar, esta página mostra o pagamento como recebido. Isso costuma levar alguns instantes.',
     pagar_pago: 'Pagamento recebido',
-    pagar_erro: 'Nao foi possivel preparar a cobranca agora. Tente de novo em instantes.',
+    pagar_erro: 'Não foi possível preparar a cobrança agora. Tente de novo em instantes.',
     vencido: 'O prazo deste contrato venceu.',
     vencido_sub: 'Fale com quem enviou para receber um atualizado.',
-    mudou: 'Este contrato foi atualizado depois que esta pagina foi aberta.',
-    mudou_sub: 'Atualize a pagina, leia a versao nova e assine.',
-    atualizar: 'Atualizar a pagina',
-    indisponivel: 'Contrato nao disponivel',
-    indisponivel_sub: 'Este link nao abre nenhum contrato. Confira o endereco com quem enviou.',
+    mudou: 'Este contrato foi atualizado depois que esta página foi aberta.',
+    mudou_sub: 'Atualize a página, leia a versão nova e assine.',
+    atualizar: 'Atualizar a página',
+    indisponivel: 'Contrato não disponível',
+    indisponivel_sub: 'Este link não abre nenhum contrato. Confira o endereço com quem enviou.',
     sem_link: 'Link incompleto',
-    sem_link_sub: 'Abra o endereco completo que voce recebeu, com o codigo no fim.',
-    sem_rede: 'Nao foi possivel carregar',
-    sem_rede_sub: 'Confira sua conexao com a internet e tente de novo em instantes.',
+    sem_link_sub: 'Abra o endereço completo que você recebeu, com o código no fim.',
+    sem_rede: 'Não foi possível carregar',
+    sem_rede_sub: 'Confira sua conexão com a internet e tente de novo em instantes.',
   },
   en: {
     titulo: 'Agreement', contrato_de: 'Agreement number', versao: 'Version',
@@ -308,44 +310,44 @@ const FRASES = {
     sem_rede_sub: 'Check your internet connection and try again in a moment.',
   },
   es: {
-    titulo: 'Contrato', contrato_de: 'Contrato numero', versao: 'Version',
-    entre: 'Entre', e: 'y', documento: 'Identificacion fiscal',
+    titulo: 'Contrato', contrato_de: 'Contrato número', versao: 'Versión',
+    entre: 'Entre', e: 'y', documento: 'Identificación fiscal',
     total: 'Importe total', primeiro_pagamento: 'Primer pago',
     texto_do_contrato: 'El contrato',
     baixar: 'Descargar el contrato en PDF', baixando: 'Preparando el archivo',
     baixar_erro: 'No fue posible preparar el archivo ahora. Intenta de nuevo en instantes.',
     assinar_titulo: 'Firmar este contrato',
-    assinar_sub: 'Lee el contrato entero arriba antes de firmar. Al firmar quedan registrados tu nombre, tu identificacion, la hora, la direccion desde donde accediste y el resumen digital del texto que estaba en pantalla.',
+    assinar_sub: 'Lee el contrato entero arriba antes de firmar. Al firmar quedan registrados tu nombre, tu identificación, la hora, la dirección desde donde accediste y el resumen digital del texto que estaba en pantalla.',
     nome: 'Tu nombre completo', nome_dica: 'Como aparece en el documento',
-    doc: 'Tu identificacion fiscal',
-    concordo: 'Lei el contrato entero y estoy de acuerdo con el.',
+    doc: 'Tu identificación fiscal',
+    concordo: 'Leí el contrato entero y estoy de acuerdo con él.',
     assinar: 'Firmar el contrato', assinando: 'Registrando la firma',
     assinado_titulo: 'Contrato firmado',
-    assinado_quem: 'Firmado por', assinado_doc: 'Identificacion',
+    assinado_quem: 'Firmado por', assinado_doc: 'Identificación',
     assinado_quando: 'Fecha y hora', assinado_resumo: 'Resumen digital del texto firmado',
-    assinado_explica: 'Este resumen fue calculado sobre el texto exacto que estaba en pantalla en el momento de la firma. Cualquier cambio posterior hace que deje de coincidir, y asi se confirma que el contrato sigue siendo el mismo.',
+    assinado_explica: 'Este resumen fue calculado sobre el texto exacto que estaba en pantalla en el momento de la firma. Cualquier cambio posterior hace que deje de coincidir, y así se confirma que el contrato sigue siendo el mismo.',
     pagar_titulo: 'Pagar el primer importe',
-    pagar_sub: 'El contrato esta firmado. Falta el primer pago, y puede hacerse aqui mismo.',
+    pagar_sub: 'El contrato está firmado. Falta el primer pago, y puede hacerse aquí mismo.',
     pagar_valor: 'Importe', pagar_combinado: 'Acordado para',
     pagar_pix: 'Pagar por Pix', pagar_cartao: 'Pagar con tarjeta',
     pagar_gerando: 'Preparando el cobro',
-    pagar_pix_rotulo: 'Abra su banco, elija Pix copiar y pegar, y use el codigo de abajo.',
-    pagar_copiar: 'Copiar el codigo', pagar_copiado: 'Codigo copiado',
-    pagar_abrir: 'Abrir la pagina de pago',
-    pagar_espera: 'En cuanto su banco confirme, esta pagina muestra el pago como recibido. Suele tardar unos instantes.',
+    pagar_pix_rotulo: 'Abra su banco, elija Pix copiar y pegar, y use el código de abajo.',
+    pagar_copiar: 'Copiar el código', pagar_copiado: 'Código copiado',
+    pagar_abrir: 'Abrir la página de pago',
+    pagar_espera: 'En cuanto su banco confirme, esta página muestra el pago como recibido. Suele tardar unos instantes.',
     pagar_pago: 'Pago recibido',
     pagar_erro: 'No fue posible preparar el cobro ahora. Intente de nuevo en instantes.',
-    vencido: 'El plazo de este contrato vencio.',
-    vencido_sub: 'Habla con quien lo envio para recibir uno actualizado.',
-    mudou: 'Este contrato fue actualizado despues de abrir esta pagina.',
-    mudou_sub: 'Actualiza la pagina, lee la version nueva y firma.',
-    atualizar: 'Actualizar la pagina',
+    vencido: 'El plazo de este contrato venció.',
+    vencido_sub: 'Habla con quien lo envió para recibir uno actualizado.',
+    mudou: 'Este contrato fue actualizado después de abrir esta página.',
+    mudou_sub: 'Actualiza la página, lee la versión nueva y firma.',
+    atualizar: 'Actualizar la página',
     indisponivel: 'Contrato no disponible',
-    indisponivel_sub: 'Este enlace no abre ningun contrato. Confirma la direccion con quien lo envio.',
+    indisponivel_sub: 'Este enlace no abre ningún contrato. Confirma la dirección con quien lo envió.',
     sem_link: 'Enlace incompleto',
-    sem_link_sub: 'Abre la direccion completa que recibiste, con el codigo al final.',
+    sem_link_sub: 'Abre la dirección completa que recibiste, con el código al final.',
     sem_rede: 'No fue posible cargar',
-    sem_rede_sub: 'Revisa tu conexion a internet e intenta de nuevo en instantes.',
+    sem_rede_sub: 'Revisa tu conexión a internet e intenta de nuevo en instantes.',
   },
 };
 
@@ -398,7 +400,7 @@ const ICO_CERTO = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" s
 function seletorIdioma(){
   return '<div class="idiomas">' + ['pt','en','es'].map(function (i) {
     return '<button class="lang' + (i === idiomaAtual() ? ' atual' : '') + '" data-l="' + i + '">' +
-      ({ pt:'Portugues', en:'English', es:'Espanol' })[i] + '</button>';
+      ({ pt:'Português', en:'English', es:'Español' })[i] + '</button>';
   }).join('') + '</div>';
 }
 function ligarIdiomas(){
