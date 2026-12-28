@@ -30,7 +30,7 @@ window.AJUDA_GUIAS = {
   'no-celular': { g: 'comecar', quem: '*', telas: [], so: 'cel', mais: ['dados-e-idioma', 'tela-inicial'],
     passos: [['barra-cel', 'barra'], ['barra-cel', 'mais'], ['menu-cel', 'lista'], ['barra-cel', 'pessoa']] },
   'dados-e-idioma': { g: 'comecar', quem: '*', telas: ['completar'], mais: ['seguranca', 'plano'],
-    passos: [['inicio-idioma', 'globo'], ['inicio-idioma', 'lingua'], ['inicio-pessoa', 'empresa'], ['completar', 'salvar']] },
+    passos: [['inicio-pessoa', 'nome'], ['meu-nome', 'campo'], ['inicio-idioma', 'globo'], ['inicio-idioma', 'lingua'], ['inicio-pessoa', 'empresa'], ['completar', 'salvar']] },
 
   'lista-de-leads': { g: 'prospectar', quem: ['dono', 'gestor'], telas: ['leads'], mais: ['trabalhar-a-lista', 'moedas'],
     passos: [['leads', 'nova'], ['leads-nova', 'nome'], ['leads-nova', 'lugar'], ['leads-nova', 'ramo'], ['leads-nova', 'telefone'], ['leads-nova', 'conta'], ['leads-nova', 'criar']] },

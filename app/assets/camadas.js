@@ -337,5 +337,6 @@
     ver();
   }());
 
-  window.Camadas = { fechar: pedirFechar };
+  // `esquecer`: a tela salvou e ficou aberta, entao nao ha mais o que perder
+  window.Camadas = { fechar: pedirFechar, esquecer: esquecer };
 }());

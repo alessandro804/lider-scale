@@ -54,7 +54,9 @@ window.AJUDA_TEXTOS = {
       ['Abra o seu painel', 'As suas iniciais, no alto, levam aos dados da empresa, ao plano, à segurança e à ajuda.'] ],
       d: 'Para ter um atalho na tela do telefone, abra o menu do navegador e escolha adicionar à tela inicial.',
       f: [['Preciso instalar um aplicativo?', 'Não. Funciona no navegador, com o mesmo e-mail e a mesma senha do computador.'], ['No funil, onde estão as outras etapas?', 'No celular aparece uma etapa por vez. Toque no nome da etapa, no alto, para trocar.']] },
-    'dados-e-idioma': { t: 'Mudar o idioma e os dados da empresa', r: 'Português, inglês ou espanhol, e os dados que saem na proposta.', p: [
+    'dados-e-idioma': { t: 'Mudar o nome, o idioma e os dados da empresa', r: 'Português, inglês ou espanhol, e os dados que saem na proposta.', p: [
+      ['Mude o seu nome', 'Clique nas suas iniciais e depois em [[pessoa.nome]].'],
+      ['Escreva e salve', 'O nome muda na hora em todo o sistema. Nas mensagens de WhatsApp dos Leads sai só o primeiro nome, inclusive nas que já estão agendadas.'],
       ['Abra o globo', 'Ele fica no canto superior direito de toda tela.'],
       ['Escolha o idioma', 'A tela muda na hora, só para você. Cada pessoa da equipe usa o idioma que preferir.'],
       ['Abra os dados da empresa', 'Clique nas suas iniciais e depois em [[pessoa.dados]].'],

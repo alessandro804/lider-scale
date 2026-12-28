@@ -146,6 +146,13 @@ const ICONES = {
   integracoes:'<path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8z"></path><path d="M15.5 7.5l3 3L22 7l-3-3"></path>',
 };
 
+// ★★★★ O NOME E TEXTO DE QUEM DIGITOU, e desde que cada um muda o proprio ele
+//   nao entra no HTML sem passar por aqui.
+const limpoNoMenu = (x) => String(x == null ? '' : x)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const iniciaisDe = (nome) => limpoNoMenu(String(nome || '').trim().split(/\s+/).slice(0, 2)
+  .map((p) => Array.from(p)[0] || '').join('').toUpperCase() || '?');
+
 // ═══════════════════════════════════════════════════════════════════════════
 // O PAINEL DA PESSOA · um conteudo so, usado no topo e no pe
 // ═══════════════════════════════════════════════════════════════════════════
@@ -155,7 +162,7 @@ const ICONES = {
 //   entende por que.
 function gotaDaPessoa() {
   const u = Sessao.usuario();
-  const nome = u.nome || 'Usuario';
+  const nome = limpoNoMenu(u.nome || 'Usuario');
   const papelCru = u.papel || 'closer';
   const papel = t('papel.' + papelCru);
 
@@ -165,6 +172,13 @@ function gotaDaPessoa() {
   //   CPF/CNPJ e preenchido depois, porque so o telefone tranca a entrada. Ela
   //   ja existia como tela de onboarding e passou a servir aos dois casos, em
   //   vez de nascer uma tela paralela com o mesmo formulario.
+  // icone: pessoa
+  const meuNome =
+    '<button type="button" class="gota-item" data-meu-nome="1">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>' +
+      t('pessoa.nome') + '</button>';
+
   const meus =
     // ★★★ caminho ABSOLUTO: `base` e calculado dentro de `Menu.montar`, e esta
     //   funcao e outra. Usar `base` aqui seria um ReferenceError que mataria a
@@ -220,9 +234,10 @@ function gotaDaPessoa() {
     : '';
 
   return '<div class="gota-quem">' + nome + '</div>' +
-    '<div class="gota-email">' + (u.email || '') + '</div>' +
+    '<div class="gota-email">' + limpoNoMenu(u.email) + '</div>' +
     '<div class="gota-papel">' + papel + '</div>' +
     '<div class="gota-risca"></div>' +
+    meuNome +
     meus +
     plano +
     seguranca +
@@ -310,8 +325,8 @@ const Menu = {
     }
 
     const u = Sessao.usuario();
-    const nome = u.nome || 'Usuario';
-    const iniciais = nome.split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase() || '?';
+    const nome = limpoNoMenu(u.nome || 'Usuario');
+    const iniciais = iniciaisDe(u.nome || 'Usuario');
     const papelNaTela = t('papel.' + (u.papel || 'closer'));
 
     document.getElementById('sidebar').innerHTML =
@@ -507,6 +522,11 @@ const Menu = {
         b.addEventListener('click', () => Idioma.trocar(b.dataset.lang));
       });
       document.querySelectorAll('[data-sair]').forEach((b) => b.addEventListener('click', sair));
+      document.querySelectorAll('[data-meu-nome]').forEach((b) => b.addEventListener('click', function () {
+        fecharGotas();
+        mostrarMenu(false);
+        Menu.meuNome();
+      }));
     }
 
     // ★★★★ a casca dos modais e a chegada da tela entram por aqui, e nao por
@@ -525,6 +545,84 @@ const Menu = {
     }
 
   },
+  // ═══════════════════════════════════════════════════════════════════════
+  // O MEU NOME · cada um muda o proprio, de qualquer tela
+  // ═══════════════════════════════════════════════════════════════════════
+  // ★★★★ A JANELA DIZ ONDE O NOME APARECE. Quem prospecta se apresenta com ele
+  //   no WhatsApp, e ali sai so o primeiro nome.
+  meuNome() {
+    let g = document.getElementById('gavetaMeuNome');
+    if (!g) {
+      g = document.createElement('div');
+      g.className = 'gaveta';
+      g.id = 'gavetaMeuNome';
+      g.innerHTML = '<div class="gaveta-folha"><h2>' + t('pessoa.nome') + '</h2>' +
+        '<div class="sub">' + t('mn.sub') + '</div><div id="mnAviso"></div>' +
+        '<div class="campo"><label for="mnNome">' + t('mn.campo') + '</label>' +
+          '<input id="mnNome" type="text" maxlength="120" autocomplete="name">' +
+          '<div class="ajuda">' + t('mn.dica') + '</div></div>' +
+        '<div class="pe"><button type="button" class="btn btn-secundario" id="mnFechar">' + t('eq.fechar') + '</button>' +
+          '<button type="button" class="btn btn-principal" id="mnSalvar">' + t('eq.salvar') + '</button></div></div>';
+      document.body.appendChild(g);
+      const fechar = function () { g.classList.remove('aberta'); };
+      g.addEventListener('click', function (ev) { if (ev.target === g) fechar(); });
+      document.getElementById('mnFechar').addEventListener('click', fechar);
+
+      const botao = document.getElementById('mnSalvar');
+      const campo = document.getElementById('mnNome');
+      const salvar = async function () {
+        if (botao.disabled) return;
+        botao.disabled = true;
+        botao.textContent = t('eq.salvando');
+        Menu.avisoDoNome('', '');
+        try {
+          const r = await chamar('/auth/eu', { method: 'PATCH', body: JSON.stringify({ nome: campo.value }) });
+          Menu.nomeNovo(r.nome);
+          campo.value = r.nome;
+          Menu.avisoDoNome('certo', Menu.fraseDoNome(r.mensagens));
+          botao.style.display = 'none';
+          if (window.Camadas) window.Camadas.esquecer(g);
+        } catch (e) {
+          Menu.avisoDoNome('erro', e.message);
+        } finally {
+          botao.disabled = false;
+          botao.textContent = t('eq.salvar');
+        }
+      };
+      botao.addEventListener('click', salvar);
+      campo.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); salvar(); } });
+      // mexeu de novo depois de salvar: o botao volta
+      campo.addEventListener('input', function () { botao.style.display = ''; });
+    }
+    Menu.avisoDoNome('', '');
+    document.getElementById('mnSalvar').style.display = '';
+    document.getElementById('mnNome').value = Sessao.usuario().nome || '';
+    g.classList.add('aberta');
+  },
+  // icones: alerta e certo
+  avisoDoNome(tom, texto) {
+    document.getElementById('mnAviso').innerHTML = !texto ? '' :
+      '<div class="aviso aviso-' + tom + '" role="' + (tom === 'erro' ? 'alert' : 'status') + '">' +
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
+      (tom === 'certo' ? '<path d="M20 6L9 17l-5-5"></path>' : '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>') +
+      '</svg><span>' + limpoNoMenu(texto) + '</span></div>';
+  },
+  fraseDoNome(mensagens) {
+    return t('mn.salvo') + (mensagens > 0 ? ' ' + tn('mn.agendadas', { n: mensagens }) : '');
+  },
+  /* o nome guardado e o que ja esta desenhado mudam juntos, sem recarregar */
+  nomeNovo(nome) {
+    const u = Sessao.usuario();
+    if (!nome || u.nome === nome) return;
+    u.nome = nome;
+    Sessao.guardar(Sessao.token(), u);
+    document.querySelectorAll('.gota-quem, .sb-pessoa .quem').forEach(function (e) { e.textContent = nome; });
+    document.querySelectorAll('.sb-pessoa .bolha, .canto-pessoa .bolha').forEach(function (e) { e.innerHTML = iniciaisDe(nome); });
+    const topo = document.getElementById('btnPessoa');
+    if (topo) topo.setAttribute('aria-label', nome);
+    window.dispatchEvent(new CustomEvent('nome-mudou', { detail: { nome: nome } }));
+  },
+
   /* a faixa do topo da tela, igual em todas: o nome e uma frase do que ha ali */
   faixa(titulo, texto) {
     const limpo = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

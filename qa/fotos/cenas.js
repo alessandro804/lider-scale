@@ -24,8 +24,9 @@ module.exports = {
     menu: ['.sb-menu', '.barra-pe'], mes: '#selMes', numeros: '.metrica', metas: '#btnMeta',
     paradas: '.area .cartao .btn-secundario' } },
   'inicio-pessoa': { url: '/app/', faz: [['clica', '#btnPessoa']], alvos: {
-    pessoa: '#btnPessoa', empresa: '#gotaPessoa a[href$="completar/"]', plano: '#gotaPessoa a[href$="assinatura/"]',
+    pessoa: '#btnPessoa', nome: '#gotaPessoa [data-meu-nome]', empresa: '#gotaPessoa a[href$="completar/"]', plano: '#gotaPessoa a[href$="assinatura/"]',
     seguranca: '#gotaPessoa a[href$="seguranca/"]', ajuda: '#gotaPessoa a[href$="ajuda/"]' } },
+  'meu-nome': { url: '/app/', faz: [['clica', '#btnPessoa'], ['clica', '#gotaPessoa [data-meu-nome]']], alvos: { campo: '#mnNome', salvar: '#mnSalvar' } },
   'inicio-idioma': { url: '/app/', faz: [['clica', '#btnGlobo']], alvos: { globo: '#btnGlobo', lingua: '#gotaIdioma [data-lang="en"]' } },
   'inicio-meta': { url: '/app/', faz: [['clica', '#btnMeta'], ['escreve', '#mAlvo', '60.000,00']], alvos: {
     quem: '#mQuem', tipo: '#mTipo', alvo: '#mAlvo', salvar: '#btnSalvar' } },

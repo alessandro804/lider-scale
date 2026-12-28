@@ -1049,6 +1049,8 @@ async function avisarOQuePrecisa() {
   try {
     const eu = await chamar('/auth/eu');
     marcarRecebimento(eu);
+    // ★★★ o dono pode ter corrigido o nome desta pessoa na tela de Equipe
+    if (window.Menu && window.Menu.nomeNovo && eu && eu.usuario) window.Menu.nomeNovo(eu.usuario.nome);
     faixaDoCadastro(eu);
     faixaDaValidade(eu);
   } catch (e) {

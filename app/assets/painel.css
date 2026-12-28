@@ -347,7 +347,7 @@ a.sb-item{ text-decoration:none; }
   display:flex; align-items:center; gap:10px; width:100%;
   padding:9px 10px; border-radius: var(--raio-p);
   background:transparent; border:none; cursor:pointer;
-  font-size:13.5px; font-weight:550; font-family:inherit;
+  font-size:13.5px; font-weight:550; font-family:inherit; line-height:1.55;
   color: var(--texto-2); text-align:left; transition: var(--transicao);
 }
 .gota-item:hover{ background: var(--superficie-3); color: var(--texto); }

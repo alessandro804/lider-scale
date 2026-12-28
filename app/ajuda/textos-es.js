@@ -51,7 +51,9 @@ window.AJUDA_TEXTOS = {
       ['Abre tu panel', 'Tus iniciales, arriba, llevan a los datos de la empresa, al plan, a la seguridad y a la ayuda.'] ],
       d: 'Para tener un acceso directo en el teléfono, abre el menú del navegador y elige agregar a la pantalla de inicio.',
       f: [['¿Tengo que instalar una aplicación?', 'No. Funciona en el navegador, con el mismo correo y la misma contraseña de la computadora.'], ['¿Dónde están las otras etapas del embudo?', 'En el celular se ve una etapa por vez. Toca el nombre de la etapa, arriba, para cambiar.']] },
-    'dados-e-idioma': { t: 'Cambiar el idioma y los datos de la empresa', r: 'Portugués, inglés o español, y los datos que salen en la propuesta.', p: [
+    'dados-e-idioma': { t: 'Cambiar tu nombre, el idioma y los datos de la empresa', r: 'Portugués, inglés o español, y los datos que salen en la propuesta.', p: [
+      ['Cambia tu nombre', 'Haz clic en tus iniciales y después en [[pessoa.nome]].'],
+      ['Escribe y guarda', 'El nombre cambia enseguida en todo el sistema. En los mensajes de WhatsApp de Leads sale solo el primer nombre, también en los ya programados.'],
       ['Abre el globo', 'Está en la esquina superior derecha de todas las pantallas.'],
       ['Elige el idioma', 'La pantalla cambia enseguida, solo para ti. Cada persona del equipo usa el idioma que prefiera.'],
       ['Abre los datos de la empresa', 'Haz clic en tus iniciales y después en [[pessoa.dados]].'],

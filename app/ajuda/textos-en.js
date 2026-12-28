@@ -51,7 +51,9 @@ window.AJUDA_TEXTOS = {
       ['Open your panel', 'Your initials, at the top, lead to company details, plan, security and help.'] ],
       d: 'For a shortcut on your phone, open the browser menu and choose add to home screen.',
       f: [['Do I need to install an app?', 'No. It works in the browser, with the same email and password you use on the computer.'], ['Where are the other stages of the funnel?', 'On a phone you see one stage at a time. Tap a stage name at the top to switch.']] },
-    'dados-e-idioma': { t: 'Change language and company details', r: 'Portuguese, English or Spanish, and the details printed on the proposal.', p: [
+    'dados-e-idioma': { t: 'Change your name, language and company details', r: 'Portuguese, English or Spanish, and the details printed on the proposal.', p: [
+      ['Change your name', 'Click your initials and then [[pessoa.nome]].'],
+      ['Type it and save', 'The name changes right away across the system. WhatsApp messages from Leads use only the first name, including the ones already scheduled.'],
       ['Open the globe', 'It sits in the top right corner of every screen.'],
       ['Pick the language', 'The screen changes right away, only for you. Each person on the team uses the language they prefer.'],
       ['Open the company details', 'Click your initials and then [[pessoa.dados]].'],

@@ -257,8 +257,8 @@ function abrir(id){
     /* ★★★ o proprio acesso nao se mexe por aqui: rebaixar-se ou desativar-se
        sem querer trancaria a conta. Quem decide sobre mim e outro
        administrador, e a tela diz isso em vez de mostrar botao que o
-       servidor vai recusar. */
-    el('membroCorpo').innerHTML = caixa('neutro', t('eq.eu_dica'));
+       servidor vai recusar. O NOME e outra coisa: e meu, e eu mudo. */
+    el('membroCorpo').innerHTML = campoDeNome(aberto.nome) + caixa('neutro', t('eq.eu_dica'));
   } else if (novo) {
     /* ★★★★★ O CELULAR SAIU E A SENHA ENTROU (leva 80). Ele pediu: *"nao
        quero que seja via convite e sim ele cadastra o e-mail e a senha e
@@ -311,7 +311,6 @@ function abrir(id){
     ligarPapelDica();
   }
 
-  el('btnSalvar').style.display = souEu ? 'none' : '';
   el('btnSalvar').textContent = novo ? t('eq.cadastrar') : t('eq.salvar');
   el('btnDesativar').style.display = (novo || souEu) ? 'none' : '';
   el('btnDesativar').textContent = (!novo && !aberto.ativo) ? t('eq.reativar') : t('eq.desativar');
@@ -394,12 +393,17 @@ async function salvar(){
     } else {
       /* a chave so vai quando existe na tela: para quem ve por papel ela
          nem e desenhada, e mandar o campo faria o servidor recusar */
-      const corpo = { nome: el('campoNome').value, papel: el('campoPapel').value };
+      const corpo = { nome: el('campoNome').value };
+      const souEu = aberto.id === eu;
+      if (!souEu) corpo.papel = el('campoPapel').value;
       const visao = el('campoVisao');
       if (visao) corpo.ve_a_conta_toda = visao.checked;
-      await chamar('/equipe/' + aberto.id, { method: 'PATCH', body: JSON.stringify(corpo) });
+      const mudouPapel = !souEu && corpo.papel !== aberto.papel;
+      const mudouNome = corpo.nome.trim() !== aberto.nome;
+      const r = await chamar('/equipe/' + aberto.id, { method: 'PATCH', body: JSON.stringify(corpo) });
       el('gavetaMembro').classList.remove('aberta');
-      aviso = t('eq.salvo');
+      if (souEu) Menu.nomeNovo(r.usuario.nome);
+      aviso = mudouNome && !mudouPapel ? Menu.fraseDoNome(r.mensagens) : t('eq.salvo');
       await carregar();
       return;
     }
@@ -512,6 +516,11 @@ el('gavetaMembro').addEventListener('click', function (ev) {
 });
 document.addEventListener('keydown', function (ev) {
   if (ev.key === 'Escape') { el('gavetaMembro').classList.remove('aberta'); }
+});
+
+/* mudou o proprio nome pelo menu, com esta lista aberta */
+window.addEventListener('nome-mudou', function () {
+  if (!el('gavetaMembro').classList.contains('aberta')) carregar();
 });
 
 carregar();
