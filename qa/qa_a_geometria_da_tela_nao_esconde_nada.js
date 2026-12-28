@@ -114,6 +114,11 @@ const TIPOS = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css',
       const g = document.getElementById('g');
       g.scrollTop = Math.round(g.scrollHeight * onde);
     }, onde);
+    /* ★★★★ MEDE A FOLHA PARADA: a gaveta entra crescendo de 97% a 100%, e
+       medir no meio disso reprovava o certo em maquina lenta. Espera a
+       animacao terminar de fato, e nao um relogio. */
+    await pag.evaluate(() => Promise.all(document.getAnimations()
+      .filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0))));
     await pag.waitForTimeout(120);
 
     const r = await pag.evaluate(() => {
