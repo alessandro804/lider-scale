@@ -118,27 +118,30 @@ const espere = (ms) => new Promise((r) => setTimeout(r, ms));
 
     // ── a busca de Leads ──────────────────────────────────────────────────
     await pag.evaluate(() => { abrirLista(); escolha.lugares = [{ codigo:'uf:MG', nome:'Minas Gerais', tipo:'uf' }]; desenharEscolhidos(); });
-    demora = 1500;
+    demora = 4000;
     previaDevolve = (n) => n === 1
       ? { status: 409, json: { ok:false, preparando:true, erro:'x' } } : { json: PREVIA };
     await pag.click('#btnPrevia');
     await pag.waitForSelector('.espera-painel');
-    await espere(500);
+    // ★★★ a rolagem ate o painel e suave, e na maquina de publicar ela leva mais
+    //   tempo: espera-se o fato, e nao o relogio
+    const aVista = await pag.waitForFunction(() => { const e = document.querySelector('.espera-painel');
+      if (!e) return false; const r = e.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth && r.top < innerHeight - 90; }, null, { timeout: 7000 }).then(() => true, () => false);
+    conferir(aVista, quem + 'a busca mostra o painel grande, a vista');
     await foto(pag, 'busca-' + lingua + largura);
-    conferir(await pag.evaluate(() => { const r = document.querySelector('.espera-painel').getBoundingClientRect();
-      return r.left >= 0 && r.right <= innerWidth && r.top < innerHeight - 90; }), quem + 'a busca mostra o painel grande, a vista');
     conferir(await pag.locator('.espera-cartao').count() === 0, quem + 'e nao dois movimentos juntos');
     const antes = await pag.textContent('.espera-painel strong');
     await pag.waitForFunction((a) => { const s = document.querySelector('.espera-painel strong'); return s && s.textContent !== a; }, antes);
     conferir(await pag.locator('#listaAviso .aviso-erro').count() === 0, quem + '"preparando" nao vira erro');
-    await pag.waitForSelector('.resumo-busca', { timeout: 15000 });
+    await pag.waitForSelector('.resumo-busca', { timeout: 30000 });
     conferir(previas === 2 && await pag.locator('.espera-painel').count() === 0, quem + 'ela pergunta de novo sozinha e mostra o resultado');
 
     // mudar o filtro no meio descarta a resposta velha
     await pag.click('#btnPrevia');
     await espere(300);
     await pag.evaluate(() => limparResumo());
-    await espere(1700);
+    await espere(4300);
     conferir(await pag.locator('.resumo-busca').count() === 0 && await pag.locator('.espera-painel').count() === 0,
       quem + 'mudar o filtro no meio descarta a resposta velha');
     conferir(await pag.isEnabled('#btnPrevia'), quem + 'e o botao volta');
