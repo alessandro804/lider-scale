@@ -136,6 +136,8 @@
   border-left:2px solid var(--violeta); border-radius: var(--raio-p);
   padding:14px 16px; margin-top:16px;
 }
+.resumo-busca .parcial{ display:flex; align-items:center; gap:11px; margin-top:12px; padding:10px 12px;
+  border-radius:var(--raio-p); background: var(--violeta-leve); font-size:13px; line-height:1.45; color: var(--texto-2); }
 .resumo-busca .quantas{ font-size:22px; font-weight:750; font-variant-numeric: tabular-nums; }
 .resumo-busca .dizer{ font-size:13px; color: var(--texto-2); line-height:1.5; margin-top:3px; }
 .resumo-busca .campo{ margin-top:14px; margin-bottom:0; }
@@ -4086,6 +4088,15 @@ async function previa(){
    coisas de uma vez: quantas existem e quantas vao entrar na lista. A
    segunda e uma pergunta, com campo, e por isso ela nao cabe numa frase de
    aviso: ele pediu que o usuario escolha, nao que leia. */
+/* ★★★★ NUMERO PELA METADE SE DIZ PELA METADE. Enquanto o servidor separa quem
+   vende pela internet, a busca ja responde com o que leu, e a tela diz quanto
+   foi: sem isto a pessoa leria um total que ainda vai crescer. */
+function linhaParcial(){
+  if (resumo.parcial == null) return '';
+  return '<div class="parcial">' + Espera.desenho() + '<span>' +
+    esc(t('rd.parcial').replace('{{n}}', Number(resumo.parcial))) + '</span></div>';
+}
+
 function desenharResumo(){
   const onde = el('resumoBusca');
   if (!onde) return;
@@ -4094,7 +4105,8 @@ function desenharResumo(){
   const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
   if (!resumo.quantas) {
     onde.innerHTML = '<div class="resumo-busca">' +
-      '<div class="dizer">' + esc(t('rd.previa_nenhuma')) + '</div></div>';
+      '<div class="dizer">' + esc(resumo.parcial != null ? t('rd.parcial_nenhuma') : t('rd.previa_nenhuma')) + '</div>' +
+      linhaParcial() + '</div>';
     return;
   }
 
@@ -4127,7 +4139,7 @@ function desenharResumo(){
   onde.innerHTML = '<div class="resumo-busca">' +
     '<div class="quantas">' + esc(quantas) + '</div>' +
     '<div class="dizer">' + esc(resumo.passou_do_teto ? t('rd.resumo_muitas') : t('rd.resumo_achou')) + '</div>' +
-    linhaJaTenho +
+    linhaJaTenho + linhaParcial() +
     /* ★★★★ O `max` SAIU DO CAMPO JUNTO COM O TETO. Um `max="2000"` num campo
        de numero nao impede ninguem de digitar 50.000: ele so deixa o
        navegador marcar o campo como invalido, calado, enquanto o sistema

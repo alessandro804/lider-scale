@@ -137,6 +137,18 @@ const espere = (ms) => new Promise((r) => setTimeout(r, ms));
     await pag.waitForSelector('.resumo-busca', { timeout: 30000 });
     conferir(previas === 2 && await pag.locator('.espera-painel').count() === 0, quem + 'ela pergunta de novo sozinha e mostra o resultado');
 
+    // numero pela metade se diz pela metade
+    demora = 0;
+    previaDevolve = () => ({ json: Object.assign({}, PREVIA, { parcial: 37 }) });
+    await pag.evaluate(() => limparResumo());
+    await pag.click('#btnPrevia');
+    await pag.waitForSelector('.resumo-busca .parcial');
+    conferir(/37%/.test(await pag.textContent('.resumo-busca .parcial')), quem + 'busca pela metade diz quanto foi lido');
+    conferir(await pag.isVisible('#btnCriar'), quem + 'e ja deixa criar a lista');
+    await foto(pag, 'parcial-' + lingua + largura);
+    previaDevolve = () => ({ json: PREVIA });
+    demora = 4000;
+
     // mudar o filtro no meio descarta a resposta velha
     await pag.click('#btnPrevia');
     await espere(300);
