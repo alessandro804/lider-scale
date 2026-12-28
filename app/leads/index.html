@@ -446,6 +446,7 @@
 <script src="../assets/sessao.js"></script>
 <script src="../assets/aviso.js" defer></script>
 <script src="../assets/menu.js"></script>
+<script src="../assets/respondiva.js"></script>
 <script>
 'use strict';
 if (!Sessao.exigir()) throw new Error('sem sessao');
@@ -455,6 +456,7 @@ const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const usuario = Sessao.usuario();
 Menu.montar('leads');
+Respondiva.abrirModal();
 
 const ICO = {
   /* moeda: o saldo do Radar, na barra e na gaveta do arquivo */
@@ -719,6 +721,10 @@ function desenhar(){
     html += faltaBase();
   }
   if (!extras.pode_montar_lista) html += caixa('neutro', t('rd.so_dono'));
+
+  /* ★★★ nas duas vistas: a conversa depois do disparo interessa a quem olha a
+     lista e a quem olha as mensagens. */
+  html += Respondiva.convite();
 
   html += vistas();
 

@@ -113,6 +113,7 @@
 <script src="assets/sessao.js"></script>
 <script src="assets/aviso.js" defer></script>
 <script src="assets/menu.js"></script>
+<script src="assets/respondiva.js"></script>
 <script>
 'use strict';
 
@@ -140,6 +141,7 @@ const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const usuario = Sessao.usuario();
 Menu.montar('inicio');
+Respondiva.abrirModal();
 
 const ICO = {
   meta: '<circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle><path d="M12 3v3"></path>',

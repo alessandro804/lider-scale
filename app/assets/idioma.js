@@ -2063,6 +2063,16 @@ const TEXTOS = {
     'tk.f_prioridade': 'Prioridade',
     'tk.f_estado': 'Situacao do pedido',
     'tk.salvar_estado': 'Salvar situacao e prioridade',
+    // ── resp. · os avisos da integracao com a Respondiva ──────────────────
+    'resp.titulo': 'Lider Scale e Respondiva, juntos no seu atendimento',
+    'resp.sub': 'Voce dispara para a sua lista aqui, e a Respondiva continua a conversa com quem responder.',
+    'resp.p1': 'Quem responde ao disparo e atendido na hora pelo WhatsApp, a qualquer hora do dia.',
+    'resp.p2': 'O assistente tira duvidas e marca horarios do jeito da sua empresa.',
+    'resp.p3': 'A sua equipe acompanha as conversas e assume quando quiser.',
+    'resp.depois': 'Agora nao',
+    'resp.botao': 'Fazer a integracao',
+    'resp.convite': 'Continue o atendimento automaticamente depois do disparo',
+    'resp.convite_sub': 'Integre com a Respondiva, e quem responder as mensagens da sua lista ja e atendido no WhatsApp.',
   },
 
   en: {
@@ -4103,6 +4113,16 @@ const TEXTOS = {
     'tk.f_prioridade': 'Priority',
     'tk.f_estado': 'Request state',
     'tk.salvar_estado': 'Save state and priority',
+    // ── resp. · os avisos da integracao com a Respondiva ──────────────────
+    'resp.titulo': 'Lider Scale and Respondiva, together in your customer service',
+    'resp.sub': 'You message your list here, and Respondiva carries on the conversation with whoever replies.',
+    'resp.p1': 'Whoever replies to your message is answered right away on WhatsApp, at any time of day.',
+    'resp.p2': 'The assistant answers questions and books appointments the way your company does.',
+    'resp.p3': 'Your team follows the conversations and steps in whenever it wants.',
+    'resp.depois': 'Not now',
+    'resp.botao': 'Set up the integration',
+    'resp.convite': 'Keep the conversation going automatically after you send',
+    'resp.convite_sub': 'Integrate with Respondiva, and whoever replies to your list is answered on WhatsApp right away.',
   },
 
   es: {
@@ -6142,6 +6162,16 @@ const TEXTOS = {
     'tk.f_prioridade': 'Prioridad',
     'tk.f_estado': 'Situacion del pedido',
     'tk.salvar_estado': 'Guardar situacion y prioridad',
+    // ── resp. · os avisos da integracao com a Respondiva ──────────────────
+    'resp.titulo': 'Lider Scale y Respondiva, juntos en su atencion',
+    'resp.sub': 'Usted envia mensajes a su lista aqui, y Respondiva continua la conversacion con quien responda.',
+    'resp.p1': 'Quien responde al envio recibe atencion al instante por WhatsApp, a cualquier hora del dia.',
+    'resp.p2': 'El asistente resuelve dudas y agenda horarios a la manera de su empresa.',
+    'resp.p3': 'Su equipo acompana las conversaciones y toma el control cuando quiera.',
+    'resp.depois': 'Ahora no',
+    'resp.botao': 'Hacer la integracion',
+    'resp.convite': 'Continue la atencion automaticamente despues del envio',
+    'resp.convite_sub': 'Integre con Respondiva, y quien responda a los mensajes de su lista ya recibe atencion por WhatsApp.',
   },
 };
 
