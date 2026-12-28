@@ -138,6 +138,7 @@
 </div>
 
 <script src="../assets/idioma.js"></script>
+<script src="../assets/espera.js"></script>
 <script src="../assets/sessao.js"></script>
 <script src="../assets/aviso.js" defer></script>
 <script src="../assets/menu.js"></script>
@@ -550,7 +551,7 @@ async function baixarPdf(){
   b.disabled = true;
   b.textContent = t('pl.gerando');
   try {
-    const r = await fetch(API + '/propostas/' + aberto.id + '/pdf?i=' + Idioma.escolhido(), {
+    const r = await baixando(API + '/propostas/' + aberto.id + '/pdf?i=' + Idioma.escolhido(), {
       headers: { Authorization: 'Bearer ' + Sessao.token() },
     });
     if (!r.ok) throw new Error(t('pl.pdf_falhou'));
@@ -643,7 +644,7 @@ const Fechamento = {
     const meu = this.id;
     if (!meu) return;
     let d = null;
-    try { d = await chamar('/propostas/' + meu + '/fechamento'); }
+    try { d = await chamar('/propostas/' + meu + '/fechamento', { quieto: true }); }
     catch (e) {
       /* ★★★ a gaveta pode ter trocado de proposta enquanto a resposta vinha:
          escrever aqui poria o estado de uma proposta no lugar de outra. */

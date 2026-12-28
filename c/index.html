@@ -206,6 +206,13 @@ body{ background: radial-gradient(900px 420px at 50% -120px, #E4D6FF, transparen
 :is(.btn):active:not(:disabled){ transform: scale(.985); }
 :is(a, button, input, canvas):focus-visible{ outline:2px solid var(--violeta); outline-offset:2px; }
 @media (pointer:coarse){ input[type=text]{ font-size:16px !important; } .idiomas button{ min-height:44px; padding-left:16px; padding-right:16px; } }
+/* ★★★ a cor vem do proprio botao, claro ou escuro */
+.girando{
+  display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px;
+  border:2px solid currentColor; border-top-color:transparent; border-radius:50%;
+  animation: gira .7s linear infinite;
+}
+@keyframes gira{ to{ transform: rotate(360deg); } }
 @keyframes folhaChega{ from{ opacity:0; transform: translateY(18px); } }
 @media (prefers-reduced-motion: reduce){ *, *::before{ animation:none !important; transition:none !important; } }
 </style>
@@ -214,7 +221,9 @@ body{ background: radial-gradient(900px 420px at 50% -120px, #E4D6FF, transparen
 
 <div id="tela">
   <div class="folha">
-    <div class="corpo"><div class="rotulo">carregando</div></div>
+    <div class="corpo" role="status" aria-label="..." style="padding-top:64px;padding-bottom:64px;text-align:center">
+      <span class="girando" style="width:44px;height:44px;border-width:3px;margin:0;color:var(--violeta)"></span>
+    </div>
   </div>
 </div>
 
@@ -621,7 +630,7 @@ function ligarPagar(){
 
 async function pagar(forma){
   const botao = document.getElementById(forma === 'pix' ? 'btnPix' : 'btnCartao');
-  if (botao) { botao.disabled = true; botao.textContent = f('pagar_gerando'); }
+  if (botao) { botao.disabled = true; botao.innerHTML = '<span class="girando"></span>' + f('pagar_gerando'); }
   try {
     const r = await fetch(API + '/c/' + encodeURIComponent(token) + '/pagar', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -676,7 +685,7 @@ function ligarBaixar(){
   b.addEventListener('click', async function () {
     const antes = b.textContent;
     b.disabled = true;
-    b.textContent = f('baixando');
+    b.innerHTML = '<span class="girando"></span>' + f('baixando');
     try {
       const r = await fetch(API + '/c/' + encodeURIComponent(token) + '/pdf?i=' + idiomaAtual());
       if (!r.ok) throw new Error('http ' + r.status);
@@ -719,7 +728,7 @@ async function assinar(){
   const concordo = !!(document.getElementById('campoConcordo') || {}).checked;
 
   b.disabled = true;
-  b.textContent = f('assinando');
+  b.innerHTML = '<span class="girando"></span>' + f('assinando');
   try {
     const r = await fetch(API + '/c/' + encodeURIComponent(token) + '/assinar', {
       method: 'POST',

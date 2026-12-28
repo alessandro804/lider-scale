@@ -815,7 +815,7 @@ function ligarSinal(estado){
       var dentro = b.textContent;
       document.getElementById('erroSinal').innerHTML = '';
       b.disabled = true;
-      b.textContent = (par[1] === 'pix' ? f('gerando') : f('abrindo')) + '...';
+      b.innerHTML = '<span class="girando-v" style="border-color:currentColor;border-top-color:transparent;margin-right:8px"></span><span>' + (par[1] === 'pix' ? f('gerando') : f('abrindo')) + '</span>';
       try {
         var t = new URLSearchParams(window.location.search).get('t');
         var r = await fetch(API + '/p/' + encodeURIComponent(t) + '/pagar', {

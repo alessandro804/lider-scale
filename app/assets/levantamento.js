@@ -919,7 +919,7 @@ async function baixarOOrcamento(){
   b.disabled = true;
   b.textContent = t('lv.baixando');
   try {
-    const r = await fetch(API + '/estimativas/' + estimativa.id + '/orcamento.pdf?lingua=' +
+    const r = await baixando(API + '/estimativas/' + estimativa.id + '/orcamento.pdf?lingua=' +
       encodeURIComponent(Idioma.escolhido()), {
       headers: { Authorization: 'Bearer ' + Sessao.token() },
     });

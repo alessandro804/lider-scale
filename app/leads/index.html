@@ -472,6 +472,7 @@
 </div>
 
 <script src="../assets/idioma.js"></script>
+<script src="../assets/espera.js"></script>
 <script src="../assets/sessao.js"></script>
 <script src="../assets/aviso.js" defer></script>
 <script src="../assets/menu.js"></script>
@@ -3092,7 +3093,7 @@ async function trazerMais(id, botao){
   botao.disabled = true;
   botao.textContent = t('rd.rodando');
   try {
-    const r = await chamar('/radar/buscas/' + id + '/rodar', { method: 'POST', body: '{}' });
+    const r = await chamar('/radar/buscas/' + id + '/rodar', { method: 'POST', body: '{}', tempo: TEMPO_DA_BUSCA });
     /* ★★★★ A frase diz QUAL das duas coisas aconteceu. "Nada novo" sem
        explicacao faria a pessoa clicar de novo achando que falhou. */
     if (r.gravadas) {
@@ -3363,7 +3364,7 @@ async function baixarALista(){
   b.disabled = true;
   b.textContent = t('rd.baixando');
   try {
-    const r = await fetch(API + enderecoDaLista('fila.csv'), {
+    const r = await baixando(API + enderecoDaLista('fila.csv'), {
       headers: { Authorization: 'Bearer ' + Sessao.token() },
     });
     /* ★★★★★ O MOTIVO QUE O SERVIDOR DEVOLVEU APARECE, nunca trocado por um
@@ -3825,7 +3826,12 @@ function ligarEscolha(){
   });
 }
 
+/* ★★★★ CADA PREVIA TEM UM NUMERO: mexer no filtro ou fechar a gaveta enquanto a
+   resposta nao chega faz ela ser descartada, em vez de escrever na tela a
+   contagem de um recorte que ja nao e o escolhido. */
+let vezDaPrevia = 0;
 function limparResumo(){
+  vezDaPrevia++;
   resumo = null;
   const onde = el('resumoBusca');
   if (onde) onde.innerHTML = '';
@@ -3989,6 +3995,31 @@ function desenharBotoes(){
   previa.textContent = resumo ? t('rd.conferir_de_novo') : t('rd.previa');
 }
 
+/* ★★★★ "PREPARANDO" NAO E ERRO: a lista de quem vende pela internet e feita uma
+   vez, no servidor, e leva alguns minutos. A tela espera e pergunta de novo
+   sozinha. Devolve nulo quando a pessoa ja mudou de ideia. */
+async function previaComEspera(cri, espera, aindaVale){
+  let avisou = false;
+  for (;;) {
+    try {
+      const r = await chamar('/radar/previa', { method: 'POST', body: JSON.stringify({ criterios: cri }),
+        tempo: TEMPO_DA_BUSCA, quieto: true });
+      return aindaVale() ? r : null;
+    } catch (e) {
+      if (!aindaVale()) return null;
+      if (!(e && e.dados && e.dados.preparando)) throw e;
+      if (!avisou) {
+        avisou = true;
+        espera.titulo(t('rd.esp_online'));
+        espera.frases([t('rd.esp_online_1'), t('rd.esp_online_2')]);
+      }
+      await new Promise(function (ok) { setTimeout(ok, 8000); });
+      if (!aindaVale()) return null;
+    }
+  }
+}
+const TEMPO_DA_BUSCA = 120000;
+
 async function previa(){
   if (!temLugar()) {
     el('listaAviso').innerHTML = caixa('erro', t('rd.escolha_lugar'));
@@ -3999,8 +4030,18 @@ async function previa(){
   botao.disabled = true;
   botao.textContent = t('rd.conferindo');
   el('listaAviso').innerHTML = '';
+  const vez = ++vezDaPrevia;
+  const aindaVale = function () { return vez === vezDaPrevia && el('gavetaLista').classList.contains('aberta'); };
+  el('btnCriar').style.display = 'none';
+  const espera = Espera.painel(el('resumoBusca'),
+    [t('rd.esp_busca_1'), t('rd.esp_busca_2'), t('rd.esp_busca_3')], t('rd.esp_busca'));
+  el('resumoBusca').scrollIntoView({ block: 'center', behavior: 'smooth' });
   try {
-    const r = await chamar('/radar/previa', { method: 'POST', body: JSON.stringify({ criterios: cri }) });
+    /* ★★★★★ O TETO DESTA CHAMADA E MAIOR DO QUE O DO SERVIDOR (leva 126), pela
+       mesma razao da IA: com 20 segundos a tela desistia de uma busca que ia
+       responder, e quem lia "demorou demais" achava que nao tinha empresa. */
+    const r = await previaComEspera(cri, espera, aindaVale);
+    if (!r) return;
     /* ★★★★★ A RESPOSTA INTEIRA, E NAO TRES CAMPOS ESCOLHIDOS A MAO. Esta
        linha e o conserto do defeito numero um desta base, na setima vez que
        ele aparece: campo que a rota manda e tela nenhuma desenha.
@@ -4027,9 +4068,12 @@ async function previa(){
     resumo.passou_do_teto = !!r.passou_do_teto;
     resumo.teto_contagem = Number(r.teto_contagem || 0);
   } catch (e) {
+    if (!aindaVale()) return;
     resumo = null;
     el('listaAviso').innerHTML = caixa('erro', e.message);
+    el('listaAviso').scrollIntoView({ block: 'nearest' });
   } finally {
+    espera.fim();
     /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
        `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
     botao.disabled = false;
@@ -4289,7 +4333,7 @@ function acompanharRodada(){
   relogioRodada = setInterval(async function () {
     let r = null;
     try {
-      r = await chamar('/radar/rodada');
+      r = await chamar('/radar/rodada', { quieto: true });
     } catch (e) {
       /* ★★★ rede que piscou nao derruba a barra nem mostra erro: a proxima
          batida resolve, e um vermelho a cada oscilacao ensinaria a pessoa a
@@ -4372,9 +4416,15 @@ async function criar(){
   botao.disabled = true;
   botao.textContent = t('rd.criando');
   el('listaAviso').innerHTML = '';
+  el('btnPrevia').disabled = true;
+  /* ★★★★★ CORTAR ESTE PEDIDO AOS 20 SEGUNDOS ERA PIOR QUE A DEMORA: o servidor
+     seguia, criava a lista e gastava as moedas, e a tela dizia que falhou. */
+  const espera = Espera.painel(el('resumoBusca'),
+    [t('rd.esp_lista_1'), t('rd.esp_lista_2'), t('rd.esp_lista_3')], t('rd.esp_lista'));
   try {
     const r = await chamar('/radar/buscas', {
       method: 'POST', body: JSON.stringify({ nome: nome, criterios: cri }),
+      tempo: TEMPO_DA_BUSCA, quieto: true,
     });
     el('gavetaLista').classList.remove('aberta');
     buscaAtiva = r.busca_id;
@@ -4390,10 +4440,13 @@ async function criar(){
     acompanharRodada();
   } catch (e) {
     el('listaAviso').innerHTML = caixa('erro', e.message);
+    desenharResumo();
   } finally {
     /* ★★★ `finally`, e nao linha solta depois do `catch`: o `return` do
        `try` pulava a restauracao e o botao morria (leva 81, ver equipe/). */
+    espera.fim();
     botao.disabled = false;
+    el('btnPrevia').disabled = false;
   }
   desenharBotoes();
 }

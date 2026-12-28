@@ -146,6 +146,10 @@ async function chamar(caminho, opcoes) {
      ★★★★ Entao o teto passa a ser POR CHAMADA. O padrao continua curto, que
      e o certo para salvar um campo: pedido que trava segurando a tela e tao
      ruim quanto pedido cortado cedo. Quem espera a IA pede o seu proprio. */
+  /* ★★★★★ O MOVIMENTO DE ESPERA MORA AQUI (leva 126), e por isso toda tela tem.
+     `quieto` e para quem ja desenha a propria espera, ou pergunta sozinho de
+     tempos em tempos: esse nao pode por um cartao na frente de quem trabalha. */
+  const chegou = window.Espera && !(opcoes && opcoes.quieto) ? window.Espera.comecar() : null;
   let r;
   try {
     const corta = new AbortController();
@@ -156,11 +160,12 @@ async function chamar(caminho, opcoes) {
          uma chave desconhecida no pedido. Sai aqui. */
       const limpas = Object.assign({}, opcoes || {});
       delete limpas.tempo;
+      delete limpas.quieto;
       r = await fetch(API + caminho, Object.assign({
         headers: { 'Content-Type': 'application/json' },
         signal: corta.signal,
       }, limpas));
-    } finally { clearTimeout(relogio); }
+    } finally { clearTimeout(relogio); if (chegou) chegou(); }
   } catch (falha) {
     const e = new Error(
       falha && falha.name === 'AbortError'

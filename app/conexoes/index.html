@@ -90,6 +90,7 @@
 </div>
 
 <script src="../assets/idioma.js"></script>
+<script src="../assets/espera.js"></script>
 <script src="../assets/sessao.js"></script>
 <script src="../assets/aviso.js" defer></script>
 <script src="../assets/menu.js"></script>
@@ -471,7 +472,7 @@ function comecarAPerguntar(finalidade){
     }
     let r = null;
     try {
-      r = await chamar('/canais/' + finalidade + '/estado');
+      r = await chamar('/canais/' + finalidade + '/estado', { quieto: true });
     } catch (e) { return; }      // uma falha de rede no meio nao desiste
     if (r.estado === 'open') {
       pararDePerguntar();
