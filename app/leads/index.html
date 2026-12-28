@@ -3840,6 +3840,15 @@ function limparResumo(){
   desenharBotoes();
 }
 
+const vezDaSugestao = {};
+/* ★★★★ BAIRRO E RUA SAO DE UMA CIDADE, e o codigo dela vai na chave:
+   `bairro:4903:CENTRO`. Quem ja escolheu a cidade ve primeiro os dela. */
+function cidadeDaChave(c){ return (String(c).match(/^(?:cidade|bairro|rua):(\d+)/) || [])[1] || ''; }
+function cidadesEscolhidas(){
+  return escolha.lugares.map(function (x) { return cidadeDaChave(x.codigo); })
+    .filter(function (c, i, todas) { return c && todas.indexOf(c) === i; });
+}
+
 /* ★★★★ A ESCOLHA E DE LISTA, E NAO DIGITADA. O criterio gravado e o codigo, e
    codigo nao se digita: quem tentar escrever o CNAE de cabeca vai errar um
    digito e a busca devolve zero sem dizer por que. */
@@ -3848,10 +3857,16 @@ async function sugerir(qual, texto, onde){
   if (!alvo) return;
   if (String(texto || '').trim().length < 3) { alvo.innerHTML = ''; return; }
   let lista = [];
+  /* ★★★ resposta que chega atrasada nao escreve por cima do que a pessoa ja
+     digitou depois */
+  const vez = vezDaSugestao[qual] = (vezDaSugestao[qual] || 0) + 1;
   try {
-    const r = await chamar('/radar/' + qual + '?termo=' + encodeURIComponent(texto));
+    const r = await chamar('/radar/' + qual + '?termo=' + encodeURIComponent(texto) +
+      (qual === 'lugares' ? '&dentro=' + cidadesEscolhidas().join(',') : ''));
+    if (vez !== vezDaSugestao[qual]) return;
     lista = r.lista || [];
   } catch (e) {
+    if (vez !== vezDaSugestao[qual]) return;
     alvo.innerHTML = caixa('erro', e.message);
     return;
   }
@@ -3891,6 +3906,16 @@ async function sugerir(qual, texto, onde){
       if (chave === 'lugares' && tipo === 'brasil') escolha.lugares = [];
       if (chave === 'lugares' && escolha.lugares.some(function (x) { return x.codigo === 'brasil'; })) {
         escolha.lugares = [];
+      }
+      /* ★★★★★ O BAIRRO TOMA O LUGAR DA CIDADE DELE, e a cidade toma o dos bairros
+         dela: "Nova Serrana e tambem o Centro dela" nao quer dizer nada. O
+         servidor le do mesmo jeito. */
+      const daCidade = chave === 'lugares' ? cidadeDaChave(codigo) : '';
+      if (daCidade) {
+        escolha.lugares = escolha.lugares.filter(function (x) {
+          return cidadeDaChave(x.codigo) !== daCidade ||
+            (tipo !== 'cidade' && x.codigo.indexOf('cidade:') !== 0);
+        });
       }
       /* as duas opcoes de venda online sao tamanhos da mesma busca: uma troca a outra */
       if (ehOnline(codigo)) escolha.ramos = escolha.ramos.filter(function (x) { return !ehOnline(x.codigo); });
