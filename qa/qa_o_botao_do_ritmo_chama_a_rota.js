@@ -19,7 +19,7 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const estouros = []; pg.on('pageerror', (e) => estouros.push(e.message));
   const pedidos = []; const cal = { pular_feriados: false, pular_facultativos: false, dias_bloqueados: [] };
   const usuario = { id: 1, nome: 'Prova', email: 'a@b.c', papel: 'dono', conta_id: 6 };
-  await pg.addInitScript((u) => { localStorage.setItem('scale_token', 'x'); localStorage.setItem('scale_usuario', JSON.stringify(u)); localStorage.setItem('scale_idioma', 'pt'); }, usuario);
+  await pg.addInitScript((u) => { localStorage.setItem('scale_token', 'x'); localStorage.setItem('scale_aviso_respondiva_' + u.id, '1'); localStorage.setItem('scale_usuario', JSON.stringify(u)); localStorage.setItem('scale_idioma', 'pt'); }, usuario);
   let recusar = false;
   await pg.route((u) => !u.href.startsWith(base), async (rt) => {
     const q = rt.request(), u = new URL(q.url()), rota = u.pathname;
