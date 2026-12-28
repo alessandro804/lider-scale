@@ -70,17 +70,23 @@ const RESPOSTAS = {
     args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 
   async function abrir({ destino, papel = 'dono', tela = '/app/leads/', largura = 1280, altura = 800,
-                         lingua = 'pt', id = 1 }) {
+                         lingua = 'pt', id = 1, situacao = { ok: true, ligada: false }, espera = 0 }) {
     const ctx = await navegador.newContext({ viewport: { width: largura, height: altura } });
     const pag = await ctx.newPage();
     pag.erros = [];
     pag.on('pageerror', (e) => pag.erros.push(e.message));
-    await pag.route('**/*', (rota) => {
+    await pag.route('**/*', async (rota) => {
       const u = new URL(rota.request().url());
       if (u.pathname.endsWith('/assets/respondiva.js')) {
         return rota.fulfill({ contentType: 'text/javascript', body: comDestino(destino) });
       }
       if (u.origin === casa) return rota.continue();
+      if (u.pathname === '/respondiva/situacao') {
+        pag.perguntas = (pag.perguntas || 0) + 1;
+        if (espera) await new Promise((r) => setTimeout(r, espera));
+        return rota.fulfill({ status: situacao ? 200 : 404, json: situacao || { ok: false },
+          headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+      }
       if (u.hostname.startsWith('api.')) {
         const eu = { id, nome: 'Pessoa de Prova', email: 'a@b.c', papel, conta_id: 1 };
         const corpo = u.pathname === '/auth/eu' ? { ok: true, usuario: eu } : RESPOSTAS[u.pathname] || { ok: true };
@@ -99,8 +105,11 @@ const RESPOSTAS = {
     await pronta(pag, tela);
     return pag;
   }
-  const pronta = (pag, tela) => pag.waitForSelector(tela === '/app/leads/' ? '.ferramentas' : '.sb-item',
-    { state: 'attached' });
+  /* a tela desenhada E as respostas entregues: o modal so abre depois delas */
+  const pronta = async (pag, tela) => {
+    await pag.waitForSelector(tela === '/app/leads/' ? '.ferramentas' : '.sb-item', { state: 'attached' });
+    await pag.waitForLoadState('networkidle');
+  };
   const tem = async (pag, sel) => (await pag.locator(sel).count()) > 0;
   const foto = async (pag, nome) => {
     if (FOTOS) await pag.screenshot({ path: path.join(FOTOS, nome + '.png') });
@@ -157,6 +166,31 @@ const RESPOSTAS = {
     conferir(await tem(p, '#modalRespondiva'), 'o modal tambem aparece no Inicio');
     conferir((await p.locator('#btnRespIntegrar').getAttribute('target')) === null,
       'e destino dentro do painel abre na mesma aba');
+    await p.context().close();
+  }
+
+  // ── 3b · quem ja ligou nao recebe convite, e a falha nao esconde nada ──
+  /* a resposta atrasada prova a troca do convite que ja estava na tela */
+  for (const espera of [0, 900]) {
+    const p = await abrir({ destino: DE_PROVA, situacao: { ok: true, ligada: true }, espera });
+    conferir(!(await tem(p, '#modalRespondiva')) && !(await tem(p, '#btnConviteRespondiva')),
+      'conta ligada nao ve modal nem convite' + (espera ? ', mesmo com a resposta atrasada' : ''));
+    conferir((await p.locator('#btnVerRespondiva').getAttribute('href')) === '/app/respondiva/',
+      'e ve o atalho para a ligacao');
+    await p.click('[data-vista="mensagens"]');
+    conferir(await tem(p, '#btnVerRespondiva') && p.perguntas === 1, 'que sobrevive ao redesenho, com uma pergunta so');
+    await foto(p, 'leads-ligada');
+    await p.context().close();
+  }
+  {
+    const p = await abrir({ destino: DE_PROVA, situacao: null });
+    conferir(await tem(p, '#modalRespondiva') && await tem(p, '#btnConviteRespondiva') && !p.erros.length,
+      'sem a rota no ar, o modal e o convite aparecem como antes');
+    await p.context().close();
+  }
+  {
+    const p = await abrir({ destino: '' });
+    conferir(!p.perguntas, 'e com o destino vazio a tela nem pergunta');
     await p.context().close();
   }
 

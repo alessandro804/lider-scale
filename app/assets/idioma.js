@@ -2073,6 +2073,8 @@ const TEXTOS = {
     'resp.botao': 'Fazer a integracao',
     'resp.convite': 'Continue o atendimento automaticamente depois do disparo',
     'resp.convite_sub': 'Integre com a Respondiva, e quem responder as mensagens da sua lista ja e atendido no WhatsApp.',
+    'resp.ligada': 'Ligada a Respondiva',
+    'resp.ver': 'Ver a ligacao',
   },
 
   en: {
@@ -4123,6 +4125,8 @@ const TEXTOS = {
     'resp.botao': 'Set up the integration',
     'resp.convite': 'Keep the conversation going automatically after you send',
     'resp.convite_sub': 'Integrate with Respondiva, and whoever replies to your list is answered on WhatsApp right away.',
+    'resp.ligada': 'Connected to Respondiva',
+    'resp.ver': 'See the connection',
   },
 
   es: {
@@ -6172,6 +6176,8 @@ const TEXTOS = {
     'resp.botao': 'Hacer la integracion',
     'resp.convite': 'Continue la atencion automaticamente despues del envio',
     'resp.convite_sub': 'Integre con Respondiva, y quien responda a los mensajes de su lista ya recibe atencion por WhatsApp.',
+    'resp.ligada': 'Conectada a Respondiva',
+    'resp.ver': 'Ver la conexion',
   },
 };
 

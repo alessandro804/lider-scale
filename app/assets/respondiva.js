@@ -41,6 +41,17 @@
     return !!DESTINO && PAPEIS.indexOf((Sessao.usuario() || {}).papel) >= 0;
   }
 
+  /* ★★★★ QUEM JA LIGOU NAO RECEBE CONVITE. A pergunta sai uma vez por tela, e a
+     falha dela conta como "nao ligada": sem resposta, o convite fica. */
+  let ligada = false;
+  const pergunta = vale()
+    ? chamar('/respondiva/situacao').then(function (r) { ligada = r.ligada === true; }, function () {})
+    : Promise.resolve();
+  pergunta.then(function () {
+    const atual = document.getElementById('conviteRespondiva');
+    if (ligada && atual) atual.outerHTML = convite();
+  });
+
   function botao(id) {
     const fora = /^https:/i.test(DESTINO);
     return '<a class="btn btn-principal" id="' + id + '" href="' + esc(DESTINO) + '"' +
@@ -50,6 +61,13 @@
   /* O convite fixo da tela de Leads. Nao tem botao de fechar. */
   function convite() {
     if (!vale()) return '';
+    if (ligada) {
+      return '<div class="convite" id="conviteRespondiva">' +
+        '<span class="convite-ico">' + icone(CERTO, 18) + '</span>' +
+        '<div class="convite-txt"><strong>' + esc(t('resp.ligada')) + '</strong></div>' +
+        '<a class="btn btn-secundario" id="btnVerRespondiva" href="/app/respondiva/">' +
+        esc(t('resp.ver')) + '</a></div>';
+    }
     return '<div class="convite" id="conviteRespondiva">' +
       '<span class="convite-ico">' + icone(CONVERSA, 18) + '</span>' +
       '<div class="convite-txt"><strong>' + esc(t('resp.convite')) + '</strong>' +
@@ -62,8 +80,9 @@
      obrigatorio (telefone, assinatura) cobrir este, ele volta na proxima. */
   function chaveDoVisto() { return 'scale_aviso_respondiva_' + (Sessao.usuario() || {}).id; }
 
-  function abrirModal() {
-    if (!vale() || localStorage.getItem(chaveDoVisto())) return;
+  async function abrirModal() {
+    await pergunta;
+    if (!vale() || ligada || localStorage.getItem(chaveDoVisto())) return;
 
     const fundo = document.createElement('div');
     fundo.className = 'gaveta aberta';
