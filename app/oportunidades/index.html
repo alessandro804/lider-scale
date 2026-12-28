@@ -56,9 +56,13 @@
 .carta.carregando{ opacity:.45; }
 .carta .emp{ font-size:14px; font-weight:640; line-height:1.3; }
 .carta .pes{ font-size:12.5px; color: var(--texto-3); margin-top:3px; }
-.carta .pe{ display:flex; align-items:center; gap:8px; margin-top:10px; }
-.carta .rs{ font-size:13px; font-weight:700; }
-.carta .parada{ font-size:11.5px; font-weight:600; color: var(--ambar); }
+/* ★★★ O pe QUEBRA A LINHA em vez de espremer: valor, dias parada, chave da
+   prospeccao e dois botoes nao cabem lado a lado numa coluna estreita, e
+   "R$ 14.700,00" partido em duas linhas nao se le de relance. */
+.carta .pe{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin-top:10px; }
+.carta .rs{ font-size:13px; font-weight:700; white-space:nowrap; }
+.carta .parada{ font-size:11.5px; font-weight:600; color: var(--ambar); white-space:nowrap; }
+.carta .btn-mover + .btn-mover{ margin-left:0; }
 .carta .btn-mover{
   margin-left:auto; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center;
   width:34px; height:34px; border-radius:10px; background:transparent;
@@ -100,7 +104,7 @@ button.prod:not(:disabled):hover{ background: var(--superficie-3); }
   border:2px solid var(--borda-forte); display:flex; align-items:center; justify-content:center;
 }
 .prod.escolhido .marca{ background: var(--violeta); border-color: var(--violeta); }
-.prod .n{ flex:1; font-size:14px; font-weight:570; }
+.prod .n{ flex:1; min-width:0; font-size:14px; font-weight:570; }
 .prod .p{ font-size:13.5px; font-weight:650; font-variant-numeric:tabular-nums; }
 .prod .s{ font-size:11.5px; color: var(--texto-3); }
 
@@ -113,10 +117,10 @@ button.prod:not(:disabled):hover{ background: var(--superficie-3); }
 
 /* ★★★ O campo de preco do item, dentro do cartao do produto. Largura cheia e
    fonte tabular, porque e numero que a pessoa confere digito por digito. */
-.preco-linha{ display:flex; gap:8px; align-items:center; margin-top:7px; }
+.preco-linha{ display:flex; flex-wrap:wrap; gap:5px 8px; align-items:center; margin-top:7px; }
 .preco-linha label{ font-size:11px; text-transform:uppercase; letter-spacing:.05em;
                     color:var(--texto-3); white-space:nowrap; }
-.preco-item{ flex:1; min-width:0; padding:6px 9px; font-size:13px; font-variant-numeric:tabular-nums;
+.preco-item{ flex:1 1 90px; min-width:0; width:90px; padding:6px 9px; font-size:13px; font-variant-numeric:tabular-nums;
              background:var(--fundo); color:var(--texto);
              border:1px solid var(--borda-forte); border-radius:var(--raio-p); }
 .preco-item:focus{ outline:none; border-color:var(--violeta); }

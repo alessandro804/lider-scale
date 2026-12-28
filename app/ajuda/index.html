@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/base.css">
 <link rel="stylesheet" href="../assets/painel.css">
+<link rel="stylesheet" href="ajuda.css">
 <style>
 .tk-cartao{
   background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
@@ -79,6 +80,8 @@
 <script src="../assets/sessao.js"></script>
 <script src="../assets/aviso.js" defer></script>
 <script src="../assets/menu.js"></script>
+<script src="guias.js"></script>
+<script src="ajuda.js"></script>
 <script>
 'use strict';
 Sessao.exigir();
@@ -132,8 +135,14 @@ function quando(iso) {
 let pedidos = [];
 let abertoId = null;
 
+/* ★★★★ A TELA TEM DUAS VISTAS, os guias e os pedidos, e quem escolhe e o
+   endereco: assim o voltar do navegador e o link copiado funcionam. A lista de
+   pedidos so desenha quando e ela que esta na tela, porque a resposta do
+   servidor pode chegar com a pessoa ja lendo um guia. */
 function desenhar() {
-  const faixa = Menu.faixa(t('aj.titulo'), t('aj.faixa'));
+  Guias.respondidos(pedidos.filter(function (p) { return p.estado === 'respondido'; }).length);
+  if (Guias.vista() !== 'pedidos') return;
+  const faixa = Menu.faixa(t('aj.titulo'), t('aj.faixa')) + Guias.abas('pedidos');
   if (!pedidos.length) {
     el('area').innerHTML = faixa +
       '<div class="tk-vazio">' +
@@ -169,7 +178,7 @@ async function carregar() {
     pedidos = (d && d.tickets) || [];
     desenhar();
   } catch (e) {
-    el('area').innerHTML = caixa('erro', e.message);
+    if (Guias.vista() === 'pedidos') el('area').innerHTML = Guias.abas('pedidos') + caixa('erro', e.message);
   }
 }
 
@@ -249,7 +258,10 @@ async function enviar() {
         corpo: { assunto: (el('cpAssunto') || {}).value || '', texto: (el('cpTexto') || {}).value || '' },
       });
       fechar();
+      Guias.ir('?pedidos=1');
+      await carregar();
       el('area').insertAdjacentHTML('afterbegin', caixa('certo', t('aj.aberto_certo').replace('{{n}}', String(d.ticket.id))));
+      return;
     }
     await carregar();
   } catch (e) {
@@ -272,6 +284,7 @@ el('area').addEventListener('click', function (ev) {
 el('gaveta').addEventListener('click', function (ev) {
   if (ev.target === el('gaveta')) fechar();
 });
+Guias.comecar({ pedidos: desenhar, pedir: pedirNovo });
 carregar();
 </script>
 </body>

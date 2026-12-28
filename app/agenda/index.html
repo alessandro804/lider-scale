@@ -493,8 +493,9 @@ function desenharComp(c){
   }
   /* ★★★ O lembrete so e anunciado enquanto ainda pode sair. Depois da
      reuniao, dizer que "o aviso sai" seria informacao velha na cara da
-     pessoa. */
-  if (c.estado === 'marcado' && c.aviso_estado === 'pendente' && c.aviso_em) {
+     pessoa. E hora de saida que ja passou e reuniao marcada em cima da hora:
+     o aviso sai no proximo minuto, e "lembrete as 17:30 de ontem" confunde. */
+  if (c.estado === 'marcado' && c.aviso_estado === 'pendente' && c.aviso_em && new Date(c.aviso_em) > new Date()) {
     pe.push('<span style="color:var(--violeta-200)">' + icone(ICO.sino, 12) + ' ' +
       t('ag.lembrete').replace('{{quando}}', hora(c.aviso_em) + ' ' +
         new Date(c.aviso_em).toLocaleDateString(lang(), { day:'2-digit', month:'2-digit', timeZone:'America/Sao_Paulo' })) +

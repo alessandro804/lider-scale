@@ -64,6 +64,9 @@ const MENU = [
   // ★★★ Equipe e de quem ADMINISTRA a conta: dar e tirar acesso e decisao de
   //   quem responde por ela, pelo mesmo motivo das Conexoes logo acima.
   { id:'equipe',        papeis:['super_adm','dono'] },
+  // ★★★ A ajuda fecha a lista, e e de todo mundo. Antes ela so existia dentro
+  //   do painel da pessoa, onde quem esta perdido nao procura.
+  { id:'ajuda',         papeis:'*' },
   { grupo: 'plataforma', papeis:['super_adm'] },
   // ★★★ a tela do dono da plataforma: quem usa o Scale, em que situacao, e
   //   o que da para mexer. Saiu do relogio na leva 16.
@@ -119,6 +122,7 @@ const MENU_DO_SISTEMA = [
 ];
 
 const ICONES = {
+  ajuda:'<circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path>',
   sistema:'<path d="M3 3h7v7H3z"></path><path d="M14 3h7v7h-7z"></path><path d="M14 14h7v7h-7z"></path><path d="M3 14h7v7H3z"></path>',
   inicio:'<path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path>',
   oportunidades:'<path d="M3 6h18"></path><path d="M7 12h10"></path><path d="M10 18h4"></path>',
@@ -433,8 +437,18 @@ const Menu = {
     //   A tela nao podia saber disso: do ponto de vista dela, o botao estava
     //   no HTML. Entao o conserto e aqui, onde o estrago nascia, e nao na
     //   tela que foi vitima dele.
+    // ★★★ O GUIA DESTA TELA, a um clique. So no computador: no celular o topo
+    //   ja esta cheio, e a ajuda mora no menu. O dono do sistema nao ve, porque
+    //   as telas dele nao tem guia publico. O icone e o livro aberto.
+    const tela = partes[0] || 'inicio';
+    const guiaDaTela = papel === 'super_adm' || tela === 'ajuda' ? '' :
+      '<a class="canto-btn guia-da-tela" id="btnGuia" href="' + base + 'ajuda/?tela=' + encodeURIComponent(tela) + '" ' +
+        'title="' + t('menu.guia') + '" aria-label="' + t('menu.guia') + '">' +
+        '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"></path></svg></a>';
     if (topoDir && !document.getElementById('btnGlobo')) {
       topoDir.insertAdjacentHTML('beforeend',
+        guiaDaTela +
         '<div class="canto">' +
           '<button class="canto-btn" id="btnGlobo" title="' + t('menu.idioma') + '" aria-label="' + t('menu.idioma') + '">' +
             '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +

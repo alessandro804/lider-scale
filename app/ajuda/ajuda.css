@@ -1,0 +1,177 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   A AJUDA · capa, guia e a tela que anda sozinha
+   ═══════════════════════════════════════════════════════════════════════════ */
+.aj-abas{ margin-bottom:22px; }
+.aj-abas a.aba{ text-decoration:none; display:inline-flex; align-items:center; gap:7px; }
+.aj-bolinha{ min-width:18px; height:18px; padding:0 5px; border-radius:99px; background: var(--verde); color:#062012; font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; }
+
+/* ── a capa ─────────────────────────────────────────────────────────────── */
+.aj-capa{ text-align:center; padding:38px 26px 34px; }
+.faixa-painel.aj-capa h2{ font-size:clamp(25px, 3.4vw, 36px); }
+.faixa-painel.aj-capa p{ margin:0 auto; }
+.area .aj-busca{ position:relative; display:block; max-width:600px; margin:22px auto 0; }
+.aj-busca svg{ position:absolute; left:17px; top:50%; transform:translateY(-50%); color: var(--violeta-200); pointer-events:none; }
+.area .aj-busca input{
+  width:100%; height:54px; padding:0 18px 0 48px; font:inherit; font-size:16px; color:#fff;
+  background: rgba(10,6,18,.55); border:1px solid rgba(178,136,252,.38); border-radius:99px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.area .aj-busca input::placeholder{ color: var(--violeta-100); opacity:.75; }
+.area .aj-busca input:focus{ outline:none; border-color: var(--violeta-300); box-shadow:0 0 0 4px rgba(120,44,251,.28); }
+.aj-titulo{ font-size:17px; font-weight:720; letter-spacing:-.015em; margin:30px 0 13px; }
+
+.aj-vistos{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; }
+.aj-visto{
+  display:flex; flex-direction:column; text-decoration:none; color: var(--texto); overflow:hidden;
+  background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio);
+  transition: transform .25s var(--entra), border-color .2s, box-shadow .25s;
+}
+.aj-visto:hover, .aj-visto:focus-visible{ transform: translateY(-4px); border-color: var(--violeta-700); box-shadow: 0 16px 34px rgba(0,0,0,.4); }
+.aj-mini{ position:relative; aspect-ratio:16/10; overflow:hidden; background: var(--fundo); border-bottom:1px solid var(--borda); }
+.aj-mini img{ width:100%; height:100%; display:block; object-fit:cover; object-position:top; }
+.aj-mini .aj-alvo{ border-radius:7px; box-shadow:0 0 18px 3px rgba(148,88,252,.8); }
+.aj-mini .aj-alvo i{ display:none; }
+.aj-visto b{ font-size:14px; font-weight:660; line-height:1.35; padding:12px 14px 3px; }
+.aj-visto span.aj-n{ font-size:12px; color: var(--texto-3); padding:0 14px 13px; }
+
+.aj-assuntos{ display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:14px; }
+.aj-assunto{ background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio); padding:18px 18px 10px; }
+.aj-assunto-topo{ display:flex; gap:13px; align-items:flex-start; margin-bottom:9px; }
+.aj-ico{ flex:0 0 auto; width:42px; height:42px; border-radius:13px; display:flex; align-items:center; justify-content:center; color: var(--violeta-100); background: linear-gradient(140deg, var(--violeta-700), var(--violeta-900)); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+.aj-assunto h3{ font-size:15.5px; font-weight:700; margin:0 0 3px; }
+.aj-assunto p{ font-size:12.5px; line-height:1.5; color: var(--texto-3); margin:0; }
+.aj-lista a{
+  display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 0; text-decoration:none;
+  font-size:13.5px; line-height:1.4; color: var(--texto-2); border-top:1px solid var(--borda); transition: color .15s, padding .2s var(--entra);
+}
+.aj-lista a:hover, .aj-lista a:focus-visible{ color: var(--violeta-200); padding-left:5px; }
+.aj-lista a svg{ margin-left:auto; flex:0 0 auto; opacity:.5; }
+.aj-achado{ display:block; text-decoration:none; color: var(--texto); background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio); padding:14px 17px; margin-bottom:9px; transition: border-color .2s; }
+.aj-achado:hover, .aj-achado:focus-visible{ border-color: var(--violeta-700); }
+.aj-achado b{ display:block; font-size:14.5px; font-weight:660; margin-bottom:3px; }
+.aj-achado span{ font-size:12.5px; line-height:1.5; color: var(--texto-3); }
+
+/* ── o guia ─────────────────────────────────────────────────────────────── */
+.aj-trilha{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:12.5px; color: var(--texto-3); margin-bottom:10px; }
+.aj-trilha a{ color: var(--violeta-200); text-decoration:none; padding:6px 0; }
+.aj-trilha a:hover{ text-decoration:underline; }
+.aj-cabeca h2{ font-size:clamp(23px, 2.7vw, 31px); font-weight:760; letter-spacing:-.028em; line-height:1.18; margin:0 0 7px; }
+.aj-cabeca > p{ font-size:15px; line-height:1.55; color: var(--texto-2); margin:0 0 14px; max-width:70ch; }
+.aj-dados{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; font-size:12px; color: var(--texto-3); margin-bottom:20px; }
+.aj-dados .btn{ padding:8px 13px; font-size:12.5px; }
+.aj-duas{ display:grid; grid-template-columns:minmax(260px, 1fr) minmax(0, 1.85fr); gap:26px; align-items:start; }
+.aj-duas.cel{ grid-template-columns:minmax(260px, 1fr) minmax(0, 1.15fr); }
+
+.aj-passos{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.aj-passo{
+  display:flex; gap:13px; width:100%; text-align:left; cursor:pointer; font:inherit; color: var(--texto-2);
+  background:transparent; border:1px solid transparent; border-radius: var(--raio-p); padding:12px 13px;
+  transition: background .25s, border-color .25s, color .2s;
+}
+.aj-passo:hover{ background: var(--superficie); }
+.aj-passo.atual{ background: var(--superficie-2); border-color: var(--violeta-700); color: var(--texto); }
+.aj-num{ flex:0 0 auto; width:27px; height:27px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:750; color: var(--violeta-200); background: var(--violeta-leve); border:1px solid var(--violeta-800); transition: background .25s, color .25s; }
+.aj-passo.atual .aj-num{ background: var(--violeta); border-color: var(--violeta); color:#fff; }
+.aj-passo strong{ display:block; font-size:14.5px; font-weight:670; line-height:1.35; margin:3px 0 4px; color: var(--texto); }
+.aj-passo span.tx{ display:block; font-size:13.5px; line-height:1.58; }
+.aj-bt{ font-weight:650; color: var(--violeta-100); background: var(--violeta-leve); border-radius:6px; padding:1px 4px; margin:0 -1px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+
+/* ── a tela que anda ──────────────────────────────────────────────────────
+   ★★★★★ A TELA INTEIRA, SEMPRE. A foto nunca e cortada nem esticada: quem
+   precisa ver de perto amplia. E a tela do celular e foto de celular, tirada
+   num celular, com a moldura dele: nunca a do computador espremida. */
+.aj-palco{ position:sticky; top:calc(var(--alto-topo) + 16px); }
+.aj-moldura{ scroll-margin-top:calc(var(--alto-topo) + 10px); position:relative; border-radius:15px; background:#05030A; border:1px solid var(--borda-forte); box-shadow:0 22px 60px rgba(0,0,0,.5); overflow:hidden; }
+.aj-moldura.pc::before{ content:''; display:block; height:26px; background: radial-gradient(circle 4px at 17px 13px, #5b4a7f 98%, transparent) , radial-gradient(circle 4px at 32px 13px, #46386a 98%, transparent), radial-gradient(circle 4px at 47px 13px, #35294f 98%, transparent), var(--superficie-2); }
+.aj-moldura.cel{ width:min(100%, 318px); margin:0 auto; border-radius:38px; border:9px solid #17102A; outline:1px solid var(--borda-forte); }
+.aj-vidro{ position:relative; overflow:hidden; aspect-ratio:1280/800; cursor:zoom-in; display:block; width:100%; padding:0; border:0; background: var(--fundo); }
+.aj-moldura.cel .aj-vidro{ aspect-ratio:390/800; }
+.aj-vidro img{ position:absolute; inset:0; width:100%; height:100%; display:block; opacity:0; transition:opacity .55s ease; }
+.aj-vidro img.vendo{ opacity:1; }
+.aj-alvo{
+  position:absolute; border-radius:11px; border:2px solid var(--violeta-300); pointer-events:none;
+  box-shadow:0 0 0 2400px rgba(8,4,16,.3), 0 0 22px rgba(148,88,252,.75);
+}
+.aj-vidro .aj-alvo, .aj-lupa-tela .aj-alvo{ transition:left .8s cubic-bezier(.22,.8,.24,1), top .8s cubic-bezier(.22,.8,.24,1), width .8s cubic-bezier(.22,.8,.24,1), height .8s cubic-bezier(.22,.8,.24,1); }
+.aj-alvo::after{ content:''; position:absolute; inset:-2px; border-radius:inherit; border:2px solid var(--violeta-300); animation: ajOnda 2.1s ease-out infinite; }
+@keyframes ajOnda{ 0%{ transform:scale(1); opacity:.9; } 70%, 100%{ transform:scale(1.09, 1.28); opacity:0; } }
+.aj-alvo i{
+  position:absolute; z-index:1; left:-19px; top:-19px; width:26px; height:26px; border-radius:50%; font-style:normal;
+  display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; color:#fff;
+  background: var(--violeta); border:2px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,.5);
+}
+.aj-alvo.cima i{ top:auto; bottom:-19px; }
+.aj-alvo.beira i{ left:auto; right:-19px; }
+.aj-alvo.beira.beira-d i{ right:4px; }
+.aj-mao{ position:absolute; width:26px; height:26px; margin:-3px 0 0 -5px; pointer-events:none; color:#fff; filter:drop-shadow(0 3px 5px rgba(0,0,0,.65)); transition:left 1s cubic-bezier(.3,.7,.2,1), top 1s cubic-bezier(.3,.7,.2,1); }
+.aj-mao svg{ display:block; }
+.aj-mao.toca svg{ animation: ajToque .5s ease; }
+.aj-moldura.cel .aj-mao{ width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:50%; background: rgba(255,255,255,.32); border:2px solid rgba(255,255,255,.85); }
+.aj-moldura.cel .aj-mao svg{ display:none; }
+.aj-moldura.cel .aj-mao.toca{ animation: ajToque .5s ease; }
+@keyframes ajToque{ 40%{ transform:scale(.74); } }
+
+.aj-controles{ display:flex; align-items:center; gap:8px; margin-top:13px; }
+.aj-controles .canto-btn{ flex:0 0 auto; }
+.aj-controles #ajTocar{ background: var(--violeta); border-color: var(--violeta); color:#fff; }
+.aj-trechos{ flex:1; min-width:0; display:flex; gap:5px; }
+.aj-trecho{ flex:1; min-width:0; height:32px; padding:14px 0; border:0; background:none; cursor:pointer; }
+.aj-trecho span{ display:block; height:4px; border-radius:99px; background: var(--superficie-3); overflow:hidden; }
+.aj-trecho span::before{ content:''; display:block; height:100%; border-radius:99px; background: linear-gradient(90deg, var(--violeta-400), var(--violeta-200)); transform:scaleX(0); transform-origin:left; }
+.aj-trecho.passou span::before{ transform:scaleX(1); }
+.aj-trecho.agora span::before{ transform:scaleX(1); }
+.tocando .aj-trecho.agora span::before{ animation: ajAnda var(--tempo, 6s) linear both; }
+.aj-duas.parado .aj-trecho.agora span::before{ animation-play-state:paused; }
+@keyframes ajAnda{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+.aj-legenda{ display:none; }
+.aj-aparelho{ display:flex; justify-content:flex-end; gap:6px; margin-bottom:11px; }
+.aj-aparelho .aba{ font-size:12.5px; }
+
+.aj-caixas{ display:grid; gap:10px; margin:26px 0 0; }
+.aj-caixa{ display:flex; gap:12px; border-radius: var(--raio-p); padding:14px 16px; font-size:13.5px; line-height:1.55; border:1px solid var(--violeta-800); background: var(--violeta-leve); color: var(--violeta-100); }
+.aj-caixa svg{ flex:0 0 auto; margin-top:1px; }
+.aj-caixa.atencao{ border-color: rgba(255,176,46,.32); background: var(--ambar-leve); color:#FFD995; }
+.aj-duvida{ background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio-p); margin-bottom:8px; }
+.aj-duvida summary{ cursor:pointer; list-style:none; display:flex; align-items:center; gap:12px; min-height:48px; padding:12px 16px; font-size:14px; font-weight:620; }
+.aj-duvida summary::-webkit-details-marker{ display:none; }
+.aj-duvida summary svg{ margin-left:auto; flex:0 0 auto; color: var(--texto-3); transition: transform .25s; }
+.aj-duvida[open] summary svg{ transform: rotate(180deg); }
+.aj-duvida p{ margin:0; padding:0 16px 15px; font-size:13.5px; line-height:1.6; color: var(--texto-2); }
+.aj-fim{ display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:30px; padding:20px 22px; border-radius: var(--raio); border:1px solid var(--borda); background: var(--superficie); }
+.aj-fim div{ flex:1 1 260px; }
+.aj-fim b{ display:block; font-size:15px; font-weight:700; margin-bottom:3px; }
+.aj-fim span{ font-size:13px; color: var(--texto-3); line-height:1.5; }
+
+/* ── ampliar ────────────────────────────────────────────────────────────── */
+.aj-lupa{ position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:52px 18px 22px; background: rgba(5,3,10,.92); overflow:auto; animation: ajChega .22s ease-out; }
+.aj-lupa-tela{ position:relative; flex:0 0 auto; margin:auto; overflow:hidden; border-radius:10px; }
+.aj-lupa-tela img{ display:block; width:100%; height:100%; }
+.aj-lupa .canto-btn{ position:fixed; right:16px; top:14px; z-index:2; width:44px; height:44px; }
+@keyframes ajChega{ from{ opacity:0; } }
+.aj-entra{ animation: ajSobe .45s var(--entra) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes ajSobe{ from{ opacity:0; transform: translateY(14px); } }
+
+@media (max-width: 1080px){
+  .aj-vistos{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .aj-duas, .aj-duas.cel{ grid-template-columns:minmax(0,1fr); gap:18px; }
+  .aj-palco{ position:static; order:-1; }
+  /* a tela fica em cima e a lista embaixo: o passo que esta passando vem
+     escrito logo abaixo dela, para ninguem rolar para cima e para baixo */
+  .aj-legenda{ display:block; margin-top:6px; padding:14px 16px; border-radius: var(--raio-p); background: var(--superficie-2); border:1px solid var(--violeta-700); min-height:104px; }
+  .aj-legenda strong{ display:block; font-size:15px; margin-bottom:4px; }
+  .aj-legenda small{ display:block; font-size:11.5px; font-weight:650; color: var(--violeta-200); margin-bottom:5px; }
+  .aj-legenda p{ margin:0; font-size:14px; line-height:1.55; color: var(--texto-2); }
+}
+@media (max-width: 620px){
+  .aj-capa{ padding:26px 18px; }
+  .aj-vistos{ gap:10px; }
+  .aj-visto b{ font-size:13px; padding:10px 11px 3px; }
+  .aj-visto span.aj-n{ padding:0 11px 11px; }
+  .aj-moldura.cel{ width:min(82%, 300px); }
+  .aj-aparelho{ justify-content:center; }
+}
+@media (pointer: coarse){ .aj-controles .canto-btn{ width:44px; height:44px; } .aj-trecho{ height:44px; padding:20px 0; } .aj-aparelho .aba, .aj-dados .btn{ min-height:44px; } }
+@media (prefers-reduced-motion: reduce){
+  .aj-alvo::after, .aj-entra, .aj-lupa, .aj-mao svg{ animation:none; }
+  .aj-vidro img, .aj-vidro .aj-alvo, .aj-mao{ transition:none; }
+}

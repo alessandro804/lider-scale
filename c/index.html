@@ -417,6 +417,12 @@ function ligarIdiomas(){
     b.addEventListener('click', function () { trocarIdioma(b.dataset.l); });
   });
 }
+/* ★★★ "Modelo de partida" e o nome do texto que a conta recebeu pronta, e nao
+   um titulo de contrato. Quem conferiu o modelo nao tem onde trocar esse
+   nome, entao o cliente via a peca por dentro no alto do papel. */
+function tituloDoContrato(k){
+  return k.titulo && k.titulo !== 'Modelo de partida' ? k.titulo : f('titulo');
+}
 function recado(titulo, corpo){
   document.getElementById('tela').innerHTML =
     '<div class="recado">' +
@@ -501,7 +507,7 @@ function desenhar(k){
     '<div class="folha">' +
       '<div class="topo">' +
         '<div class="de">' + f('contrato_de') + ' ' + texto(k.numero || '') + '</div>' +
-        '<h1>' + texto(k.titulo || f('titulo')) + '</h1>' +
+        '<h1>' + texto(tituloDoContrato(k)) + '</h1>' +
         '<span class="versao">' + f('versao') + ' ' + texto(k.versao) + '</span>' +
       '</div>' +
       '<div class="corpo">' +

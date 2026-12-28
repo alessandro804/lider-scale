@@ -317,6 +317,8 @@ a.sb-item{ text-decoration:none; }
 .canto-btn:hover, .canto-pessoa:hover{
   background: var(--superficie-3); border-color: var(--borda-forte); color: var(--texto);
 }
+.guia-da-tela{ text-decoration:none; }
+@media (max-width: 900px){ .topo .topo-dir > .guia-da-tela{ display:none; } }
 .canto-pessoa{ background:transparent; border-color:transparent; }
 .canto-pessoa .bolha{
   width:34px; height:34px; border-radius:50%;
