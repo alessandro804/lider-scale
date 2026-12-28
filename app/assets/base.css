@@ -32,7 +32,7 @@
   /* ── texto ── */
   --texto:     #F2EEFA;
   --texto-2:   #A89FC0;
-  --texto-3:   #6F6688;
+  --texto-3:   #9289AC;
 
   /* ── a marca ── */
   --violeta-50:  #F4EEFF;
@@ -66,15 +66,39 @@
   --verde-leve:    #0D2419;
   --azul:          #4DA3FF;
 
+  /* ── nomes que as telas usam e que nunca tiveram valor ──
+     ★★★★★ `--tinta`, `--erro`, `--linha` e os vizinhos eram pedidos em cinco
+     arquivos e nao existiam aqui: borda que nao desenhava, botao de excluir
+     sem o vermelho, texto apagado saindo na cor cheia. Sao apelidos, e nao
+     cores novas: a fonte continua sendo a lista de cima. */
+  --tinta:         var(--texto);
+  --tinta-2:       var(--texto-2);
+  --tinta-3:       var(--texto-3);
+  --texto-fraco:   var(--texto-3);
+  --erro:          var(--vermelho);
+  --linha:         var(--borda);
+  --fundo-2:       var(--superficie-2);
+  --violeta-claro: var(--violeta-300);
+  --violeta-escuro:var(--violeta-800);
+  --violeta-borda: var(--violeta-700);
+  --verde-escuro:  var(--verde);
+  --ambar-escuro:  var(--ambar);
+
   /* ── medidas ── */
-  --raio:    12px;
-  --raio-g:  18px;
-  --raio-p:  8px;
+  --raio:    16px;
+  --raio-g:  22px;
+  --raio-p:  12px;
   --sombra:  0 2px 8px rgba(0,0,0,.4);
   --sombra-g:0 16px 48px rgba(0,0,0,.55);
   --brilho:  0 0 0 3px rgba(120,44,251,.25);
   --lateral: 248px;
-  --transicao: 160ms cubic-bezier(.4,0,.2,1);
+  --transicao: 200ms cubic-bezier(.4,0,.2,1);
+
+  /* ── movimento ──
+     ★★★★ TRES CURVAS E SO. `entra` para o que chega na tela, `salta` para
+     liga e desliga e barra que cresce, `transicao` para o resto. */
+  --entra: cubic-bezier(.2,.8,.2,1);
+  --salta: cubic-bezier(.3,1.4,.6,1);
 }
 
 *{ box-sizing:border-box; margin:0; padding:0; }
@@ -82,7 +106,11 @@
 html,body{ height:100%; }
 
 body{
-  background: var(--fundo);
+  background-color: var(--fundo);
+  /* ★★★ uma luz violeta no alto, parada: da profundidade sem custar pintura
+     a cada rolagem. */
+  background-image: radial-gradient(1100px 520px at 72% -220px, rgba(120,44,251,.17), transparent 70%);
+  background-repeat: no-repeat;
   color: var(--texto);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
@@ -101,6 +129,9 @@ body{
 a{ color: var(--violeta-300); text-decoration:none; }
 a:hover{ color: var(--violeta-200); }
 
+/* ★★★★ O CONTORNO DE FOCO E DEFINIDO UMA VEZ, e so aparece no teclado. */
+:where(a, button, summary, [tabindex]):focus-visible{ outline:2px solid var(--violeta-300); outline-offset:2px; }
+
 ::selection{ background: var(--violeta-700); color:#fff; }
 
 /* ── barra de rolagem, para nao destoar do tema ── */
@@ -112,16 +143,25 @@ a:hover{ color: var(--violeta-200); }
 /* ═══ BOTOES ═══════════════════════════════════════════════════════════════ */
 .btn{
   display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  padding:10px 18px; border-radius:var(--raio-p); border:1px solid transparent;
+  min-height:42px; padding:10px 18px; border-radius:var(--raio-p); border:1px solid transparent;
   font-size:14px; font-weight:600; font-family:inherit; cursor:pointer;
   transition: var(--transicao); white-space:nowrap; line-height:1.2;
 }
 .btn:focus-visible{ outline:none; box-shadow: var(--brilho); }
 .btn:disabled{ opacity:.45; cursor:not-allowed; }
+.btn:active:not(:disabled){ transform: scale(.98); }
+/* ★★★ no toque o alvo cresce, inclusive nos botoes que as telas encolhem */
+@media (pointer: coarse){ .btn.btn{ min-height:44px; } }
 
-.btn-principal{ background: var(--violeta); color:#fff; }
-.btn-principal:hover:not(:disabled){ background: var(--violeta-400); transform: translateY(-1px); }
-.btn-principal:active:not(:disabled){ background: var(--violeta-600); transform:none; }
+.btn-principal{
+  background: linear-gradient(180deg, #8A47FF, var(--violeta) 55%, #6C1DF0); color:#fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 6px 18px -8px rgba(120,44,251,.75);
+}
+.btn-principal:hover:not(:disabled){
+  color:#fff; filter: brightness(1.1); transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 24px -8px rgba(120,44,251,.9);
+}
+.btn-principal:active:not(:disabled){ filter: brightness(.95); transform: scale(.98); }
 
 .btn-secundario{ background: var(--superficie-2); color: var(--texto); border-color: var(--borda); }
 .btn-secundario:hover:not(:disabled){ background: var(--superficie-3); border-color: var(--borda-forte); }
@@ -177,11 +217,23 @@ a:hover{ color: var(--violeta-200); }
 :where(input:not([type=checkbox]):not([type=radio]), select, textarea):hover{ border-color: var(--borda-forte); }
 :where(input:not([type=checkbox]):not([type=radio]), select, textarea):focus{
   outline:none; border-color: var(--violeta); box-shadow: var(--brilho);
-  background: var(--superficie-2);
+  background-color: var(--superficie-2);
 }
 /* ★★★ O seletor nativo desenha a setinha com `color`, entao sem isto ela
    ficava preta sobre o fundo escuro em todo `select` solto. */
-:where(select){ color-scheme: dark; }
+:where(select, input){ color-scheme: dark; }
+/* ★★★ a seta e nossa: a do navegador muda de desenho em cada aparelho. */
+select:not([multiple]):not([size]){
+  appearance:none; -webkit-appearance:none; cursor:pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A89FC0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position: right 11px center;
+  padding-right:34px; text-overflow:ellipsis;
+}
+/* ★★★★ 16px no celular: com menos que isso o iPhone aproxima a tela sozinho
+   quando a pessoa toca no campo, e ela nao volta. */
+@media (pointer: coarse){
+  input:not([type=checkbox]):not([type=radio]), select, textarea{ font-size:16px !important; }
+}
 
 .campo{ margin-bottom:16px; }
 .campo label{
@@ -198,7 +250,7 @@ a:hover{ color: var(--violeta-200); }
 .campo input:hover, .campo select:hover, .campo textarea:hover{ border-color: var(--borda-forte); }
 .campo input:focus, .campo select:focus, .campo textarea:focus{
   outline:none; border-color: var(--violeta); box-shadow: var(--brilho);
-  background: var(--superficie-2);
+  background-color: var(--superficie-2);
 }
 .campo .ajuda{ font-size:12.5px; color: var(--texto-3); margin-top:6px; }
 
@@ -211,7 +263,9 @@ a:hover{ color: var(--violeta-200); }
   padding:12px 15px; border-radius:var(--raio-p);
   font-size:14px; line-height:1.5; margin-bottom:14px;
   border:1px solid transparent;
+  animation: avisoEntra .3s var(--entra);
 }
+@keyframes avisoEntra{ from{ transform: translateY(-6px); opacity:.2; } }
 .aviso .ico{ flex:0 0 auto; margin-top:1px; }
 .aviso-erro{ background: var(--vermelho-leve); border-color: rgba(255,93,99,.35); color:#FFC9CB; }
 .aviso-erro strong{ color: var(--vermelho); }
@@ -224,7 +278,7 @@ a:hover{ color: var(--violeta-200); }
   background: var(--superficie);
   border:1px solid var(--borda);
   border-radius: var(--raio);
-  padding:20px;
+  padding:20px 22px;
 }
 .cartao-titulo{
   font-size:15px; font-weight:650; margin-bottom:4px; letter-spacing:-.01em;
@@ -266,7 +320,8 @@ a:hover{ color: var(--violeta-200); }
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{
     animation-duration:.01ms !important; animation-iteration-count:1 !important;
-    transition-duration:.01ms !important;
+    transition-duration:.01ms !important; animation-delay:0s !important;
+    scroll-behavior:auto !important;
   }
 }
 
