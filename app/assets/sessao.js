@@ -58,6 +58,21 @@ const Sessao = {
     if (!this.token()) { window.location.href = '/app/login/'; return false; }
     return true;
   },
+  // ★★★★ A VOLTA DEPOIS DO LOGIN, so para quem chegou de fora com um pedido na
+  //   mao (a ligacao com a Respondiva). Sem isto o login leva para o Inicio e o
+  //   pedido se perde. So vale um endereco DESTA tela, por quinze minutos e
+  //   nesta aba: guardar qualquer endereco faria do nosso login um trampolim.
+  guardarVolta() {
+    sessionStorage.setItem('scale_volta', JSON.stringify({
+      para: window.location.pathname + window.location.search, ate: Date.now() + 900000 }));
+  },
+  esquecerVolta() { sessionStorage.removeItem('scale_volta'); },
+  depoisDoLogin(padrao) {
+    let v = null;
+    try { v = JSON.parse(sessionStorage.getItem('scale_volta') || 'null'); } catch (e) { v = null; }
+    const vale = v && v.ate > Date.now() && /^\/app\/respondiva\/\?/.test(String(v.para));
+    return vale ? v.para : padrao;
+  },
 };
 
 // ── chamada a API, com o erro ja tratado ───────────────────────────────────

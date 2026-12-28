@@ -370,7 +370,7 @@
 <script>
 'use strict';
 
-if (Sessao.token()) window.location.replace('/app/');
+if (Sessao.token()) window.location.replace(Sessao.depoisDoLogin('/app/'));
 
 const el = (id) => document.getElementById(id);
 
@@ -464,7 +464,7 @@ async function segundo(){
   try {
     const r = await chamar('/auth/segundo-passo', { method:'POST', body: JSON.stringify({ desafio, codigo }) });
     Sessao.guardar(r.token, r.usuario);
-    window.location.href = r.completar ? '../completar/' : '/app/';
+    window.location.href = r.completar ? '../completar/' : Sessao.depoisDoLogin('/app/');
   } catch (e) {
     ocupado(el('btnSegundo'), false, t('lg.entrar'));
     if (e.dados && e.dados.recomecar) { mostrar('caixaEntrar'); el('senha').value = ''; return erro('erroEntrar', e.message); }
@@ -488,7 +488,7 @@ async function entrar(){
     const r = await chamar('/auth/entrar', { method:'POST', body: JSON.stringify({ email, senha }) });
     if (r.segundo_passo) return pedirSegundo(r);
     Sessao.guardar(r.token, r.usuario);
-    window.location.href = '/app/';
+    window.location.href = Sessao.depoisDoLogin('/app/');
   } catch (e) {
     erro('erroEntrar', e.message);
     ocupado(el('btnEntrar'), false, t('lg.entrar'));
@@ -521,7 +521,7 @@ async function criar(){
   try {
     const r = await chamar('/cadastro', { method:'POST', body: JSON.stringify(corpo) });
     Sessao.guardar(r.token, r.usuario);
-    window.location.href = '/app/?bemvindo=1';
+    window.location.href = Sessao.depoisDoLogin('/app/?bemvindo=1');
   } catch (e) {
     erro('erroCriar', e.message);
     ocupado(el('btnCriar'), false, t('lg.criar_btn'));
@@ -632,7 +632,7 @@ async function entrarComGoogle(resposta){
     Sessao.guardar(r.token, r.usuario);
     // ★★★ quem veio do Google ainda nao tem documento nem celular: a tela
     //   seguinte pede isso antes de soltar a pessoa no sistema.
-    window.location.href = r.completar ? '../completar/' : '../';
+    window.location.href = r.completar ? '../completar/' : Sessao.depoisDoLogin('../');
   } catch (e) {
     erro(onde, e.message);
   }
@@ -710,7 +710,7 @@ el('btnTrocarSenha').addEventListener('click', async function(){
     });
     if (r.segundo_passo) { ocupado(el('btnTrocarSenha'), false, t('lg.rec_trocar')); return pedirSegundo(r); }
     Sessao.guardar(r.token, r.usuario);
-    window.location.href = '/app/';
+    window.location.href = Sessao.depoisDoLogin('/app/');
   } catch (e) {
     mostrar('caixaEntrar');
     el('email').value = endereco;

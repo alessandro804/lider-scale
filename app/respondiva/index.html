@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-idioma-titulo="rv.titulo">Conectar Respondiva · Lider Scale</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/painel.css">
+<style>
+.cartao-rv{ background: var(--superficie); border:1px solid var(--borda); border-radius: var(--raio); padding:24px; max-width:640px; }
+.cartao-rv h2{ font-size:18px; line-height:1.35; margin:0 0 6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.cartao-rv p{ font-size:13.5px; line-height:1.6; color: var(--texto-2); margin:0 0 16px; overflow-wrap:anywhere; }
+.cartao-rv .da-conta{ font-size:14px; font-weight:600; color: var(--texto); }
+.marca{ font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:99px; border:1px solid var(--borda-forte); color: var(--texto-3); }
+.marca.ligada{ color: var(--verde); border-color: var(--verde); }
+.permite{ list-style:none; margin:0 0 16px; padding:0; display:grid; gap:12px; }
+.permite li{ display:flex; gap:11px; font-size:14px; line-height:1.5; }
+.permite svg{ flex:0 0 auto; margin-top:2px; color: var(--violeta-200); }
+.linha-botoes{ display:flex; gap:10px; flex-wrap:wrap; }
+.linha-botoes .btn{ padding:11px 18px; }
+@media (max-width: 480px){ .linha-botoes .btn{ width:100%; } }
+</style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="conteudo">
+  <header class="topo"><h1 id="tituloTela"></h1><div class="topo-dir"></div></header>
+  <main class="area" id="area"><div class="esqueleto" style="height:300px;max-width:640px"></div></main>
+</div>
+<script src="../assets/idioma.js"></script>
+<script src="../assets/sessao.js"></script>
+<script src="../assets/aviso.js" defer></script>
+<script src="../assets/menu.js"></script>
+<script>
+'use strict';
+/* ★★★★★ ESTA TELA NAO ABRE DENTRO DE OUTRA. Quem a pusesse num quadro invisivel
+   faria a pessoa clicar em Permitir sem ver o que permite. */
+if (window.top !== window.self) { document.body.textContent = ''; throw new Error('sem moldura'); }
+
+const parametros = new URLSearchParams(window.location.search);
+const pedido = { volta: parametros.get('volta'), estado: parametros.get('estado'), desafio: parametros.get('desafio') };
+const veioDeFora = !!(pedido.volta || pedido.estado || pedido.desafio);
+if (veioDeFora) Sessao.guardarVolta(); else Sessao.esquecerVolta();
+if (!Sessao.exigir()) throw new Error('sem sessao');
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+Menu.montar('conexoes');
+el('tituloTela').textContent = t('rv.titulo');
+
+const ICO = {
+  /* alerta, certo, lista, moeda, conversa, troca */
+  alerta: '<circle cx="12" cy="12" r="10"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>',
+  certo: '<path d="M20 6L9 17l-5-5"></path>',
+  lista: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>',
+  moeda: '<circle cx="12" cy="12" r="9"></circle><path d="M14.8 9a2.5 2.5 0 0 0-2.3-1.5h-1a2 2 0 0 0 0 4h1a2 2 0 0 1 0 4h-1A2.5 2.5 0 0 1 9.2 15M12 6v1.5M12 15.5V18"></path>',
+  conversa: '<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.6L3 21l1.9-5.7A8.4 8.4 0 1 1 21 11.5z"></path>',
+  troca: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"></path>',
+};
+const icone = (nome, tam) => '<svg width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[nome] + '</svg>';
+const caixa = (tom, texto) => '<div class="aviso aviso-' + tom + '" role="' + (tom === 'erro' ? 'alert' : 'status') + '">' +
+  icone(tom === 'certo' ? 'certo' : 'alerta', 17) + '<span>' + esc(texto) + '</span></div>';
+
+function cartao(dentro, recado){ el('area').innerHTML = '<div id="recado">' + (recado || '') + '</div><div class="cartao-rv">' + dentro + '</div>'; }
+const botao = (id, tom, chave) => '<button class="btn btn-' + tom + '" id="' + id + '">' + esc(t(chave)) + '</button>';
+/* um botao, uma chamada: trava enquanto espera, e o erro sai na caixa dele */
+function ligar(id, fazer){
+  el(id).addEventListener('click', async function () {
+    if (this.disabled) return;
+    this.disabled = true; el('recado').innerHTML = '';
+    try { await fazer(); } catch (e) { el('recado').innerHTML = caixa('erro', e.message); this.disabled = false; }
+  });
+}
+const post = (rota, corpo) => chamar('/respondiva/' + rota, { method: 'POST', body: JSON.stringify(corpo || {}) });
+/* ★★★★ O ENDERECO VEM PRONTO DO SERVIDOR, que so conhece os da Respondiva. O
+   `volta` que chegou nesta pagina nunca e usado para navegar. */
+function sair(para){ Sessao.esquecerVolta(); window.location.replace(para); }
+
+function telaDoPedido(r){
+  const cabeca = '<h2>' + esc(t('rv.pede')) + '</h2>' +
+    (r.conta ? '<p class="da-conta">' + esc(t('rv.conta').replace('{{conta}}', () => r.conta)) + '</p>' : '');
+  if (!r.pode_permitir) {
+    cartao(cabeca + '<p>' + esc(t('rv.so_dono')) + '</p><div class="linha-botoes">' + botao('btnRecusar', 'secundario', 'rv.voltar') + '</div>');
+    ligar('btnRecusar', async () => sair(r.recusar));
+    return;
+  }
+  const itens = [['lista', 'rv.p1'], ['moeda', 'rv.p2'], ['conversa', 'rv.p3'], ['troca', 'rv.p4']];
+  cartao(cabeca + '<p>' + esc(t('rv.sub')) + '</p>' +
+    '<ul class="permite">' + itens.map((i) => '<li>' + icone(i[0], 18) + '<span>' + esc(t(i[1])) + '</span></li>').join('') + '</ul>' +
+    '<p>' + esc(t('rv.nao')) + ' <a href="' + esc(t('rv.link')) + '" target="_blank" rel="noopener">' + esc(t('rv.priv')) + '</a></p>' +
+    '<p>' + esc(t('rv.volta').replace('{{destino}}', () => r.destino)) + '</p>' +
+    '<div class="linha-botoes">' + botao('btnPermitir', 'principal', 'rv.permitir') + botao('btnRecusar', 'secundario', 'rv.recusar') + '</div>',
+    r.ligada ? caixa('atencao', t('rv.troca')) : '');
+  ligar('btnPermitir', async () => sair((await post('permitir', pedido)).ir));
+  ligar('btnRecusar', async () => sair(r.recusar));
+}
+
+function telaDaSituacao(r, recado){
+  const lang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }[Idioma.escolhido()] || 'pt-BR';
+  let html = '<h2>' + esc(t('rv.nome')) + '<span class="marca' + (r.ligada ? ' ligada' : '') + '">' + esc(t(r.ligada ? 'rv.ligada' : 'rv.desligada')) + '</span></h2>';
+  if (!r.ligada) return cartao(html + '<p style="margin-bottom:0">' + esc(t('rv.comecar')) + '</p>', recado);
+  const quando = new Date(r.desde).toLocaleDateString(lang, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' });
+  html += '<p>' + esc(t(r.autorizada_por ? 'rv.desde' : 'rv.desde_so').replace('{{data}}', quando).replace('{{quem}}', () => r.autorizada_por)) + '</p>';
+  cartao(html + (r.pode_mexer ? '<div class="linha-botoes">' + botao('btnDesligar', 'perigo', 'rv.desligar') + '</div>' : ''), recado);
+  if (!r.pode_mexer) return;
+  /* ★★★ dois passos na propria tela, sem `confirm` nativo */
+  el('btnDesligar').addEventListener('click', function () {
+    cartao(html + '<p>' + esc(t('rv.certeza')) + '</p><div class="linha-botoes">' + botao('btnConfirmar', 'perigo', 'rv.confirmar') + botao('btnCancelar', 'secundario', 'rv.cancelar') + '</div>');
+    ligar('btnConfirmar', async () => { await post('desligar'); telaDaSituacao({ ligada: false }, caixa('certo', t('rv.desligou'))); });
+    el('btnCancelar').addEventListener('click', () => telaDaSituacao(r));
+  });
+}
+
+(async function () {
+  try {
+    if (veioDeFora) telaDoPedido(await post('pedido', pedido));
+    else telaDaSituacao(await chamar('/respondiva/situacao'));
+  } catch (e) {
+    const torto = e.dados && e.dados.motivo === 'pedido_invalido';
+    if (torto) Sessao.esquecerVolta();
+    el('area').innerHTML = caixa('erro', torto ? t('rv.invalido') : e.message);
+  }
+})();
+</script>
+</body>
+</html>
