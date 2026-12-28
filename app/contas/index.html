@@ -108,6 +108,9 @@ function caixa(tom, texto){
     icone(tom === 'certo' ? ICO.certo : ICO.alerta, 17) +
     '<span>' + esc(texto) + '</span></div>';
 }
+function nBonito(n){
+  return Number(n || 0).toLocaleString({ pt: 'pt-BR', en: 'en-US', es: 'es-ES' }[Idioma.escolhido()] || 'pt-BR');
+}
 function emData(iso){
   if (!iso) return '';
   try { return new Date(iso).toLocaleDateString(Idioma.escolhido(),
@@ -260,10 +263,10 @@ async function abrir(id){
   let d;
   try { d = await chamar('/plataforma/contas/' + id); }
   catch (e) { el('contaCorpo').innerHTML = caixa('erro', e.message); return; }
-  desenharGaveta(d.conta || {}, d.equipe || [], d.lugares || null, d.planos || []);
+  desenharGaveta(d.conta || {}, d.equipe || [], d.lugares || null, d.planos || [], d.empresas || null);
 }
 
-function desenharGaveta(c, equipe, lugares, planos){
+function desenharGaveta(c, equipe, lugares, planos, empresas){
   const selo = seloDe(c);
   let html = '';
 
@@ -309,6 +312,13 @@ function desenharGaveta(c, equipe, lugares, planos){
       : lugares.usados + ' / ' + lugares.teto +
         (lugares.teto_proprio ? ' · ' + t('cn.lugares_acordo') : '');
     linhas.push([t('cn.lugares'), v]);
+  }
+  /* ★★★ Quantas empresas a conta ja buscou no mes e quantas pode (leva 127).
+     As compradas ficam em linha propria: elas nao vencem e nao sao do limite. */
+  if (empresas) {
+    linhas.push([t('cn.empresas'), nBonito(empresas.usadas) + ' / ' + nBonito(empresas.teto) +
+      (empresas.acordo != null ? ' · ' + t('cn.lugares_acordo') : '')]);
+    if (empresas.compradas > 0) linhas.push([t('cn.empresas_compradas'), nBonito(empresas.compradas)]);
   }
   html += linhas.map(function (l) {
     return '<div class="ficha"><span>' + l[0] + '</span><span>' + esc(l[1]) + '</span></div>';
@@ -369,6 +379,20 @@ function desenharGaveta(c, equipe, lugares, planos){
         '<button class="btn btn-secundario" id="btnLugares" style="width:100%">' +
           t('cn.aplicar_lugares') + '</button></div>' +
     '</div>' +
+    /* ★★★★ O LIMITE DE EMPRESAS DOS LEADS, SO DESTA CONTA (leva 127). O campo
+       abre com o ACORDO, e nunca com o teto em vigor: numa conta suspensa o
+       teto e zero, e salvar apagaria o acordo. Sem resposta do servidor sobre
+       isso, o campo nao aparece. */
+    (empresas ? '<div class="par">' +
+      '<div class="campo"><label for="campoEmpresas">' + t('cn.dar_empresas') + '</label>' +
+        '<input id="campoEmpresas" type="number" min="0" max="1000000" step="1" value="' +
+          esc(empresas.acordo != null ? String(empresas.acordo) : '') + '" placeholder="' +
+          esc(String(empresas.do_plano)) + '">' +
+        '<div class="ajuda">' + t('cn.dar_empresas_dica').replace('{{n}}', nBonito(empresas.do_plano)) + '</div></div>' +
+      '<div class="campo"><label>&nbsp;</label>' +
+        '<button class="btn btn-secundario" id="btnEmpresas" style="width:100%">' +
+          t('cn.aplicar_empresas') + '</button></div>' +
+    '</div>' : '') +
     '<div class="acoes-conta">' +
       '<button class="btn btn-principal" id="btnCortesia">' + t('cn.aplicar_cortesia') + '</button>' +
       '<button class="btn btn-principal" id="btnAssinatura">' + t('cn.aplicar_assinatura') + '</button>' +
@@ -457,6 +481,19 @@ function desenharGaveta(c, equipe, lugares, planos){
        trancaria a conta inteira. */
     const bruto = String(el('campoLugares').value || '').trim();
     mexer({ usuarios_limite: bruto === '' ? null : Number(bruto) }, 'btnLugares');
+  });
+
+  if (empresas) el('btnEmpresas').addEventListener('click', function () {
+    /* ★★★ Vazio volta ao plano, e ZERO e um valor: nenhuma empresa inclusa.
+       `badInput` e o texto que o navegador nao entende como numero: ele le
+       vazio, e sem esta linha um "1e" apagaria o acordo da conta. */
+    const campo = el('campoEmpresas');
+    if (campo.validity && campo.validity.badInput) {
+      el('contaAviso').innerHTML = caixa('erro', t('cn.empresas_invalido'));
+      return;
+    }
+    const bruto = String(campo.value || '').trim();
+    mexer({ empresas_mes: bruto === '' ? null : Number(bruto) }, 'btnEmpresas');
   });
 }
 
