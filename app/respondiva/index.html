@@ -74,8 +74,11 @@ const botao = (id, tom, chave) => '<button class="btn btn-' + tom + '" id="' + i
 function ligar(id, fazer){
   el(id).addEventListener('click', async function () {
     if (this.disabled) return;
+    let deu = false;
     this.disabled = true; el('recado').innerHTML = '';
-    try { await fazer(); } catch (e) { el('recado').innerHTML = caixa('erro', e.message); this.disabled = false; }
+    try { await fazer(); deu = true; }
+    catch (e) { el('recado').innerHTML = caixa('erro', e.message); }
+    finally { this.disabled = deu; }
   });
 }
 const post = (rota, corpo) => chamar('/respondiva/' + rota, { method: 'POST', body: JSON.stringify(corpo || {}) });
