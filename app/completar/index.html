@@ -208,7 +208,7 @@ el('forma').addEventListener('submit', async function (e) {
       method: 'POST',
       body: JSON.stringify({ empresa, documento, telefone }),
     });
-    window.location.href = '../';
+    window.location.href = Sessao.depoisDoLogin('../');
   } catch (ex) {
     botao.disabled = false;
     botao.textContent = t('cp.salvar');
