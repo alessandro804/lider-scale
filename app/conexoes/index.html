@@ -133,6 +133,8 @@ function emDataHora(iso){
 async function carregar(){
   try {
     estado = Object.assign(estado, await chamar('/canais'));
+    /* ★★★ falhar aqui nao pode esconder o WhatsApp: o cartao so nao aparece */
+    respondivaLigada = await chamar('/respondiva/situacao').then((r) => !!r.ligada, () => false);
   } catch (e) {
     el('area').innerHTML = caixa('erro', e.message || t('cx.nao_carregou'));
     return;
@@ -155,6 +157,7 @@ function desenhar(){
 
   html += FINALIDADES.map(cartao).join('');
   html += blocoPrimeiroToque();
+  html += blocoRespondiva();
   el('area').innerHTML = html;
   ligarBotoes();
 }
@@ -219,6 +222,17 @@ function blocoPrimeiroToque(){
       '</div>';
   }
   return html + '</div>';
+}
+
+/* ★★★ So aparece LIGADA: e aqui que a pessoa procura para desligar. O convite
+   para ligar mora em Leads. */
+let respondivaLigada = false;
+function blocoRespondiva(){
+  if (!respondivaLigada) return '';
+  return '<div class="canal"><div class="cab"><div><div class="oque">Respondiva</div>' +
+    '<div class="sub">' + esc(t('rv.cartao')) + '</div></div><div class="dir">' +
+    '<span class="luz aberto"><span class="bola"></span>' + esc(t('rv.ligada')) + '</span>' +
+    '<a class="btn btn-secundario" href="../respondiva/">' + esc(t('rv.gerir')) + '</a></div></div></div>';
 }
 
 async function primeiroToque(acao){
