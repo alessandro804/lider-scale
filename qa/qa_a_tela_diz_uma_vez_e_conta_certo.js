@@ -113,7 +113,7 @@ const RESPOSTAS = {
     conferir(/em 1 dia(?!s)/.test(r.tela) && /em 6 dias/.test(r.tela) && !/\(s\)|\(is\)/.test(r.tela), 'a tela diz 1 dia e 6 dias, sem parentese');
     conferir(/1 pessoa /.test(r.L.pt[0]) && /3 pessoas /.test(r.L.pt[1]) && /1 sinal /.test(r.L.pt[2]) && /2 sinais /.test(r.L.pt[3]) && /1 mensagem cancelada\./.test(r.L.pt[4]) && /2 mensagens canceladas\./.test(r.L.pt[5]), 'em portugues ' + JSON.stringify(r.L.pt));
     conferir(/1 person /.test(r.L.en[0]) && /3 people /.test(r.L.en[1]), 'em ingles ' + JSON.stringify(r.L.en.slice(0, 2)));
-    conferir(/1 senal /.test(r.L.es[2]) && /2 senales /.test(r.L.es[3]), 'em espanhol ' + JSON.stringify(r.L.es.slice(2, 4)));
+    conferir(/1 señal /.test(r.L.es[2]) && /2 señales /.test(r.L.es[3]), 'em espanhol ' + JSON.stringify(r.L.es.slice(2, 4)));
     conferir(/Chave do WhatsApp/.test(r.tela) && !/chave:/.test(r.tela), 'o sinal aparece com nome, e nao com a chave do servidor');
     await fechar();
   }

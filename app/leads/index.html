@@ -54,13 +54,17 @@
 .lead .quem{ font-size:15px; font-weight:650; line-height:1.35; }
 .lead .fantasia{ font-size:12.5px; color: var(--texto-3); margin-top:2px; }
 .lead .onde{ font-size:12.5px; color: var(--texto-2); margin-top:7px; line-height:1.6; }
-.lead .contato{ font-size:13px; margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
-.lead .contato a{ color: var(--violeta-200); text-decoration:none; font-weight:600; }
-.lead .contato a:hover{ text-decoration:underline; }
-.lead .contato .nada{ color: var(--texto-3); font-size:12.5px; }
+.contato{ font-size:13px; margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+.contato a{ color: var(--violeta-200); text-decoration:none; font-weight:600; }
+.contato a:hover{ text-decoration:underline; }
+.contato .nada{ color: var(--texto-3); font-size:12.5px; }
 .lead .acoes{ display:flex; gap:7px; flex-wrap:wrap; margin-top:13px; }
 .lead .acoes .btn{ padding:7px 12px; font-size:12.5px; }
-.lead .cab{ display:flex; gap:12px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; }
+/* ★★★ o nome fica encostado na caixa de marcar, e so os selos vao para a
+   direita: com `space-between` nos tres, o nome da empresa flutuava no meio
+   do cartao, longe da caixa que o seleciona. */
+.lead .cab{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:0 12px; align-items:start; }
+.lead .cab > .marca{ margin-right:0; }
 .lead .selos{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
 
 .selo{
@@ -71,6 +75,24 @@
 .selo.novo{ color: var(--violeta-200); border-color: var(--violeta-400); }
 .selo.marcado{ color: var(--ambar); border-color: var(--ambar); }
 .selo.ganho{ color: var(--verde); border-color: var(--verde); }
+
+/* ★★★ no celular as acoes viram uma grade: tres canais numa linha, o destino
+   da empresa na outra. Quebrando sozinhas, cada cartao tinha tres linhas
+   tortas de botao. */
+@media (max-width: 620px){
+  .lead .selos{ grid-column:2 / -1; justify-content:flex-start; margin-top:9px; }
+  .lead .acoes{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:8px; }
+  .lead .acoes .btn{ grid-column:span 2; min-height:44px; padding:7px 6px; white-space:normal; line-height:1.2; }
+  .lead .acoes .btn-principal:first-child:nth-last-child(5), .lead .acoes .btn-principal:first-child:nth-last-child(5) + .btn{ grid-column:span 3; }
+  .lead .acoes > .btn:nth-last-child(n+2):nth-last-child(-n+3):not([data-canal]):not([data-zap]){ grid-column:span 3; }
+  .lead .acoes > [data-bloquear]{ grid-column:1 / -1; }
+  .lead .acoes > :only-child{ grid-column:1 / -1; }
+  /* `main` na frente porque a regra geral da barra vem depois no arquivo */
+  main .selecao{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); position:static; }
+  main .selecao > *{ width:100% !important; min-width:0 !important; min-height:44px; }
+  main .selecao .quantas, main .selecao select, main .selecao #btnLoteLimpar{ grid-column:1 / -1; }
+  main .selecao .quantas{ min-height:0; }
+}
 
 /* ── a gaveta de escolher ramo e cidade ───────────────────────────────── */
 .escolhidos{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
@@ -117,7 +139,7 @@
 .resumo-busca .quantas{ font-size:22px; font-weight:750; font-variant-numeric: tabular-nums; }
 .resumo-busca .dizer{ font-size:13px; color: var(--texto-2); line-height:1.5; margin-top:3px; }
 .resumo-busca .campo{ margin-top:14px; margin-bottom:0; }
-@media (max-width: 620px){ .par{ grid-template-columns:1fr; } }
+@media (max-width: 620px){ .par{ grid-template-columns:1fr; gap:0; } }
 
 /* ── o historico do lead ──────────────────────────────────────────────── */
 .toque{
@@ -213,9 +235,14 @@
 .selo.filial{ border-color:rgba(122,162,255,.4); color:#BFD2FF }
 .selo.celular{ border-color:rgba(47,214,127,.35); color:#A5EFC8 }
 .selo.contador{ border-color:rgba(255,176,46,.35); color:#FFDFA8; cursor:help }
+/* ★★★ sem caixa propria: `sticky` so gruda dentro do pai, e o pai dela era do
+   tamanho dela, entao a barra nunca tinha grudado. */
+#barraSelecao{ display:contents; }
 .selecao{
-  position:sticky; top:8px; z-index:5;
-  background: var(--violeta-900); border:1px solid var(--violeta-400);
+  /* ★★★ gruda embaixo do topo, e nao atras dele: a `top:8px` a barra sumia
+     por baixo da faixa de cima na primeira rolagem. */
+  position:sticky; top:calc(var(--alto-topo, 64px) + 8px); z-index:5;
+  background: rgba(38,18,78,.94); backdrop-filter: blur(12px); border:1px solid var(--violeta-400);
   border-radius: var(--raio-p); padding:11px 14px; margin-bottom:12px;
   display:flex; gap:9px; flex-wrap:wrap; align-items:center;
   box-shadow: var(--sombra);
@@ -930,7 +957,7 @@ function painelDasMensagens(){
      diferentes e a tela separa as duas. */
   if (Number(msg.sem_id_guardado || 0) > 0) {
     html += '<div class="cartao-sub" style="margin-top:10px;font-size:12px">' +
-      esc(t('rd.msg_sem_id').replace('{{n}}', Number(msg.sem_id_guardado))) + '</div>';
+      esc(tn('rd.msg_sem_id', { n: Number(msg.sem_id_guardado) })) + '</div>';
   }
   html += '</div>';
 
@@ -952,16 +979,14 @@ function painelDasMensagens(){
   if (cf.quantas) {
     html += '<div class="cartao" style="margin-top:14px;border-color:var(--erro)">' +
       '<div class="cartao-titulo" style="color:var(--erro)">' +
-        esc(t('rd.msg_conflito_titulo').replace('{{n}}', cf.quantas)) + '</div>' +
+        esc(tn('rd.msg_conflito_titulo', { n: cf.quantas })) + '</div>' +
       '<div class="cartao-sub" style="margin-top:4px">' +
         esc(t('rd.msg_conflito_sub')) + '</div>' +
       '<div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">' +
       cf.dias.slice(0, 12).map(function (d) {
         return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px">' +
           '<strong style="min-width:150px">' + esc(dataLonga(d.dia)) + '</strong>' +
-          '<span>' + esc(t('rd.msg_conflito_linha')
-            .replace('{{n}}', d.quantas)
-            .replace('{{m}}', d.motivos.map(function (x) { return t('rd.msg_mot_' + x); }).join(', '))) +
+          '<span>' + esc(tn('rd.msg_conflito_linha', { n: d.quantas, m: d.motivos.map(function (x) { return t('rd.msg_mot_' + x); }).join(', ') })) +
             (d.nome ? ' (' + esc(d.nome) + ')' : '') + '</span>' +
           '<button class="btn btn-fantasma" data-mover-dia="' + esc(d.dia) + '"' +
             (msg.trabalhando ? ' disabled' : '') + ' style="padding:2px 10px;font-size:12px">' +
@@ -993,7 +1018,7 @@ function painelDasMensagens(){
     html += '<div class="cartao" style="margin-top:14px;border-color:var(--violeta-400)">' +
       '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
         '<strong style="flex:1">' +
-          esc(t('rd.msg_marcadas_total').replace('{{n}}', msg.marcadas.length)) + '</strong>' +
+          esc(tn('rd.msg_marcadas_total', { n: msg.marcadas.length })) + '</strong>' +
         '<button class="btn btn-secundario" id="btnTextoSelecao"' +
           (msg.trabalhando ? ' disabled' : '') + '>' + esc(t('rd.msg_trocar_texto')) + '</button>' +
         '<button class="btn btn-secundario" id="btnAdiarMarcadas"' +
@@ -1379,7 +1404,7 @@ function ligarMensagens(){
       if (msg.armado !== 'dia:' + dia) { msg.armado = 'dia:' + dia; msg.movendo = null;
                                          msg.texto = null; desenhar(); return; }
       pedirNasMensagens('/radar/agendadas/cancelar', { dia }, function (r) {
-        return t('rd.msg_canceladas').replace('{{n}}', Number(r.canceladas || 0));
+        return tn('rd.msg_canceladas', { n: Number(r.canceladas || 0) });
       });
     });
   });
@@ -1397,9 +1422,8 @@ function ligarMensagens(){
          destino nao cabe tudo, parte fica para tras, e a tela nao pode dizer
          "pronto" e deixar a pessoa descobrir sozinha. */
       return Number(r.ficaram || 0)
-        ? t('rd.msg_movidas_parte').replace('{{n}}', Number(r.movidas))
-            .replace('{{f}}', Number(r.ficaram))
-        : t('rd.msg_movidas').replace('{{n}}', Number(r.movidas));
+        ? tn('rd.msg_movidas_parte', { n: Number(r.movidas), f: Number(r.ficaram) })
+        : tn('rd.msg_movidas', { n: Number(r.movidas) });
     });
   });
   const btnMoverX = el('btnMoverCancela');
@@ -1426,7 +1450,7 @@ function ligarMensagens(){
         return Number(r.sem_valores || 0)
           ? t('rd.msg_texto_parte').replace('{{n}}', Number(r.mexidas))
               .replace('{{f}}', Number(r.sem_valores))
-          : t('rd.msg_texto_trocado').replace('{{n}}', Number(r.mexidas));
+          : tn('rd.msg_texto_trocado', { n: Number(r.mexidas) });
       });
   });
   const btnTextoX = el('btnTextoCancela');
@@ -1498,16 +1522,15 @@ function ligarMensagens(){
     msg.movendo = null;
     pedirNasMensagens('/radar/agendadas/adiar', { ids: [...msg.marcadas], para }, function (r) {
       return Number(r.nao_couberam || 0)
-        ? t('rd.msg_adiadas_parte').replace('{{n}}', Number(r.adiadas))
-            .replace('{{f}}', Number(r.nao_couberam))
-        : t('rd.msg_adiadas').replace('{{n}}', Number(r.adiadas));
+        ? tn('rd.msg_adiadas_parte', { n: Number(r.adiadas), f: Number(r.nao_couberam) })
+        : tn('rd.msg_adiadas', { n: Number(r.adiadas) });
     });
   });
   const btnCancelaM = el('btnCancelarMarcadas');
   if (btnCancelaM) btnCancelaM.addEventListener('click', function () {
     if (msg.armado !== 'marcadas') { msg.armado = 'marcadas'; desenhar(); return; }
     pedirNasMensagens('/radar/agendadas/cancelar', { ids: [...msg.marcadas] }, function (r) {
-      return t('rd.msg_canceladas').replace('{{n}}', Number(r.canceladas || 0));
+      return tn('rd.msg_canceladas', { n: Number(r.canceladas || 0) });
     });
   });
 
@@ -1784,7 +1807,7 @@ function ligarMarcarTodas(){
 function barraDaSelecao(){
   if (!selecionados.size) return '';
   return '<div class="selecao">' +
-    '<span class="quantas">' + t('rd.selecionadas').replace('{{n}}', selecionados.size) + '</span>' +
+    '<span class="quantas">' + tn('rd.selecionadas', { n: selecionados.size }) + '</span>' +
     '<button class="btn btn-secundario" id="btnLoteDescartar">' + esc(t('rd.lote_tirar')) + '</button>' +
     '<button class="btn btn-secundario" id="btnLoteZap">' + esc(t('rd.lote_whatsapp')) + '</button>' +
     /* ★★★ a data fica AO LADO do botao, e nao num `prompt` do navegador: a

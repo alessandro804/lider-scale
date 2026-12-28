@@ -13,7 +13,10 @@
    tem 4,9 MB num arquivo so, contra um teto de 7 MB, e cada tela nova chega
    mais perto da parede. Aqui o index fica magro desde o primeiro dia.
    ═══════════════════════════════════════════════════════════════════════════ */
-body{ display:flex; min-height:100vh; }
+/* ★★★★ `height:auto` porque o base.css da 100% ao corpo: com isso o corpo tinha
+   a altura de UMA tela, e a barra de cima, que so gruda dentro dele, sumia
+   assim que a pessoa rolava a segunda. */
+body{ display:flex; height:auto; min-height:100vh; }
 
 /* ── barra lateral ── */
 .sidebar{
@@ -126,7 +129,7 @@ body{ display:flex; min-height:100vh; }
    ★★★★ Cada tela tem a classe do proprio cartao, e todas nasceram iguais por
    copia. A materia deles, luz de cima, relevo e resposta ao mouse, mora aqui
    uma vez: mudar numa tela so faria o sistema parecer dois. */
-.area :is(.cartao, .metrica, .pr, .k, .modelo, .pp, .mb, .ct, .ce, .reu, .comp, .tarefa, .com,
+.area :is(.cartao, .metrica, .lead, .pr, .k, .modelo, .pp, .mb, .ct, .ce, .reu, .comp, .tarefa, .com,
           .canal, .carta, .pl-cartao, .tk-cartao, .pessoa-cartao, .cartao-seg, .cartao-rv, .mp-outro,
           .sd-caixa, .sis-caixa){
   background-image: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 46%);
@@ -691,11 +694,16 @@ label.marcar input{ width:18px; height:18px; flex:0 0 auto; accent-color: var(--
 .convite-txt{ flex:1 1 260px; font-size:13px; line-height:1.5; color: var(--texto-2); }
 .convite-txt strong{ display:block; font-size:14px; color: var(--texto); }
 .convite .btn{ padding:8px 14px; font-size:13px; }
-.gaveta-folha > .convite-ico{ display:block; margin-bottom:12px; }
+.gaveta-folha > .convite-ico{
+  display:inline-flex; align-items:center; justify-content:center; width:52px; height:52px; margin-bottom:14px;
+  border-radius:16px; color:#fff; background: linear-gradient(145deg, #8A47FF, #4A1B9E);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 14px 30px -12px rgba(120,44,251,.8);
+}
 .convite-lista{ list-style:none; margin:0; padding:0; display:grid; gap:11px; }
 .convite-lista li{ display:flex; gap:10px; font-size:14px; line-height:1.5; color: var(--texto-2); }
 .convite-lista svg{ flex:0 0 auto; margin-top:3px; color: var(--verde); }
 @media (max-width: 560px){
+  .convite-ico{ align-self:flex-start; margin-top:2px; }
   .convite-txt{ flex-basis:200px; }
   .convite .btn{ width:100%; }
 }

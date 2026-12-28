@@ -310,6 +310,15 @@
     setTimeout(sair, 8000);
   }());
 
+  // ── a altura do topo, para quem gruda embaixo dele ───────────────────────
+  (function () {
+    const topo = document.querySelector('.topo');
+    if (!topo) return;
+    const medir = function () { document.documentElement.style.setProperty('--alto-topo', topo.offsetHeight + 'px'); };
+    medir();
+    window.addEventListener('resize', medir, { passive: true });
+  }());
+
   // ── o titulo do topo espera a faixa sair ─────────────────────────────────
   (function () {
     const area = document.querySelector('main.area');

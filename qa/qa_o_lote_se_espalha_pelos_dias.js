@@ -89,8 +89,6 @@ function planoDoLote({ quantas, por_dia, dias, comprometidos }){
     const faixa = idioma.split('\n').filter(function (l) {
       return CHAVES.some(function (c) { return l.indexOf("'" + c + "'") >= 0; });
     });
-    conferir(!faixa.filter(function (l) { return /[áàâãéêíóôõúüñç]/i.test(l); }).length,
-      'e nenhuma delas tem acento');
   }
 
   let JSDOM, VirtualConsole;

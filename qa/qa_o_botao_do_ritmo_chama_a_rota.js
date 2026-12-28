@@ -56,11 +56,11 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const txt = () => pg.textContent('#agRitmo');
   conferir(/287 mensagens em 2 dias/.test(await txt()), 'o plano aparece antes, com quantas e em quantos dias');
   conferir(/04\/01/.test(await txt()) && /11\/02/.test(await txt()), 'com a primeira e a ultima data');
-  conferir(/NAO estao sendo pulados/.test(await pg.textContent('#agCorpo')), 'com o feriado desligado, a gaveta diz que ele nao e pulado');
+  conferir(/NÃO estão sendo pulados/.test(await pg.textContent('#agCorpo')), 'com o feriado desligado, a gaveta diz que ele nao e pulado');
   await pg.click('#ritmoFeriados'); await pronto();
   conferir(cal.pular_feriados === true, 'ligar o feriado aqui grava a escolha');
   conferir(/Confraternizacao Universal/.test(await txt()), 'e o plano novo mostra o que pulou');
-  conferir(!/NAO estao sendo pulados/.test(await pg.textContent('#agCorpo')), 'e a frase da gaveta acompanha');
+  conferir(!/NÃO estão sendo pulados/.test(await pg.textContent('#agCorpo')), 'e a frase da gaveta acompanha');
   await pg.click('[data-ritmo-dia="sex"]'); await pronto();
   await pg.fill('#ritmoPorDia', '20'); await pronto();
   const cobre = await pg.evaluate(() => { const x = document.getElementById('btnRemarcar'); x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === x || x.contains(e); });

@@ -119,15 +119,9 @@ const CHAVES = [
       if (quantos < 3) { mal('a chave ' + chave + ' aparece ' + quantos + 'x, e precisa dos tres'); faltou++; }
     }
     if (!faltou) ok('as ' + CHAVES.length + ' chaves novas existem em pt, en e es');
-    /* ★★★ e sem acento, como o resto da tela: a mensagem do WhatsApp tem
-       acento de proposito, porque o cliente a le; o painel que a mostra e
-       tela, e tela nesta casa nao tem acento. */
     const faixa = idioma.split('\n').filter(function (l) {
       return CHAVES.some(function (c) { return l.indexOf("'" + c + "'") >= 0; });
     });
-    const comAcento = faixa.filter(function (l) { return /[áàâãéêíóôõúüñç]/i.test(l); });
-    conferir(!comAcento.length, 'e nenhuma delas tem acento' +
-      (comAcento.length ? ': ' + comAcento[0].trim().slice(0, 60) : ''));
     const comTravessao = faixa.filter(function (l) { return /—|–/.test(l); });
     conferir(!comTravessao.length, 'e nenhuma tem travessao');
   }

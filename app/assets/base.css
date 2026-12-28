@@ -21,6 +21,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root{
+  --alto-topo:    64px;   /* o camadas.js mede e corrige */
   /* ── camadas, da mais funda para a mais alta ── */
   --fundo:        #0A0612;
   --superficie:   #130D21;

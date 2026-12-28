@@ -56,7 +56,6 @@ const LEADS = [{ id: 801, cnpj: '75444444000104', razao_social: 'QA RESPOSTA LTD
     }
     if (!faltou) ok('as ' + CHAVES.length + ' chaves novas existem em pt, en e es');
     const faixa = idioma.split('\n').filter((l) => CHAVES.some((c) => l.indexOf("'" + c + "'") >= 0));
-    conferir(!faixa.filter((l) => /[áàâãéêíóôõúüñç]/i.test(l)).length, 'e nenhuma tem acento');
     conferir(!faixa.filter((l) => /[—–]/.test(l)).length, 'e nenhuma tem travessao');
   }
 
@@ -230,7 +229,7 @@ const LEADS = [{ id: 801, cnpj: '75444444000104', razao_social: 'QA RESPOSTA LTD
            'a tela carregou sem estourar' + (tela.estourou.length ? ': ' + tela.estourou[0] : ''));
   const aba = d.querySelector('[data-recorte="contatados"]');
   conferir(!!aba, 'a aba "Ja contatadas" existe na lista');
-  conferir(/Ja contatadas/.test(aba ? aba.textContent : ''), 'e esta escrita por extenso');
+  conferir(/Já contatadas/.test(aba ? aba.textContent : ''), 'e esta escrita por extenso');
   // ★★★★ as duas sao a mesma pergunta pelos dois lados: ler uma ao lado da
   //   outra e o que faz a conta fechar na cabeca de quem olha.
   const abas = [...d.querySelectorAll('[data-recorte]')].map((b) => b.dataset.recorte);
@@ -287,11 +286,11 @@ const LEADS = [{ id: 801, cnpj: '75444444000104', razao_social: 'QA RESPOSTA LTD
   await esperarPor(() => !!tela.st.resposta.janela, { janela: w });
   conferir(tela.st.resposta.janela.hora_inicio === 10 && tela.st.resposta.janela.hora_fim === 17,
            'e da para trocar o horario');
-  await esperarPor(() => /Horario trocado/.test(naTela(d)), { janela: w });
+  await esperarPor(() => /Horário trocado/.test(naTela(d)), { janela: w });
   // ★★★★★ O AVISO DIZ O QUE A TROCA ALCANCA. As que ja estao na fila tem hora
   //   gravada, e a janela nova nao as remarca: dizer so "pronto" deixaria ele
   //   achar que as 287 obedeceram.
-  conferir(/ja esta na fila mantem a hora/.test(naTela(d)),
+  conferir(/já está na fila mantém a hora/.test(naTela(d)),
            'e o aviso diz que o que ja esta na fila NAO foi remarcado');
   conferir(/Refazer o ritmo/.test(naTela(d)),
            'e aponta o caminho para remarcar, em vez de deixar ele procurar');
@@ -306,7 +305,7 @@ const LEADS = [{ id: 801, cnpj: '75444444000104', razao_social: 'QA RESPOSTA LTD
   cx.checked = true;
   cx.dispatchEvent(new t2.w.Event('change', { bubbles: true }));
   await esperarPor(() => /em toda a fila/.test(naTela(t2.d)), { janela: t2.w });
-  conferir(/1 mensagem\(ns\) marcada\(s\) em toda a fila/.test(naTela(t2.d)),
+  conferir(/1 mensagem marcada em toda a fila/.test(naTela(t2.d)),
            'marcar mostra o total numa barra no topo');
   conferir(/Qa Resposta/.test(naTela(t2.d)), 'e diz QUAIS, pelo nome');
 
@@ -316,13 +315,13 @@ const LEADS = [{ id: 801, cnpj: '75444444000104', razao_social: 'QA RESPOSTA LTD
   //   fazia. "Editar em massa com base na selecao" exige que ela sobreviva.
   t2.d.querySelector('[data-abrir-dia="' + DIA_DEPOIS + '"]').click();
   await esperarPor(() => /Quarta Empresa/.test(naTela(t2.d)), { janela: t2.w });
-  conferir(/1 mensagem\(ns\) marcada\(s\) em toda a fila/.test(naTela(t2.d)),
+  conferir(/1 mensagem marcada em toda a fila/.test(naTela(t2.d)),
            'e abrir OUTRO dia nao perde o que ja estava marcado');
   const cx2 = t2.d.querySelector('[data-marcar-msg="9101"]');
   cx2.checked = true;
   cx2.dispatchEvent(new t2.w.Event('change', { bubbles: true }));
-  await esperarPor(() => /2 mensagem/.test(naTela(t2.d)), { janela: t2.w });
-  conferir(/2 mensagem\(ns\) marcada\(s\) em toda a fila/.test(naTela(t2.d)),
+  await esperarPor(() => /2 mensagens/.test(naTela(t2.d)), { janela: t2.w });
+  conferir(/2 mensagens marcadas em toda a fila/.test(naTela(t2.d)),
            'e marcar no segundo dia soma com o primeiro');
   conferir(/Qa Resposta/.test(naTela(t2.d)) && /Quarta Empresa/.test(naTela(t2.d)),
            'com os dois nomes, de dias diferentes, lado a lado');

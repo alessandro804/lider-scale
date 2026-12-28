@@ -64,7 +64,6 @@ const texto = (d) => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.get
     }
     if (!faltou) ok('as ' + CHAVES.length + ' chaves novas existem em pt, en e es');
     const faixa = idioma.split('\n').filter((l) => CHAVES.some((c) => l.indexOf("'" + c + "'") >= 0));
-    conferir(!faixa.filter((l) => /[áàâãéêíóôõúüñç]/i.test(l)).length, 'e nenhuma tem acento');
   }
 
   let JSDOM, VirtualConsole;
@@ -307,7 +306,7 @@ const texto = (d) => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.get
     'com dia proprio marcado, o botao da barra existe mesmo sem nada agendado');
   d.getElementById('btnAgendadas').click();
   await esperarPor(() => d.getElementById('gavetaAgenda').classList.contains('aberta'), { janela: w });
-  conferir(/nao dispara/i.test(txt(d.getElementById('agCorpo'))), 'a gaveta lista os dias proprios');
+  conferir(/não dispara/i.test(txt(d.getElementById('agCorpo'))), 'a gaveta lista os dias proprios');
   const voltar = d.querySelector('#agCorpo [data-voltar-dia]');
   conferir(!!voltar, 'com como desfazer cada um');
 

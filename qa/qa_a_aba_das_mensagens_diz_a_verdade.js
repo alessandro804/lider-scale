@@ -73,7 +73,6 @@ const LEADS = [{ id: 701, cnpj: '74111111000199', razao_social: 'QA MENSAGEM LTD
     }
     if (!faltou) ok('as ' + CHAVES.length + ' chaves novas existem em pt, en e es');
     const faixa = idioma.split('\n').filter((l) => CHAVES.some((c) => l.indexOf("'" + c + "'") >= 0));
-    conferir(!faixa.filter((l) => /[áàâãéêíóôõúüñç]/i.test(l)).length, 'e nenhuma tem acento');
     // ★★★ sem travessao no que o usuario le, que e regra de tela do projeto
     conferir(!faixa.filter((l) => /[—–]/.test(l)).length, 'e nenhuma tem travessao');
   }
@@ -317,7 +316,7 @@ const LEADS = [{ id: 701, cnpj: '74111111000199', razao_social: 'QA MENSAGEM LTD
   conferir(st.resposta.mover.de === DIA && st.resposta.mover.para === DIA_DEPOIS,
            'e o pedido leva de que dia para que dia');
   await esperarPor(() => /movida/.test(naTela(d)), { janela: w });
-  conferir(/7 mensagem\(ns\) movida/.test(naTela(d)), 'o aviso diz quantas se mexeram');
+  conferir(/7 mensagens movidas/.test(naTela(d)), 'o aviso diz quantas se mexeram');
 
   // ═════ 6 · O AVISO DIZ O QUE ACONTECEU, E NAO SO "PRONTO" ══════════════
   console.log('\n=== 6 · O AVISO DIZ O QUE ACONTECEU ===');
@@ -395,9 +394,9 @@ const LEADS = [{ id: 701, cnpj: '74111111000199', razao_social: 'QA MENSAGEM LTD
   const t5 = naTela(tela5.d);
   conferir(/Nenhum recibo de entrega chegou ainda/.test(t5),
            'a tela diz que nenhum recibo chegou');
-  conferir(/porque ninguem contou/.test(t5),
+  conferir(/porque ninguém contou/.test(t5),
            'e explica que o zero e falta de contagem, e nao falta de entrega');
-  conferir(/nunca vao aparecer como entregues/.test(t5),
+  conferir(/nunca vão aparecer como entregues/.test(t5),
            'e separa o que NUNCA vai ter recibo do que ainda nao chegou');
   // ★★★ e quando o recibo esta chegando, o aviso some: aviso que fica sempre
   //   na tela deixa de ser lido.
@@ -416,7 +415,7 @@ const LEADS = [{ id: 701, cnpj: '74111111000199', razao_social: 'QA MENSAGEM LTD
   await esperarPor(() => /marcada/.test(naTela(tela6.d)), { janela: tela6.w });
   // ★★★ a barra do que esta marcado subiu para o topo na leva 114, porque a
   //   selecao deixou de pertencer a um dia so: o texto mudou junto.
-  conferir(/1 mensagem\(ns\) marcada\(s\) em toda a fila/.test(naTela(tela6.d)),
+  conferir(/1 mensagem marcada em toda a fila/.test(naTela(tela6.d)),
            'marcar uma empresa mostra quantas estao marcadas em toda a fila');
   conferir(/Qa Mensagem/.test(naTela(tela6.d)),
            'e diz QUAIS, pelo nome, para dar para conferir antes de mexer');
