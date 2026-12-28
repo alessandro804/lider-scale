@@ -65,7 +65,7 @@ window.AJUDA_TEXTOS = {
       ['Give it a name', 'Use something you will recognize later, such as the city and the kind of company.'],
       ['Choose where to look', 'Type a city, a state or a region and click the option that appears. For a neighborhood or street, add the city: Centro, Divinópolis. You can combine more than one place.'],
       ['Choose the line of business', 'Type what the company does and click the option. To find who sells online, type ecommerce. If you choose none, all of them come.'],
-      ['Ask only for reachable companies', 'Keep [[rd.com_telefone]] checked so the team does not get companies without a phone.'],
+      ['Ask only for who matters', 'In [[rd.telefone_filtro]], keep [[rd.tel_tem]] or choose [[rd.tel_celular]]. You can also bring head offices only and leave out accountant-looking e-mails.'],
       ['See how many there are', 'Click [[rd.previa]]. The screen shows how many companies the search finds and what it costs, before spending.'],
       ['Create the list', 'Say how many you want and click the create button. Companies arrive little by little, and you can leave the screen.'] ],
       a: 'Each new company with contact details costs one credit. The amount is always shown before the list is created.',
@@ -92,7 +92,7 @@ window.AJUDA_TEXTOS = {
       f: [['Why is the send button off?', 'Either the prospecting number is not connected yet, in Connections, or the first contact over WhatsApp is locked. The account owner unlocks it right in the sending window.'], ['What time do messages leave?', 'Within your account hours, one at a time. You change the hours in the Messages tab.']] },
     'moedas': { t: 'Download the list and use credits', r: 'What costs a credit, what does not, and how to take the list in a file.', p: [
       ['Click the download button', '[[rd.baixar]] takes what is on the screen: filter first to download only what matters. Your balance is right beside it.'],
-      ['Check the cost', 'Before creating the file, the screen shows how many rows go, how many were already paid and your balance.'],
+      ['Choose and check', 'In the window you can take mobiles only, head offices only or leave out accountant e-mails. It shows how many rows go, how many were already paid and your balance.'],
       ['Download the file', 'Click [[rd.arq_baixar]]. It opens in Excel and Google Sheets.'] ],
       d: 'A company already paid for when it entered the list costs nothing to download.',
       f: [['I ran out of credits. Now what?', 'The same window shows how many are missing and creates the charge. They arrive as soon as the payment is confirmed.'], ['Who can buy credits?', 'The account owner, or whoever they authorized.']] },

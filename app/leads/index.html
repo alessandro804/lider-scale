@@ -681,7 +681,10 @@ async function carregar(){
   acompanharRodada();
 }
 
-function enderecoDaLista(qual){
+/* ★★★★ `outros` SO VEM DA GAVETA DO ARQUIVO (leva 132): la a pessoa afina o que
+   vai no arquivo sem mexer na lista que esta trabalhando. */
+function enderecoDaLista(qual, outros){
+  const f = outros || { telefone: telefone, estabelecimento: estabelecimento, emailContador: emailContador };
   let e = '/radar/' + qual + '?recorte=' + recorte;
   if (buscaAtiva) e += '&busca_id=' + buscaAtiva;
   if (termo) e += '&termo=' + encodeURIComponent(termo);
@@ -691,9 +694,9 @@ function enderecoDaLista(qual){
      orcamento das moedas pegam os mesmos: os tres chamam esta funcao. Um
      filtro que valesse na tela e nao no arquivo faria a pessoa pagar por
      contatos que ela tinha acabado de filtrar fora. */
-  if (telefone) e += '&telefone=' + encodeURIComponent(telefone);
-  if (estabelecimento) e += '&estabelecimento=' + encodeURIComponent(estabelecimento);
-  if (emailContador) e += '&email_contador=' + encodeURIComponent(emailContador);
+  if (f.telefone) e += '&telefone=' + encodeURIComponent(f.telefone);
+  if (f.estabelecimento) e += '&estabelecimento=' + encodeURIComponent(f.estabelecimento);
+  if (f.emailContador) e += '&email_contador=' + encodeURIComponent(f.emailContador);
   return e;
 }
 
@@ -1669,6 +1672,37 @@ function quantosForaDoPadrao(){
    quem nunca mexeu nao tinha como saber que existia o filtro. As chaves de
    rotulo ja existiam nos tres idiomas desde a leva 48, servindo so de
    aria-label: ninguem as lia. */
+/* ★★★★★ OS TRES FILTROS DE CONTATO APARECEM EM TRES LUGARES (leva 132): na
+   gaveta dos filtros, na lista nova e no arquivo. As opcoes moram aqui, uma vez,
+   para nenhum dos tres ficar para tras no dia em que entrar uma opcao. */
+const OPCOES_DO_CONTATO = {
+  telefone: [['', 'rd.tel_todos'], ['celular', 'rd.tel_celular'], ['fixo', 'rd.tel_fixo'],
+    ['tem', 'rd.tel_tem'], ['sem', 'rd.tel_sem'], ['indefinido', 'rd.tel_indefinido']],
+  estabelecimento: [['', 'rd.estab_todos'], ['matriz', 'rd.estab_matriz'], ['filial', 'rd.estab_filial']],
+  emailContador: [['', 'rd.contador_todos'], ['nao', 'rd.contador_nao'], ['sim', 'rd.contador_sim']],
+};
+const ROTULO_DO_CONTATO = { telefone: 'rd.telefone_filtro', estabelecimento: 'rd.estab_filtro',
+                            emailContador: 'rd.contador_filtro' };
+
+function camposDoContato(prefixo, atual){
+  return Object.keys(OPCOES_DO_CONTATO).map(function (k) {
+    const id = prefixo + '_' + k;
+    return '<div class="campo"><label for="' + id + '">' + esc(t(ROTULO_DO_CONTATO[k])) + '</label>' +
+      '<select id="' + id + '">' + OPCOES_DO_CONTATO[k].map(function (par) {
+        return '<option value="' + par[0] + '"' + (par[0] === atual[k] ? ' selected' : '') + '>' +
+          esc(t(par[1])) + '</option>';
+      }).join('') + '</select></div>';
+  }).join('');
+}
+
+function lerOContato(prefixo){
+  const lido = {};
+  Object.keys(OPCOES_DO_CONTATO).forEach(function (k) {
+    lido[k] = String((el(prefixo + '_' + k) || {}).value || '');
+  });
+  return lido;
+}
+
 function camposDeFiltro(){
   const op = function (valor, atual, rotulo) {
     return '<option value="' + esc(valor) + '"' + (valor === atual ? ' selected' : '') + '>' +
@@ -1681,12 +1715,9 @@ function camposDeFiltro(){
     campoDisparo: [['', 'rd.disparo_todos'], ['whatsapp_nao', 'rd.disparo_zap_nao'],
       ['whatsapp_sim', 'rd.disparo_zap_sim'], ['email_nao', 'rd.disparo_email_nao'],
       ['email_sim', 'rd.disparo_email_sim']],
-    campoTelefone: [['', 'rd.tel_todos'], ['celular', 'rd.tel_celular'], ['fixo', 'rd.tel_fixo'],
-      ['tem', 'rd.tel_tem'], ['sem', 'rd.tel_sem'], ['indefinido', 'rd.tel_indefinido']],
-    campoEstabelecimento: [['', 'rd.estab_todos'], ['matriz', 'rd.estab_matriz'],
-      ['filial', 'rd.estab_filial']],
-    campoContador: [['', 'rd.contador_todos'], ['nao', 'rd.contador_nao'],
-      ['sim', 'rd.contador_sim']],
+    campoTelefone: OPCOES_DO_CONTATO.telefone,
+    campoEstabelecimento: OPCOES_DO_CONTATO.estabelecimento,
+    campoContador: OPCOES_DO_CONTATO.emailContador,
     campoPorPagina: [20, 50, 100, 300].map(function (x) { return [String(x), null, x]; }),
   };
   return CAMPOS_DA_LISTA.map(function (c) {
@@ -3314,17 +3345,23 @@ function fichaDoSaldo(){
    ★★★★ E O RESUMO FALA DOS TRES GRUPOS, porque "1.240 empresas" nao diz nada a
    quem vai pagar: quantas custam, quantas ja foram pagas antes e quantas saem
    de graca por nao ter telefone nem e-mail. */
+let filtrosDoArquivo = null;
+let vezDoArquivo = 0;
+
 async function abrirOArquivo(){
+  filtrosDoArquivo = { telefone: telefone, estabelecimento: estabelecimento, emailContador: emailContador };
+  vezDoArquivo++;
   const b = el('btnBaixar');
   const antes = b.innerHTML;
   b.disabled = true;
   b.textContent = t('rd.calculando');
   compra = null;
   try {
-    const r = await chamar(enderecoDaLista('fila.orcamento'));
+    const r = await chamar(enderecoDaLista('fila.orcamento', filtrosDoArquivo));
     orcamento = r.orcamento || null;
     saldo = orcamento && orcamento.saldo ? orcamento.saldo : saldo;
     desenharOArquivo();
+    el('btnConfirmarArq').disabled = false;
     el('gavetaArquivo').classList.add('aberta');
   } catch (e) {
     erro = e.message;
@@ -3337,6 +3374,47 @@ async function abrirOArquivo(){
   }
 }
 
+/* ★★★★ TROCAR O FILTRO REFAZ A CONTA, e o botao de baixar para ate ela voltar:
+   baixar no meio entregaria um arquivo que o resumo na tela nao descreve. */
+async function recontarOArquivo(){
+  filtrosDoArquivo = lerOContato('arq');
+  const vez = ++vezDoArquivo;
+  const b = el('btnConfirmarArq');
+  b.disabled = true;
+  el('arqAviso').innerHTML = '';
+  const espera = Espera.painel(el('arqResumo'), [t('rd.calculando')], t('rd.calculando'));
+  try {
+    const r = await chamar(enderecoDaLista('fila.orcamento', filtrosDoArquivo), { quieto: true });
+    if (vez !== vezDoArquivo) return;
+    orcamento = r.orcamento || null;
+    saldo = orcamento && orcamento.saldo ? orcamento.saldo : saldo;
+    compra = null;
+    espera.fim();
+    desenharOArquivo();
+    b.disabled = false;
+  } catch (e) {
+    if (vez !== vezDoArquivo) return;
+    /* ★★★ sem conta nova nao ha o que baixar: o botao some, e trocar o filtro
+       de novo tenta outra vez */
+    espera.fim();
+    orcamento = null;
+    desenharOArquivo();
+    el('arqResumo').innerHTML = '';
+    el('arqAviso').innerHTML = caixa('erro', e.message);
+    b.disabled = false;
+  }
+}
+
+/* ★★★ os filtros ficam de pe mesmo com zero linhas: sao eles que desfazem o zero */
+function porNoArquivo(resumoDele){
+  el('arqCorpo').innerHTML = camposDoContato('arq', filtrosDoArquivo) +
+    '<div class="campo"><div class="ajuda">' + esc(t('rd.arq_filtros_dica')) + '</div></div>' +
+    '<div id="arqResumo">' + resumoDele + '</div>';
+  Object.keys(OPCOES_DO_CONTATO).forEach(function (k) {
+    el('arq_' + k).addEventListener('change', recontarOArquivo);
+  });
+}
+
 function desenharOArquivo(){
   const lingua = mapaLang[Idioma.escolhido()] || 'pt-BR';
   const n = function (v) { return Number(v || 0).toLocaleString(lingua); };
@@ -3346,7 +3424,7 @@ function desenharOArquivo(){
   el('arqAviso').innerHTML = '';
 
   if (!o || !o.linhas) {
-    el('arqCorpo').innerHTML = '<div class="dizer">' + esc(t('rd.arq_vazio')) + '</div>';
+    porNoArquivo('<div class="dizer">' + esc(t('rd.arq_vazio')) + '</div>');
     el('btnConfirmarArq').style.display = 'none';
     el('btnFecharArq').textContent = t('rd.fechar');
     return;
@@ -3397,7 +3475,7 @@ function desenharOArquivo(){
   }
 
   if (o.cabe) {
-    el('arqCorpo').innerHTML = linhas;
+    porNoArquivo(linhas);
     el('btnConfirmarArq').style.display = '';
     el('btnConfirmarArq').textContent = t('rd.arq_baixar');
     el('btnFecharArq').textContent = t('rd.cancelar');
@@ -3423,7 +3501,7 @@ function desenharOArquivo(){
       '<div class="dizer"><a class="btn btn-principal" target="_blank" rel="noopener" href="' +
       esc(compra.link_pagamento || '#') + '">' + esc(t('rd.arq_pagar')) + '</a></div>';
   }
-  el('arqCorpo').innerHTML = linhas;
+  porNoArquivo(linhas);
   el('btnConfirmarArq').style.display = extras.pode_montar_lista ? '' : 'none';
   el('btnConfirmarArq').textContent = t('rd.arq_comprar');
   el('btnFecharArq').textContent = t('rd.fechar');
@@ -3486,7 +3564,7 @@ async function baixarALista(){
   b.disabled = true;
   b.textContent = t('rd.baixando');
   try {
-    const r = await baixando(API + enderecoDaLista('fila.csv'), {
+    const r = await baixando(API + enderecoDaLista('fila.csv', filtrosDoArquivo), {
       headers: { Authorization: 'Bearer ' + Sessao.token() },
     });
     /* ★★★★★ O MOTIVO QUE O SERVIDOR DEVOLVEU APARECE, nunca trocado por um
@@ -3923,8 +4001,11 @@ function abrirLista(){
       Object.keys(extras.portes).map(function (k) {
         return '<option value="' + k + '">' + esc(extras.portes[k]) + '</option>';
       }).join('') + '</select></div>' +
-    '<label class="marcar"><input type="checkbox" id="campoComTelefone" checked>' +
-      '<span>' + t('rd.com_telefone') + '</span></label>' +
+    /* ★★★★★ OS FILTROS DE CONTATO ENTRAM ANTES DE GASTAR MOEDA (leva 132), a
+       pedido dele em 28/12. "Com telefone" ja vem escolhido, que e o que a
+       caixinha marcada fazia antes; duas perguntas sobre telefone na mesma
+       gaveta podiam se contradizer. */
+    camposDoContato('nova', { telefone: 'tem', estabelecimento: '', emailContador: '' }) +
     '<label class="marcar"><input type="checkbox" id="campoComEmail">' +
       '<span>' + t('rd.com_email') + '</span></label>' +
     '<div id="resumoBusca"></div>';
@@ -3948,7 +4029,7 @@ function ligarEscolha(){
      "a busca encontra 8.000", e o botao de criar nasce dele. Mexer no filtro
      depois de conferir e antes de criar produziria uma tela afirmando um
      numero e um botao criando outra coisa. Sem resumo, nao ha botao. */
-  ['campoPorte', 'campoComTelefone', 'campoComEmail'].forEach(function (id) {
+  ['campoPorte', 'nova_telefone', 'nova_estabelecimento', 'nova_emailContador', 'campoComEmail'].forEach(function (id) {
     const c = el(id);
     if (c) c.addEventListener('change', limparResumo);
   });
@@ -4099,6 +4180,7 @@ function desenharEscolhidos(){
 
 function criteriosDaTela(){
   const porte = String((el('campoPorte') || {}).value || '');
+  const contato = lerOContato('nova');
   return {
     /* lista vazia quer dizer TODOS os ramos, e a ficha na tela diz isso */
     cnaes: escolha.ramos.map(function (x) { return x.codigo; }),
@@ -4106,7 +4188,9 @@ function criteriosDaTela(){
        Brasil vira a ausencia de recorte, cidade vira o codigo da Receita */
     lugares: escolha.lugares.map(function (x) { return x.codigo; }),
     portes: porte ? [porte] : [],
-    com_telefone: !!(el('campoComTelefone') || {}).checked,
+    telefone: contato.telefone,
+    estabelecimento: contato.estabelecimento,
+    email_contador: contato.emailContador,
     com_email: !!(el('campoComEmail') || {}).checked,
     teto: quantasPedidas(),
   };

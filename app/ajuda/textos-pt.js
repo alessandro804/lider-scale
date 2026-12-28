@@ -68,7 +68,7 @@ window.AJUDA_TEXTOS = {
       ['Dê um nome', 'Use algo que você reconheça depois, como a cidade e o tipo de empresa.'],
       ['Escolha onde procurar', 'Escreva uma cidade, um estado ou uma região e clique na opção que aparecer. Para bairro ou rua, escreva com a cidade: Centro, Divinópolis. Dá para juntar mais de um lugar.'],
       ['Escolha o ramo', 'Escreva o que a empresa faz e clique na opção. Para achar quem vende pela internet, escreva ecommerce. Sem escolher, vêm todos os ramos.'],
-      ['Peça só quem tem contato', 'Deixe marcado [[rd.com_telefone]] para a equipe não receber empresa sem telefone.'],
+      ['Peça só quem interessa', 'Em [[rd.telefone_filtro]], deixe [[rd.tel_tem]] ou escolha [[rd.tel_celular]]. Dá também para trazer só matriz e deixar de fora e-mail com cara de contador.'],
       ['Confira quantas existem', 'Clique em [[rd.previa]]. A tela mostra quantas empresas a busca encontra e quanto custa, antes de gastar.'],
       ['Crie a lista', 'Diga quantas quer e clique no botão de criar. As empresas chegam aos poucos, e você pode sair da tela.'] ],
       a: 'Cada empresa nova com contato custa uma moeda. O valor aparece sempre antes de criar a lista.',
@@ -95,7 +95,7 @@ window.AJUDA_TEXTOS = {
       f: [['Por que o botão de enviar está apagado?', 'Falta conectar o número de prospecção, em Conexões, ou o primeiro contato por WhatsApp está travado. O dono da conta libera na própria janela de envio.'], ['A que horas as mensagens saem?', 'Dentro do horário da conta, uma de cada vez. O horário se muda na aba Mensagens.']] },
     'moedas': { t: 'Baixar a lista e usar as moedas', r: 'O que custa moeda, o que não custa, e como levar a lista em arquivo.', p: [
       ['Clique em Baixar a lista', 'O botão [[rd.baixar]] leva o que está na tela: filtre antes para baixar só o que interessa. O saldo fica logo ao lado.'],
-      ['Confira o custo', 'Antes de gerar, a tela mostra quantas linhas vão, quantas já foram pagas e o seu saldo.'],
+      ['Escolha e confira', 'Na janela dá para levar só celular, só matriz ou deixar de fora e-mail de contador. Ela mostra quantas linhas vão, quantas já foram pagas e o seu saldo.'],
       ['Baixe o arquivo', 'Clique em [[rd.arq_baixar]]. Ele abre no Excel e no Google Planilhas.'] ],
       d: 'Empresa que já foi paga quando entrou na lista não custa nada para baixar.',
       f: [['O saldo acabou. E agora?', 'A própria janela mostra quantas moedas faltam e gera a cobrança. Elas entram assim que o pagamento é confirmado.'], ['Quem pode comprar moedas?', 'O dono da conta ou quem ele autorizou.']] },

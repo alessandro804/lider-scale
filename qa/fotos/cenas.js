@@ -44,7 +44,7 @@ module.exports = {
     ['digita', '#campoLugar', 'Nova Serr'], ['clica', '#sugereLugar [data-escolher]'],
     ['digita', '#campoRamo', 'calcados'], ['clica', '#sugereRamo [data-escolher]'],
     ['clica', '#btnPrevia'], ['espera', 1800]], alvos: {
-    nome: '#campoNome', lugar: '#campoLugar', ramo: '#campoRamo', telefone: '#campoComTelefone', conta: '#resumoBusca', criar: '#btnCriar' } },
+    nome: '#campoNome', lugar: '#campoLugar', ramo: '#campoRamo', telefone: '#nova_telefone', conta: '#resumoBusca', criar: '#btnCriar' } },
   'leads-filtros': { url: '/app/leads/', faz: [['clica', '#btnFiltros']], alvos: { ordem: '#campoOrdem', disparo: '#campoDisparo', fechar: '#btnFecharFiltros' } },
   'leads-marcadas': { url: '/app/leads/', faz: [['marca', 'nth=0'], ['marca', 'nth=1'], ['marca', 'nth=2']], alvos: {
     marcar: '[data-marcar]', zap: '#btnLoteZap', data: '#btnLoteAgendar', pessoa: '#campoLoteResponsavel' } },
@@ -53,7 +53,7 @@ module.exports = {
   'leads-virou': { url: '/app/leads/', faz: [['clica', '[data-virou]'], ['escreve', '#campoContatoVirou', 'Ana Martins']], alvos: { contato: '#campoContatoVirou', confirmar: '#btnConfirmar' } },
   'leads-mensagens': { url: '/app/leads/', faz: [['clica', '[data-vista="mensagens"]'], ['espera', 900]], alvos: {
     aba: '[data-vista="mensagens"]', mover: '[data-mover-dia]', texto: '[data-texto-dia]', cancelar: '[data-cancelar-dia]', horario: '#btnJanela' } },
-  'leads-baixar': { url: '/app/leads/', faz: [['clica', '#btnBaixar'], ['espera', 900]], alvos: { custo: '#arqCorpo', baixar: '#btnConfirmarArq' } },
+  'leads-baixar': { url: '/app/leads/', faz: [['clica', '#btnBaixar'], ['espera', 900]], alvos: { custo: '#arqResumo', baixar: '#btnConfirmarArq' } },
 
   'oportunidades': { url: '/app/oportunidades/', alvos: {
     nova: '#btnNova', coluna: ['.coluna', '.trocador'], carta: '.carta .emp', mover: '[data-mover]', arquivar: '[data-arquivar]', gente: '.gente', arquivo: '#btnArquivo' } },
