@@ -363,6 +363,7 @@
 
 </div>
 
+<script src="/assets/origem.js?v=20261229-origem"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="../assets/espera.js"></script>
 <script src="../assets/sessao.js"></script>
@@ -499,6 +500,11 @@ async function entrar(){
 el('btnEntrar').addEventListener('click', entrar);
 ['email','senha'].forEach(id => el(id).addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); }));
 
+/* ★★★ de qual anuncio ou site a pessoa veio (assets/origem.js). O servidor so
+   grava quando a conta nasce; se o arquivo nao chegou, o cadastro segue igual. */
+const deOndeVeio = () => (window.Origem && window.Origem.ler()) || undefined;
+const esquecerOrigem = () => { if (window.Origem) window.Origem.esquecer(); };
+
 /* ── criar conta ───────────────────────────────────────────────────────── */
 async function criar(){
   limpar('erroCriar');
@@ -511,6 +517,7 @@ async function criar(){
     senha:     el('cadSenha').value,
     aceite_termos: el('cadTermos').checked,
     origem: 'app',
+    utm: deOndeVeio(),
   };
   if (!corpo.nome)          return erro('erroCriar', t('lg.falta_nome'));
   if (!corpo.email)         return erro('erroCriar', t('lg.falta_email'));
@@ -521,6 +528,7 @@ async function criar(){
   ocupado(el('btnCriar'), true, t('lg.criando'));
   try {
     const r = await chamar('/cadastro', { method:'POST', body: JSON.stringify(corpo) });
+    esquecerOrigem();
     Sessao.guardar(r.token, r.usuario);
     window.location.href = Sessao.depoisDoLogin('/app/?bemvindo=1');
   } catch (e) {
@@ -627,9 +635,10 @@ async function entrarComGoogle(resposta){
   try {
     const r = await chamar('/auth/google', {
       method: 'POST',
-      body: JSON.stringify({ credential: resposta.credential }),
+      body: JSON.stringify({ credential: resposta.credential, utm: deOndeVeio() }),
     });
     if (r.segundo_passo) return pedirSegundo(r);
+    if (r.novo) esquecerOrigem();
     Sessao.guardar(r.token, r.usuario);
     // ★★★ quem veio do Google ainda nao tem documento nem celular: a tela
     //   seguinte pede isso antes de soltar a pessoa no sistema.

@@ -14,9 +14,9 @@
   if (location.hostname !== 'liderscale.com') return;
 
   const TEXTOS = {
-    pt: { nome: 'Cookies', pergunta: 'Podemos usar o Google Analytics para saber quantas pessoas visitam o site e quais páginas abrem?', nao: 'Recusar', sim: 'Aceitar', privacidade: 'Política de Privacidade', link: '/privacidade/#s10' },
-    en: { nome: 'Cookies', pergunta: 'May we use Google Analytics to learn how many people visit the site and which pages they open?', nao: 'Decline', sim: 'Accept', privacidade: 'Privacy Policy', link: '/en/privacy/#s10' },
-    es: { nome: 'Cookies', pergunta: '¿Podemos usar Google Analytics para saber cuántas personas visitan el sitio y qué páginas abren?', nao: 'Rechazar', sim: 'Aceptar', privacidade: 'Política de Privacidad', link: '/es/privacidad/#s10' }
+    pt: { nome: 'Cookies', pergunta: 'Podemos usar o Google Analytics para saber quantas pessoas visitam o site e quais páginas abrem, e lembrar por 30 dias de onde você veio?', nao: 'Recusar', sim: 'Aceitar', privacidade: 'Política de Privacidade', link: '/privacidade/#s10' },
+    en: { nome: 'Cookies', pergunta: 'May we use Google Analytics to learn how many people visit the site and which pages they open, and remember for 30 days where you came from?', nao: 'Decline', sim: 'Accept', privacidade: 'Privacy Policy', link: '/en/privacy/#s10' },
+    es: { nome: 'Cookies', pergunta: '¿Podemos usar Google Analytics para saber cuántas personas visitan el sitio y qué páginas abren, y recordar por 30 días de dónde vino usted?', nao: 'Rechazar', sim: 'Aceptar', privacidade: 'Política de Privacidad', link: '/es/privacidad/#s10' }
   };
   const T = TEXTOS[document.documentElement.lang.slice(0, 2)] || TEXTOS.pt;
 
@@ -55,7 +55,7 @@
   let caixa = null;
   function perguntar() {
     if (caixa) caixa.remove();
-    const botao = (texto, valor, acao) => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-linha', textContent: texto, onclick: () => { guardar(valor); acao(); caixa.remove(); caixa = null; } });
+    const botao = (texto, valor, acao) => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-linha', textContent: texto, onclick: () => { guardar(valor); if (window.Origem) window.Origem.lembrar(valor === 'sim'); acao(); caixa.remove(); caixa = null; } });
     const p = document.createElement('p'), linha = document.createElement('div');
     p.append(T.pergunta + ' ', Object.assign(document.createElement('a'), { href: T.link, textContent: T.privacidade }));
     linha.append(botao(T.nao, 'nao', desligar), botao(T.sim, 'sim', ligar));

@@ -16,7 +16,7 @@ function osTextos() {
   const usadas = [...new Set(tela.match(/rv\.[a-z0-9_]+/g))];
   conferir(usadas.length > 20 && usadas.every((c) => js.split("'" + c + "':").length === 4), 'toda chave da tela existe nos tres idiomas');
   conferir(!/—|–/.test((js.match(/^ {4}'rv\..*$/gm) || ['—']).join('')), 'nenhum travessao nos textos');
-  for (const [arq, versao, dono, moedas] of [['privacidade', 'Versão 1.2', 'dono ou um gestor', 'comprar listas por lá com as moedas'], ['en/privacy', 'Version 1.2', 'owner or a manager', 'buy lists there with the account'], ['es/privacidad', 'Versión 1.2', 'dueño o un gestor', 'comprar listas allí con las monedas']]) {
+  for (const [arq, versao, dono, moedas] of [['privacidade', 'Versão 1.3', 'dono ou um gestor', 'comprar listas por lá com as moedas'], ['en/privacy', 'Version 1.3', 'owner or a manager', 'buy lists there with the account'], ['es/privacidad', 'Versión 1.3', 'dueño o un gestor', 'comprar listas allí con las monedas']]) {
     const s = fs.readFileSync(path.join(raiz(), arq, 'index.html'), 'utf8'), s9 = s.slice(s.indexOf('id="s9">'), s.indexOf('id="s10"', s.indexOf('id="s9">')));
     conferir(s.includes(versao) && s9.includes('Respondiva') && s9.includes(dono) && s9.includes(moedas), 'a politica em ' + arq + ' diz com quem, quem permite e a compra');
   }
