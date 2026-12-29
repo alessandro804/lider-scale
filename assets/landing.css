@@ -1,0 +1,51 @@
+/* A capa de liderscale.com: a abertura com a tela grande e os capitulos.
+   So as tres capas carregam este arquivo. O resto vem de site-scale.css. */
+.topo-entrar{ font-size:15px; font-weight:600; color:var(--ink-2); padding:10px 4px; white-space:nowrap; }
+.topo-entrar:hover{ color:var(--ink); }
+
+.hero{ padding:66px 0 84px; }
+.hero::before{ width:1300px; height:900px; top:-140px; }
+.hero-texto{ position:relative; max-width:860px; margin:0 auto; text-align:center; }
+.hero .hero-tese{ margin-left:auto; margin-right:auto; }
+.hero .hero-botoes, .hero .hero-selos{ justify-content:center; }
+.hero-palco{ position:relative; max-width:1040px; margin:52px auto 0; }
+.hero-palco::before{ content:''; position:absolute; inset:6% -4% -5%; border-radius:50%; background:radial-gradient(closest-side, rgba(115,43,251,.3), transparent); filter:blur(30px); pointer-events:none; }
+.hero-palco .cena{ position:absolute; inset:0; min-height:0; background:none; border:0; box-shadow:none; }
+.hero-palco .filme{ transition:opacity .8s var(--curva), transform .8s var(--curva); }
+.abertura-ativa .hero-palco:not(.pronto) .filme{ opacity:0; transform:translateY(24px); }
+.hero-palco.assentado .cena{ display:none; }
+
+.dez{ padding-left:0; }
+
+/* ── o filme ────────────────────────────────────────────────────────────── */
+.filme{ position:relative; min-width:0; }
+.filme > picture img{ width:100%; height:auto; border-radius:15px; border:1px solid #2a2140; box-shadow:0 22px 60px rgba(24,12,56,.28); }
+
+/* ── os capitulos ───────────────────────────────────────────────────────── */
+.capitulos{ display:grid; gap:112px; margin-top:68px; }
+.capitulo{ display:grid; grid-template-columns:minmax(0, .58fr) minmax(0, 1fr); gap:56px; align-items:center; scroll-margin-top:calc(var(--topo-altura) + 24px); }
+.capitulo:nth-child(even){ grid-template-columns:minmax(0, 1fr) minmax(0, .58fr); }
+.capitulo:nth-child(even) .capitulo-texto{ order:2; }
+.capitulo h3{ margin:14px 0 0; font-size:clamp(25px, 2.9vw, 34px); text-wrap:balance; }
+.capitulo-texto > p{ margin-top:16px; font-size:17px; line-height:1.62; color:var(--ink-2); }
+.capitulo ul{ list-style:none; margin:22px 0 0; padding:0; display:grid; gap:11px; }
+.capitulo li{ display:flex; gap:10px; align-items:flex-start; font-size:15.5px; font-weight:500; line-height:1.45; }
+.capitulo li svg{ flex:none; width:17px; height:17px; margin-top:3px; color:var(--marca); }
+.capitulo-guia{ display:inline-flex; align-items:center; gap:8px; margin-top:16px; padding:10px 0; font-size:15px; font-weight:600; color:var(--marca-texto); }
+.capitulo-guia svg{ width:16px; height:16px; transition:transform .2s var(--curva); }
+.capitulo-guia:hover svg{ transform:translateX(4px); }
+.filme-nota{ margin-top:52px; text-align:center; font-size:14px; color:#6b6775; }
+
+@media (max-width:980px){
+  .capitulos{ gap:80px; }
+  .capitulo, .capitulo:nth-child(even){ grid-template-columns:minmax(0, 1fr); gap:32px; }
+  .capitulo:nth-child(even) .capitulo-texto{ order:0; }
+}
+@media (max-width:760px){
+  .hero{ padding:40px 0 60px; }
+  .hero-palco{ margin-top:38px; }
+  .filme > picture img{ width:min(100%, 318px); margin:0 auto; border-radius:38px; border:9px solid #17102a; }
+}
+@media (max-width:1180px){ .topo-home .topo-discreto:not(.topo-ferramenta){ display:none; } }
+@media (max-width:480px){ .topo-home .topo-dir{ gap:12px; } .topo-entrar{ font-size:14px; } .topo-linha .btn{ padding:11px 15px; font-size:14px; } }
+@media (prefers-reduced-motion:reduce){ .hero-palco .filme{ transition:none; } }
