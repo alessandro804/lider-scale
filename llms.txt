@@ -18,6 +18,12 @@ Sales teams that sell high ticket and need to know, without asking anyone, how m
 - [Terms of Use, Spanish](https://liderscale.com/es/terminos/): signing up, payment, cancellation, refund and responsibilities
 - [Privacy Policy, Spanish](https://liderscale.com/es/privacidad/): what data is processed, on what legal basis and how to exercise your rights
 
+## Help guides
+- [Ajuda do Lider Scale: guias passo a passo](https://liderscale.com/ajuda/): Veja na prática como achar Leads, montar propostas, cobrar o sinal, assinar contratos e pagar comissões no Lider Scale. Guias com a tela de verdade.
+- [Lider Scale help: step-by-step guides](https://liderscale.com/en/help/): See in practice how to find Leads, build proposals, charge the deposit, sign contracts and pay commissions in Lider Scale. Guides with the real screens.
+- [Ayuda de Lider Scale: guías paso a paso](https://liderscale.com/es/ayuda/): Mira en la práctica cómo encontrar Leads, armar propuestas, cobrar el anticipo, firmar contratos y pagar comisiones en Lider Scale. Guías con la pantalla real.
+- All guides are public, no login needed.
+
 ## Pricing
 - Onboarding, one time: R$ 2.000 / US$ 449 / € 399
 - Monthly, up to 4 users: R$ 1.500 / US$ 349 / € 299

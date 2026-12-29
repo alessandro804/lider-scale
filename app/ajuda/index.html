@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/base.css">
 <link rel="stylesheet" href="../assets/painel.css">
+<link rel="stylesheet" href="../../assets/tocador.css">
 <link rel="stylesheet" href="ajuda.css">
 <style>
 .tk-cartao{
@@ -81,11 +82,17 @@
 <script src="../assets/aviso.js" defer></script>
 <script src="../assets/menu.js"></script>
 <script src="guias.js"></script>
+<script src="busca.js"></script>
+<script src="../../assets/tocador.js"></script>
 <script src="ajuda.js"></script>
 <script>
 'use strict';
-Sessao.exigir();
-Menu.montar('ajuda');
+/* ★★★★ QUEM NAO ENTROU VE A AJUDA PUBLICA, no mesmo guia do link. So os pedidos
+   ao suporte pedem a entrada, e a pessoa volta para eles depois dela. */
+const semConta = !Sessao.token();
+if (semConta && Guias.vista() === 'pedidos') { Sessao.guardarVolta(); Sessao.exigir(); }
+else if (semConta) window.location.replace(window.AJUDA_ENDERECO(Idioma.escolhido(), Guias.guiaDoEndereco()));
+else Menu.montar('ajuda');
 
 const el = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s)
@@ -284,8 +291,10 @@ el('area').addEventListener('click', function (ev) {
 el('gaveta').addEventListener('click', function (ev) {
   if (ev.target === el('gaveta')) fechar();
 });
-Guias.comecar({ pedidos: desenhar, pedir: pedirNovo });
-carregar();
+if (!semConta) {
+  Guias.comecar({ pedidos: desenhar, pedir: pedirNovo });
+  carregar();
+}
 </script>
 </body>
 </html>

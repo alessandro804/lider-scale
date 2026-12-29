@@ -321,4 +321,876 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/para/equipos-sdr-closer/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/for/sdr-and-closer-teams/"/>
   </url>
+  <!-- ajuda: feito por gerar/ajuda-publica.js -->
+  <url>
+    <loc>https://liderscale.com/ajuda/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/primeiros-passos/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/primeiros-passos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/get-started/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/primeros-pasos/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/get-started/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/tela-inicial/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/tela-inicial/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/read-the-home-screen/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/leer-la-pantalla-inicial/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/read-the-home-screen/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/metas/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/metas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/set-sales-goals/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/definir-metas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/set-sales-goals/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/no-celular/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/no-celular/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/use-on-your-phone/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/usar-en-el-celular/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/use-on-your-phone/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/dados-e-idioma/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/dados-e-idioma/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/name-language-company-details/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/nombre-idioma-y-datos/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/name-language-company-details/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/lista-de-leads/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/lista-de-leads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/build-a-lead-list/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/crear-lista-de-leads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/build-a-lead-list/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/trabalhar-a-lista/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/trabalhar-a-lista/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/work-your-lead-list/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/trabajar-la-lista-de-leads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/work-your-lead-list/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/whatsapp-em-lote/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/whatsapp-em-lote/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/whatsapp-many-leads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/whatsapp-a-varios-leads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/whatsapp-many-leads/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/moedas/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/moedas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/download-leads-and-credits/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/descargar-leads-y-monedas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/download-leads-and-credits/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/respondiva/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/respondiva/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/connect-respondiva/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/conectar-respondiva/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/connect-respondiva/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/oportunidades/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/oportunidades/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/manage-your-pipeline/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/gestionar-el-embudo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/manage-your-pipeline/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/perder-e-arquivar/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/perder-e-arquivar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/mark-lost-or-archive/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/marcar-perdido-o-archivar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/mark-lost-or-archive/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/montar-proposta/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/montar-proposta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/create-and-send-a-proposal/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/crear-y-enviar-propuesta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/create-and-send-a-proposal/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/acompanhar-proposta/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/acompanhar-proposta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/track-proposal-and-deposit/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/seguir-propuesta-y-cobrar-anticipo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/track-proposal-and-deposit/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/o-que-o-cliente-ve/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/o-que-o-cliente-ve/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/what-the-client-sees/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/lo-que-ve-el-cliente/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/what-the-client-sees/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/contratos/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/contratos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/edit-and-send-a-contract/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/ajustar-y-enviar-contrato/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/edit-and-send-a-contract/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/modelo-de-contrato/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/modelo-de-contrato/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/contract-template/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/modelo-de-contrato/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/contract-template/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/agenda/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/agenda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/schedule-meetings/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/marcar-reuniones/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/schedule-meetings/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/reunioes-com-ia/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/reunioes-com-ia/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/meeting-notes-with-ai/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/reuniones-con-ia/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/meeting-notes-with-ai/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/levantamento/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/levantamento/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/project-discovery-and-estimate/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/relevamiento-y-estimacion/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/project-discovery-and-estimate/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/central-de-acao/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/central-de-acao/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/deliver-what-you-sold/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/entregar-lo-vendido/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/deliver-what-you-sold/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/catalogo/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/catalogo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/add-what-you-sell/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/registrar-lo-que-vendes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/add-what-you-sell/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/conectar-whatsapp/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/conectar-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/connect-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/conectar-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/connect-whatsapp/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/equipe/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/equipe/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/add-your-team/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/registrar-el-equipo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/add-your-team/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/comissoes/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/comissoes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/pay-commissions/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/pagar-comisiones/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/pay-commissions/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/plano/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/plano/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/your-plan/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/tu-plan/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/your-plan/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/seguranca/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/seguranca/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/two-step-sign-in/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/entrada-en-dos-pasos/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/two-step-sign-in/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/ajuda/pedir-ajuda/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/pedir-ajuda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/ask-for-help/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/pedir-ayuda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/ask-for-help/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/get-started/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/primeiros-passos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/get-started/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/primeros-pasos/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/get-started/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/read-the-home-screen/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/tela-inicial/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/read-the-home-screen/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/leer-la-pantalla-inicial/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/read-the-home-screen/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/set-sales-goals/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/metas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/set-sales-goals/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/definir-metas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/set-sales-goals/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/use-on-your-phone/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/no-celular/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/use-on-your-phone/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/usar-en-el-celular/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/use-on-your-phone/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/name-language-company-details/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/dados-e-idioma/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/name-language-company-details/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/nombre-idioma-y-datos/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/name-language-company-details/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/build-a-lead-list/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/lista-de-leads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/build-a-lead-list/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/crear-lista-de-leads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/build-a-lead-list/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/work-your-lead-list/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/trabalhar-a-lista/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/work-your-lead-list/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/trabajar-la-lista-de-leads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/work-your-lead-list/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/whatsapp-many-leads/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/whatsapp-em-lote/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/whatsapp-many-leads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/whatsapp-a-varios-leads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/whatsapp-many-leads/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/download-leads-and-credits/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/moedas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/download-leads-and-credits/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/descargar-leads-y-monedas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/download-leads-and-credits/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/connect-respondiva/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/respondiva/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/connect-respondiva/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/conectar-respondiva/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/connect-respondiva/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/manage-your-pipeline/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/oportunidades/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/manage-your-pipeline/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/gestionar-el-embudo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/manage-your-pipeline/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/mark-lost-or-archive/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/perder-e-arquivar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/mark-lost-or-archive/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/marcar-perdido-o-archivar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/mark-lost-or-archive/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/create-and-send-a-proposal/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/montar-proposta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/create-and-send-a-proposal/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/crear-y-enviar-propuesta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/create-and-send-a-proposal/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/track-proposal-and-deposit/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/acompanhar-proposta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/track-proposal-and-deposit/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/seguir-propuesta-y-cobrar-anticipo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/track-proposal-and-deposit/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/what-the-client-sees/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/o-que-o-cliente-ve/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/what-the-client-sees/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/lo-que-ve-el-cliente/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/what-the-client-sees/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/edit-and-send-a-contract/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/contratos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/edit-and-send-a-contract/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/ajustar-y-enviar-contrato/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/edit-and-send-a-contract/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/contract-template/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/modelo-de-contrato/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/contract-template/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/modelo-de-contrato/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/contract-template/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/schedule-meetings/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/agenda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/schedule-meetings/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/marcar-reuniones/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/schedule-meetings/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/meeting-notes-with-ai/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/reunioes-com-ia/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/meeting-notes-with-ai/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/reuniones-con-ia/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/meeting-notes-with-ai/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/project-discovery-and-estimate/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/levantamento/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/project-discovery-and-estimate/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/relevamiento-y-estimacion/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/project-discovery-and-estimate/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/deliver-what-you-sold/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/central-de-acao/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/deliver-what-you-sold/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/entregar-lo-vendido/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/deliver-what-you-sold/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/add-what-you-sell/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/catalogo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/add-what-you-sell/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/registrar-lo-que-vendes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/add-what-you-sell/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/connect-whatsapp/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/conectar-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/connect-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/conectar-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/connect-whatsapp/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/add-your-team/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/equipe/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/add-your-team/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/registrar-el-equipo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/add-your-team/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/pay-commissions/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/comissoes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/pay-commissions/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/pagar-comisiones/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/pay-commissions/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/your-plan/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/plano/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/your-plan/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/tu-plan/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/your-plan/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/two-step-sign-in/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/seguranca/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/two-step-sign-in/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/entrada-en-dos-pasos/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/two-step-sign-in/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/en/help/ask-for-help/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/pedir-ajuda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/ask-for-help/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/pedir-ayuda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/ask-for-help/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/primeros-pasos/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/primeiros-passos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/get-started/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/primeros-pasos/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/get-started/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/leer-la-pantalla-inicial/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/tela-inicial/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/read-the-home-screen/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/leer-la-pantalla-inicial/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/read-the-home-screen/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/definir-metas/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/metas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/set-sales-goals/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/definir-metas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/set-sales-goals/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/usar-en-el-celular/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/no-celular/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/use-on-your-phone/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/usar-en-el-celular/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/use-on-your-phone/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/nombre-idioma-y-datos/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/dados-e-idioma/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/name-language-company-details/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/nombre-idioma-y-datos/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/name-language-company-details/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/crear-lista-de-leads/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/lista-de-leads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/build-a-lead-list/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/crear-lista-de-leads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/build-a-lead-list/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/trabajar-la-lista-de-leads/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/trabalhar-a-lista/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/work-your-lead-list/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/trabajar-la-lista-de-leads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/work-your-lead-list/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/whatsapp-a-varios-leads/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/whatsapp-em-lote/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/whatsapp-many-leads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/whatsapp-a-varios-leads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/whatsapp-many-leads/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/descargar-leads-y-monedas/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/moedas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/download-leads-and-credits/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/descargar-leads-y-monedas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/download-leads-and-credits/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/conectar-respondiva/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/respondiva/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/connect-respondiva/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/conectar-respondiva/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/connect-respondiva/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/gestionar-el-embudo/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/oportunidades/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/manage-your-pipeline/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/gestionar-el-embudo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/manage-your-pipeline/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/marcar-perdido-o-archivar/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/perder-e-arquivar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/mark-lost-or-archive/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/marcar-perdido-o-archivar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/mark-lost-or-archive/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/crear-y-enviar-propuesta/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/montar-proposta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/create-and-send-a-proposal/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/crear-y-enviar-propuesta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/create-and-send-a-proposal/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/seguir-propuesta-y-cobrar-anticipo/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/acompanhar-proposta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/track-proposal-and-deposit/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/seguir-propuesta-y-cobrar-anticipo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/track-proposal-and-deposit/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/lo-que-ve-el-cliente/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/o-que-o-cliente-ve/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/what-the-client-sees/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/lo-que-ve-el-cliente/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/what-the-client-sees/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/ajustar-y-enviar-contrato/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/contratos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/edit-and-send-a-contract/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/ajustar-y-enviar-contrato/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/edit-and-send-a-contract/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/modelo-de-contrato/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/modelo-de-contrato/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/contract-template/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/modelo-de-contrato/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/contract-template/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/marcar-reuniones/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/agenda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/schedule-meetings/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/marcar-reuniones/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/schedule-meetings/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/reuniones-con-ia/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/reunioes-com-ia/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/meeting-notes-with-ai/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/reuniones-con-ia/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/meeting-notes-with-ai/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/relevamiento-y-estimacion/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/levantamento/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/project-discovery-and-estimate/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/relevamiento-y-estimacion/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/project-discovery-and-estimate/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/entregar-lo-vendido/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/central-de-acao/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/deliver-what-you-sold/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/entregar-lo-vendido/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/deliver-what-you-sold/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/registrar-lo-que-vendes/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/catalogo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/add-what-you-sell/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/registrar-lo-que-vendes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/add-what-you-sell/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/conectar-whatsapp/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/conectar-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/connect-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/conectar-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/connect-whatsapp/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/registrar-el-equipo/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/equipe/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/add-your-team/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/registrar-el-equipo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/add-your-team/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/pagar-comisiones/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/comissoes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/pay-commissions/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/pagar-comisiones/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/pay-commissions/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/tu-plan/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/plano/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/your-plan/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/tu-plan/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/your-plan/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/entrada-en-dos-pasos/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/seguranca/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/two-step-sign-in/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/entrada-en-dos-pasos/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/two-step-sign-in/"/>
+  </url>
+  <url>
+    <loc>https://liderscale.com/es/ayuda/pedir-ayuda/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://liderscale.com/ajuda/pedir-ajuda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liderscale.com/en/help/ask-for-help/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://liderscale.com/es/ayuda/pedir-ayuda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://liderscale.com/en/help/ask-for-help/"/>
+  </url>
+  <!-- fim da ajuda -->
 </urlset>

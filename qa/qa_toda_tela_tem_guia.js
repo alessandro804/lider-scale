@@ -207,27 +207,27 @@ const SEM_GUIA = {
     (async () => {
       const pag = await abrir('pt', 1280, { url: '/app/ajuda/?guia=montar-proposta' });
       await pag.waitForFunction(() => document.querySelector('.aj-vidro img.vendo'));
-      const tempo = await pag.evaluate(() => parseFloat(document.getElementById('ajDuas').style.getPropertyValue('--tempo')));
+      const tempo = await pag.evaluate(() => parseFloat(document.getElementById('ajPalco').style.getPropertyValue('--tempo')));
       conferir(tempo >= 6000, 'cada passo fica pelo menos 6 segundos na tela');
-      conferir(await pag.locator('#ajDuas.tocando').count() === 1 && await passo(pag) === 0, 'a tela comeca a andar sozinha, do primeiro passo');
+      conferir(await pag.locator('#ajPalco.tocando').count() === 1 && await passo(pag) === 0, 'a tela comeca a andar sozinha, do primeiro passo');
       const antes = await pag.evaluate(() => document.querySelector('.aj-alvo').style.top);
       await pag.waitForFunction(() => document.querySelectorAll('.aj-passo')[1].classList.contains('atual'), null, { timeout: 15000 }).catch(() => {});
       await pag.waitForTimeout(1500);
       conferir(await passo(pag) === 1 && await pag.evaluate(() => document.querySelector('.aj-alvo i').textContent) === '2' &&
         await pag.evaluate(() => document.querySelector('.aj-alvo').style.top) !== antes, 'e passa para o segundo, com a marca e o numero indo junto');
       await pag.click('.aj-passo[data-passo="3"]');
-      conferir(await passo(pag) === 3 && await pag.locator('#ajDuas.tocando').count() === 0, 'clicar num passo leva a tela ate ele e para o filme');
+      conferir(await passo(pag) === 3 && await pag.locator('#ajPalco.tocando').count() === 0, 'clicar num passo leva a tela ate ele e para o filme');
       await pag.waitForTimeout(tempo > 9000 ? 9000 : tempo + 700);
       conferir(await passo(pag) === 3, 'parado, ele fica parado');
       await pag.keyboard.press('ArrowRight');
       conferir(await passo(pag) === 4, 'a seta do teclado tambem anda');
-      await pag.click('#ajDepois'); await pag.click('#ajDepois');
+      await pag.click('[data-acao="depois"]'); await pag.click('[data-acao="depois"]');
       conferir(await passo(pag) === 5, 'e nao passa do ultimo');
-      await pag.click('#ajAmpliar');
+      await pag.click('.aj-controles [data-acao="ampliar"]');
       const lupa = await pag.evaluate(() => { const q = document.querySelector('.aj-lupa-tela').getBoundingClientRect(); const v = document.querySelector('.aj-vidro').getBoundingClientRect(); return [q.width > v.width, q.bottom <= innerHeight && q.right <= innerWidth, Math.abs(q.width / q.height - 1.6) < 0.02]; });
       conferir(lupa.every(Boolean), 'ampliar mostra a tela inteira, maior e sem cortar');
       await pag.keyboard.press('Escape');
-      conferir(await pag.locator('.aj-lupa').count() === 0 && await pag.evaluate(() => document.activeElement.id) === 'ajAmpliar', 'Esc fecha e devolve o lugar');
+      conferir(await pag.locator('.aj-lupa').count() === 0 && await pag.evaluate(() => document.activeElement.dataset.acao) === 'ampliar', 'Esc fecha e devolve o lugar');
       await pag.click('[data-aparelho="cel"]');
       await pag.waitForFunction(() => /-cel/.test((document.querySelector('.aj-vidro img.vendo') || {}).src || ''));
       conferir(await pag.evaluate(() => { const q = document.querySelector('.aj-vidro').getBoundingClientRect(); return Math.abs(q.width / q.height - 390 / 800) < 0.02; }), 'no celular a tela e de celular, na forma de celular');
@@ -237,9 +237,9 @@ const SEM_GUIA = {
     (async () => {
       const pag = await abrir('pt', 390, { calmo: true, url: '/app/ajuda/?guia=agenda' });
       await pag.waitForFunction(() => document.querySelector('.aj-vidro img.vendo'));
-      conferir(await pag.locator('#ajDuas.tocando').count() === 0, 'quem pediu menos movimento ve a tela parada');
+      conferir(await pag.locator('#ajPalco.tocando').count() === 0, 'quem pediu menos movimento ve a tela parada');
       conferir(/agenda-cel/.test(await pag.evaluate(() => document.querySelector('.aj-vidro img.vendo').src)), 'no telefone abre a foto do telefone');
-      conferir(await pag.locator('#ajLegenda strong').isVisible(), 'e o passo aparece escrito embaixo dela');
+      conferir(await pag.locator('.aj-legenda strong').isVisible(), 'e o passo aparece escrito embaixo dela');
       await pag.close();
     })(),
 

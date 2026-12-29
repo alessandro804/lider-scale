@@ -4,13 +4,12 @@ window.AJUDA_TEXTOS = {
   ui: {
     pergunta: '¿Cómo podemos ayudarte?', sub: 'Elige un tema y sigue el paso a paso, con la pantalla real al lado.',
     busca: 'Escribe lo que quieres hacer', mais_vistos: 'Lo más buscado', assuntos: 'Todos los temas',
-    aba_guias: 'Paso a paso', aba_pedidos: 'Mis pedidos', passos: '{{n}} pasos', passo_de: 'Paso {{n}} de {{total}}',
+    aba_guias: 'Paso a paso', aba_pedidos: 'Mis pedidos', passos: '{{n}} pasos',
     achou: 'Resultados para "{{x}}"', nada: 'Ninguna guía con esas palabras', nada_sub: 'Prueba otra palabra, o pide ayuda: soporte responde por aquí.',
-    voltar: 'Centro de ayuda', quem: 'Quién lo hace', todos: 'Todo el equipo', no_pc: 'En la computadora', no_cel: 'En el celular',
-    tocar: 'Reproducir', pausar: 'Pausar', anterior: 'Paso anterior', proximo: 'Paso siguiente', ampliar: 'Ver la pantalla en grande', fechar: 'Cerrar',
+    voltar: 'Centro de ayuda', quem: 'Quién lo hace', todos: 'Todo el equipo',
     copiar: 'Copiar el enlace', copiado: 'Enlace copiado', dica: 'Consejo', atencao: 'Atención', duvidas: 'Preguntas comunes', relacionados: 'Mira también',
     ainda: '¿Todavía necesitas ayuda?', ainda_sub: 'Cuenta lo que pasó y soporte responde en esta misma pantalla.', pedir: 'Pedir ayuda', abrir_tela: 'Abrir esta pantalla',
-    atualizado: 'Actualizado el {{dia}}', foto: 'Pantalla del sistema con el paso {{n}} marcado: {{x}}', sem_guia: 'Esta guía ya no existe', sem_guia_sub: 'Busca el tema en el centro de ayuda.',
+    atualizado: 'Actualizado el {{dia}}', sem_guia: 'Esta guía ya no existe', sem_guia_sub: 'Busca el tema en el centro de ayuda.',
   },
   assuntos: {
     comecar: ['Primeros pasos', 'Prepara la cuenta y conoce la pantalla de inicio.'],

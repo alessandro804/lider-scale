@@ -22,22 +22,19 @@ const Guias = (function () {
     atender: '<rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path>',
     administrar: '<path d="M4 21v-7"></path><path d="M4 10V3"></path><path d="M12 21v-9"></path><path d="M12 8V3"></path><path d="M20 21v-5"></path><path d="M20 12V3"></path><path d="M1 14h6"></path><path d="M9 8h6"></path><path d="M17 16h6"></path>',
     lupa: '<circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.300-4.300"></path>',
-    seta: '<path d="M9 18l6-6-6-6"></path>', volta: '<path d="M15 18l-6-6 6-6"></path>', desce: '<path d="M6 9l6 6 6-6"></path>',
-    tocar: '<path d="M7 4l13 8-13 8z" fill="currentColor"></path>', pausar: '<path d="M8 5v14"></path><path d="M16 5v14"></path>',
-    ampliar: '<path d="M15 3h6v6"></path><path d="M9 21H3v-6"></path><path d="M21 3l-7 7"></path><path d="M3 21l7-7"></path>',
-    fechar: '<path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>',
+    seta: '<path d="M9 18l6-6-6-6"></path>', desce: '<path d="M6 9l6 6 6-6"></path>',
     elo: '<path d="M10 13a5 5 0 0 0 7.500.500l3-3a5 5 0 0 0-7-7l-1.700 1.700"></path><path d="M14 11a5 5 0 0 0-7.500-.500l-3 3a5 5 0 0 0 7 7l1.700-1.700"></path>',
     dica: '<path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.700c.600.500 1 1.300 1 2.300h6c0-1 .400-1.800 1-2.300A7 7 0 0 0 12 2z"></path>',
     atencao: '<path d="M10.300 3.900L1.800 18a2 2 0 0 0 1.700 3h17a2 2 0 0 0 1.700-3L13.700 3.900a2 2 0 0 0-3.400 0z"></path><path d="M12 9v4"></path><path d="M12 17h.010"></path>',
   };
   const ico = (n, t) => '<svg width="' + (t || 18) + '" height="' + (t || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
     'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[n] + '</svg>';
-  const MAO = '<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" stroke="#1B1330" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6.200 1.700L9.600 19z"></path></svg>';
 
   let X = null;            // os textos da lingua
   let ligado = {};         // o que a tela de pedidos empresta
   let respostas = 0;       // pedidos com resposta esperando leitura
-  let filme = null;        // o guia que esta passando
+  let filme = null;        // a tela que anda (assets/tocador.js)
+  let aberto = null;       // o guia que esta na tela
   let aparelho = null;     // 'pc' ou 'cel', quando a pessoa escolheu
 
   const ui = (k, d) => String(X.ui[k] || '').replace(/\{\{(\w+)\}\}/g, (m, n) => (d && d[n] != null ? d[n] : m));
@@ -48,8 +45,6 @@ const Guias = (function () {
     return m ? '<b class="aj-bt">' + esc(t(m[1])) + '</b>' : esc(p);
   }).join('');
   const parametro = (n) => new URLSearchParams(window.location.search).get(n);
-  const calmo = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const naMao = () => !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
 
   function vista() {
     if (parametro('pedidos')) return 'pedidos';
@@ -70,35 +65,8 @@ const Guias = (function () {
         (respostas ? '<span class="aj-bolinha">' + respostas + '</span>' : '') + '</a></div>';
   }
 
-  // ── as fotos ─────────────────────────────────────────────────────────────
-  function fotoDe(id, i, tam) {
-    const g = TODOS[id];
-    const par = g.passos[i];
-    const cena = (window.AJUDA_FOTOS || {})[par[0]] || {};
-    const m = (cena[tam] || cena.cel || cena.pc || {})[par[1]];
-    if (!m) return null;
-    return { foto: 'fotos/' + Idioma.escolhido() + '/' + m[0] + '.webp', x: m[1], y: m[2], w: m[3], h: m[4] };
-  }
-  /* ★★★ a marca tem folga em volta do alvo e nunca sai da tela, e o numero
-     troca de lado quando o alvo encosta na beira */
-  function caixaDaMarca(f, tam) {
-    const fx = tam === 'cel' ? 1.6 : 0.6;
-    const fy = tam === 'cel' ? 0.8 : 1;
-    const x = Math.max(0.4, f.x - fx); const y = Math.max(0.4, f.y - fy);
-    return { x: x, y: y, w: Math.min(99.6, f.x + f.w + fx) - x, h: Math.min(99.6, f.y + f.h + fy) - y };
-  }
-  function vestirMarca(a, f, tam, n) {
-    const c = caixaDaMarca(f, tam);
-    a.style.left = c.x + '%'; a.style.top = c.y + '%'; a.style.width = c.w + '%'; a.style.height = c.h + '%';
-    const esquerda = c.x < (tam === 'cel' ? 6 : 2);
-    a.className = 'aj-alvo' + (c.y < 4 ? ' cima' : '') + (esquerda ? ' beira' : '') + (esquerda && c.x + c.w > 95 ? ' beira-d' : '');
-    a.innerHTML = '<i>' + n + '</i>';
-  }
-  function marcaPronta(f, tam, n) {
-    const a = document.createElement('div');
-    vestirMarca(a, f, tam, n);
-    return a.outerHTML;
-  }
+  // a foto do primeiro passo, para a capa
+  function fotoDe(id) { const p = TODOS[id].passos[0]; return Tocador.fotoDe(Idioma.escolhido(), p[0], p[1], 'pc'); }
 
   // ── a capa ───────────────────────────────────────────────────────────────
   function linha(id) {
@@ -106,9 +74,9 @@ const Guias = (function () {
   }
   function capa() {
     const vistos = window.AJUDA_MAIS_VISTOS.map(function (id, i) {
-      const f = fotoDe(id, 0, 'pc');
+      const f = fotoDe(id);
       return '<a class="aj-visto aj-entra" style="--i:' + i + '" data-ir href="?guia=' + id + '">' +
-        '<span class="aj-mini">' + (f ? '<img src="' + f.foto + '" alt="" width="1600" height="1000">' + marcaPronta(f, 'pc', 1) : '') + '</span>' +
+        '<span class="aj-mini">' + (f ? '<img src="' + f.foto + '" alt="" width="1600" height="1000">' + Tocador.marcaPronta(f, 'pc', 1) : '') + '</span>' +
         '<b>' + esc(X.guias[id].t) + '</b><span class="aj-n">' + esc(ui('passos', { n: TODOS[id].passos.length })) + '</span></a>';
     }).join('');
     const assuntos = window.AJUDA_ASSUNTOS.map(function (a, i) {
@@ -126,30 +94,14 @@ const Guias = (function () {
   }
 
   // ── a busca ──────────────────────────────────────────────────────────────
-  const limpo = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  /* ★★★ A PESSOA ESCREVE FRASE, E NAO TERMO: "como mando mensagem". Palavra de
-     ligacao sai da conta, e o fim da palavra tambem, para "mando" achar "mandar". */
-  const LIGACAO = ('como que para por uma uns com sem dos das nos nas meu minha meus minhas seu sua faco fazer quero preciso posso onde qual quando ' +
-    'how the can and for with what where when does want need from into our your ' +
-    'puedo hacer hago quiero necesito donde cual cuando los las del una mis').split(' ');
   function procurar(termo) {
-    const palavras = limpo(termo).split(/[^a-z0-9]+/).filter((p) => p.length > 2 && LIGACAO.indexOf(p) < 0)
-      .map((p) => (p.length > 7 ? p.slice(0, -3) : p.length > 4 ? p.slice(0, -1) : p));
-    if (!palavras.length) return [];
-    return Object.keys(TODOS).map(function (id) {
+    return AjudaBusca.procurar(termo, Object.keys(TODOS).map(function (id) {
       const g = X.guias[id];
-      const titulo = limpo(g.t); const resumo = limpo(g.r);
-      const resto = limpo(semMarca([g.p, g.f, g.d, g.a, X.assuntos[TODOS[id].g][0]].join(' ')));
-      let pontos = 0;
-      for (const p of palavras) {
-        const v = titulo.includes(p) ? 9 : resumo.includes(p) ? 4 : resto.includes(p) ? 1 : 0;
-        pontos += v || -3;
-      }
-      return { id: id, pontos: pontos };
-    }).filter((x) => x.pontos > 0).sort((a, b) => b.pontos - a.pontos).slice(0, 8);
+      return { id: id, t: g.t, r: g.r, resto: semMarca([g.p, g.f, g.d, g.a, X.assuntos[TODOS[id].g][0]].join(' ')) };
+    }));
   }
   function buscar(termo) {
-    const vazio = limpo(termo).trim().length < 2;
+    const vazio = termo.trim().length < 2;
     el('ajTudo').style.display = vazio ? '' : 'none';
     if (vazio) { el('ajAchados').innerHTML = ''; return; }
     const r = procurar(termo);
@@ -172,7 +124,6 @@ const Guias = (function () {
       el('area').innerHTML = abas('guias') + '<div class="tk-vazio"><h3>' + esc(ui('sem_guia')) + '</h3><p>' + esc(ui('sem_guia_sub')) + '</p></div>' + fim();
       return;
     }
-    const tam = g.so || aparelho || (naMao() ? 'cel' : 'pc');
     const papel = Sessao.usuario().papel;
     const quem = g.quem === '*' ? ui('todos') : g.quem.map((p) => t('papel.' + p)).join(', ');
     const tela = g.telas[0];
@@ -189,145 +140,25 @@ const Guias = (function () {
         '<ol class="aj-passos">' + x.p.map(function (p, i) {
           return '<li><button type="button" class="aj-passo" data-passo="' + i + '"><span class="aj-num">' + (i + 1) + '</span><span><strong>' + esc(p[0]) + '</strong><span class="tx">' + rico(p[1]) + '</span></span></button></li>';
         }).join('') + '</ol>' +
-        '<div class="aj-palco">' + (g.so ? '' : '<div class="aj-aparelho abas">' + ['pc', 'cel'].map((q) =>
-            '<button type="button" class="aba" data-aparelho="' + q + '">' + esc(ui('no_' + q)) + '</button>').join('') + '</div>') +
-          '<div class="aj-moldura" id="ajMoldura"><button type="button" class="aj-vidro" id="ajVidro" aria-label="' + esc(ui('ampliar')) + '"><img alt=""><img alt=""><div class="aj-alvo"></div><div class="aj-mao">' + MAO + '</div></button></div>' +
-          '<div class="aj-controles">' +
-            '<button type="button" class="canto-btn" id="ajAntes" aria-label="' + esc(ui('anterior')) + '" title="' + esc(ui('anterior')) + '">' + ico('volta') + '</button>' +
-            '<button type="button" class="canto-btn" id="ajTocar"></button>' +
-            '<button type="button" class="canto-btn" id="ajDepois" aria-label="' + esc(ui('proximo')) + '" title="' + esc(ui('proximo')) + '">' + ico('seta') + '</button>' +
-            '<div class="aj-trechos">' + x.p.map((p, i) => '<button type="button" class="aj-trecho" data-passo="' + i + '" aria-label="' + esc(ui('passo_de', { n: i + 1, total: x.p.length })) + '"><span></span></button>').join('') + '</div>' +
-            '<button type="button" class="canto-btn" id="ajAmpliar" aria-label="' + esc(ui('ampliar')) + '" title="' + esc(ui('ampliar')) + '">' + ico('ampliar') + '</button></div>' +
-          '<div class="aj-legenda" id="ajLegenda"></div></div></div>' +
+        '<div class="aj-palco" id="ajPalco"></div></div>' +
       '<div class="aj-caixas">' + caixa('atencao', ui('atencao'), x.a) + caixa('dica', ui('dica'), x.d) + '</div>' +
       (x.f && x.f.length ? '<div class="aj-titulo">' + esc(ui('duvidas')) + '</div>' + x.f.map((f) =>
         '<details class="aj-duvida"><summary>' + esc(f[0]) + ico('desce', 17) + '</summary><p>' + rico(f[1]) + '</p></details>').join('') : '') +
       '<div class="aj-titulo">' + esc(ui('relacionados')) + '</div><div class="aj-assunto aj-lista">' + g.mais.map(linha).join('') + '</div>' + fim();
     document.title = x.t + ' · Lider Scale';
-    comecarFilme(id, tam);
-  }
-
-  // ── a tela que anda ──────────────────────────────────────────────────────
-  /* ★★★★ DEVAGAR DE PROPOSITO: o tempo de cada passo sai do tamanho do texto
-     dele, e quem mexe em qualquer controle para o filme e segue no proprio
-     ritmo. Fora da vista, ou com a aba escondida, ele espera. */
-  function tempoDe(p) { return Math.max(6500, 3000 + semMarca(p[0] + ' ' + p[1]).split(/\s+/).length * 330); }
-  function comecarFilme(id, tam) {
-    if (filme) filme.acabar();
-    const passos = X.guias[id].p;
-    const duas = el('ajDuas'); const vidro = el('ajVidro');
-    const fotos = vidro.querySelectorAll('img'); const alvo = vidro.querySelector('.aj-alvo'); const mao = vidro.querySelector('.aj-mao');
-    let i = -1; let tocando = false; let frente = 0; let relogio = null; let falta = 0; let desde = 0; let aVista = true; let vez = 0;
-
-    duas.classList.toggle('cel', tam === 'cel');
-    el('ajMoldura').className = 'aj-moldura ' + tam;
-    document.querySelectorAll('[data-aparelho]').forEach((b) => b.classList.toggle('ativa', b.dataset.aparelho === tam));
-
-    const botao = function () {
-      const b = el('ajTocar'); const n = ui(tocando ? 'pausar' : 'tocar');
-      b.innerHTML = ico(tocando ? 'pausar' : 'tocar'); b.title = n; b.setAttribute('aria-label', n);
-      duas.classList.toggle('tocando', tocando);
-    };
-    const parar = function () { clearTimeout(relogio); relogio = null; };
-    const contar = function () {
-      parar();
-      duas.classList.toggle('parado', !aVista);
-      if (!tocando || !aVista) return;
-      desde = Date.now();
-      relogio = setTimeout(function () {
-        if (i + 1 < passos.length) mostrar(i + 1); else { tocando = false; botao(); }
-      }, falta);
-    };
-    function mostrar(n) {
-      const f = fotoDe(id, n, tam);
-      i = n; const minha = ++vez;
-      falta = tempoDe(passos[n]);
-      duas.style.setProperty('--tempo', falta + 'ms');
-      document.querySelectorAll('.aj-passo').forEach(function (b, k) { b.classList.toggle('atual', k === n); if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
-      document.querySelectorAll('.aj-trecho').forEach(function (b, k) { b.classList.toggle('passou', k < n); b.classList.remove('agora'); if (k === n) { void b.offsetWidth; b.classList.add('agora'); } });
-      el('ajLegenda').innerHTML = '<small>' + esc(ui('passo_de', { n: n + 1, total: passos.length })) + '</small><strong>' + esc(passos[n][0]) + '</strong><p>' + rico(passos[n][1]) + '</p>';
-      if (!f) return contar();
-      const nova = fotos[frente].getAttribute('src') === f.foto ? null : fotos[1 - frente];
-      const apontar = function () {
-        if (minha !== vez) return;
-        vestirMarca(alvo, f, tam, n + 1);
-        mao.style.left = (f.x + Math.min(f.w * 0.72, f.w - 1)) + '%'; mao.style.top = (f.y + Math.min(f.h * 0.6, tam === 'cel' ? 8 : 12)) + '%';
-        mao.classList.remove('toca'); void mao.offsetWidth;
-        setTimeout(function () { if (minha === vez) mao.classList.add('toca'); }, calmo() ? 0 : 1050);
-      };
-      if (nova) {
-        const entra = function () {
-          if (minha !== vez) return;
-          nova.classList.add('vendo'); fotos[frente].classList.remove('vendo'); fotos[frente].alt = ''; frente = 1 - frente;
-          setTimeout(apontar, calmo() ? 0 : 260);
-        };
-        nova.alt = ui('foto', { n: n + 1, x: passos[n][0] });
-        nova.onload = entra; nova.onerror = entra; nova.src = f.foto;
-      } else { fotos[frente].alt = ui('foto', { n: n + 1, x: passos[n][0] }); apontar(); }
-      // a proxima ja vem vindo, para a troca nao piscar
-      const seguinte = n + 1 < passos.length && fotoDe(id, n + 1, tam);
-      if (seguinte) { const pre = new window.Image(); pre.src = seguinte.foto; }
-      contar();
-    }
-    const irPara = function (n) { tocando = false; botao(); mostrar(Math.max(0, Math.min(passos.length - 1, n))); };
-
-    let olho = null;
-    const veem = function () { const v = document.visibilityState !== 'hidden' && !document.querySelector('.aj-lupa, .gaveta.aberta') && naVista; if (v === aVista) return; aVista = v; if (!v && relogio) falta = Math.max(800, falta - (Date.now() - desde)); contar(); };
-    let naVista = true;
-    if (typeof window.IntersectionObserver === 'function') {
-      olho = new window.IntersectionObserver(function (l) { naVista = l[l.length - 1].isIntersecting; veem(); }, { threshold: 0.35 });
-      olho.observe(vidro);
-    }
-    document.addEventListener('visibilitychange', veem);
-    const teclas = function (e) {
-      if (e.defaultPrevented || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName) || document.querySelector('.gaveta.aberta')) return;
-      if (e.key === 'ArrowRight') irPara(i + 1);
-      if (e.key === 'ArrowLeft') irPara(i - 1);
-    };
-    document.addEventListener('keydown', teclas);
-
-    filme = {
-      id: id, irPara: irPara, passo: () => i, tocando: () => tocando, veem: veem, tam: tam,
-      alternar: function () { tocando = !tocando; botao(); if (tocando) mostrar(i >= passos.length - 1 ? 0 : i); else parar(); },
-      acabar: function () { vez++; parar(); if (olho) olho.disconnect(); document.removeEventListener('visibilitychange', veem); document.removeEventListener('keydown', teclas); filme = null; },
-    };
-    tocando = !calmo();
-    botao();
-    mostrar(0);
-  }
-
-  // ── ampliar ──────────────────────────────────────────────────────────────
-  function ampliar() {
-    if (!filme) return;
-    const f = fotoDe(filme.id, filme.passo(), filme.tam);
-    if (!f) return;
-    const volta = document.activeElement;
-    const cel = filme.tam === 'cel';
-    const razao = cel ? 390 / 800 : 1280 / 800;
-    /* no computador a foto cabe inteira; no telefone a tela do computador abre
-       larga e rola para o lado, senao ampliar nao ampliaria nada */
-    const alto = window.innerHeight - 84; const largo = window.innerWidth - 36;
-    let w = Math.min(largo, alto * razao);
-    if (cel) w = Math.max(w, Math.min(largo, 390)); else if (largo < 760) w = 900;
-    const d = document.createElement('div');
-    d.className = 'aj-lupa'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', ui('ampliar'));
-    d.innerHTML = '<button type="button" class="canto-btn" aria-label="' + esc(ui('fechar')) + '">' + ico('fechar') + '</button>' +
-      '<div class="aj-lupa-tela" style="width:' + Math.round(w) + 'px;height:' + Math.round(w / razao) + 'px"><img src="' + f.foto + '" alt="' + esc(ui('foto', { n: filme.passo() + 1, x: X.guias[filme.id].p[filme.passo()][0] })) + '">' + marcaPronta(f, filme.tam, filme.passo() + 1) + '</div>';
-    if (w > largo) { d.style.justifyContent = 'flex-start'; d.style.alignItems = 'flex-start'; }
-    const sair = function () { d.remove(); document.removeEventListener('keydown', tecla, true); document.body.style.overflow = ''; if (volta && volta.focus) volta.focus(); if (filme) filme.veem(); };
-    const tecla = function (e) { if (e.key === 'Escape') { e.stopPropagation(); sair(); } if (e.key === 'Tab') { e.preventDefault(); } };
-    d.addEventListener('click', sair);
-    document.addEventListener('keydown', tecla, true);
-    document.body.appendChild(d); document.body.style.overflow = 'hidden';
-    d.querySelector('button').focus();
-    if (w > largo) d.scrollLeft = Math.max(0, (f.x + f.w / 2) / 100 * w - largo / 2);
-    filme.veem();
+    filme = Tocador.montar(el('ajPalco'), {
+      lingua: Idioma.escolhido(), so: g.so, aparelho: aparelho, lista: document.querySelector('.aj-passos'), teclado: true,
+      passos: x.p.map((p, i) => ({ cena: g.passos[i][0], alvo: g.passos[i][1], titulo: p[0], html: rico(p[1]) })),
+      coberto: () => !!document.querySelector('.gaveta.aberta'),
+      aoTrocar: function (q) { if (!g.so) aparelho = q; el('ajDuas').classList.toggle('cel', q === 'cel'); },
+    });
+    aberto = id;
   }
 
   // ── quem escolhe o que desenhar ──────────────────────────────────────────
   function desenhar() {
     if (!X) return;
-    if (filme) filme.acabar();
+    if (filme) { filme.acabar(); filme = null; }
     document.title = t('aj.titulo') + ' · Lider Scale';
     const v = vista();
     if (v === 'pedidos') return ligado.pedidos();
@@ -348,25 +179,12 @@ const Guias = (function () {
     if (a && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey) { ev.preventDefault(); return ir(a.getAttribute('href') === './' ? window.location.pathname : a.getAttribute('href')); }
     if (alvo('[data-pedir]')) return ligado.pedir();
     if (alvo('#ajCopiar')) return copiar(alvo('#ajCopiar'));
-    if (!filme) return undefined;
-    const p = alvo('[data-passo]');
-    if (p) {
-      filme.irPara(Number(p.dataset.passo));
-      /* com a lista embaixo da tela, tocar num passo leva os olhos para a tela */
-      if (p.classList.contains('aj-passo') && window.matchMedia('(max-width: 1080px)').matches) el('ajMoldura').scrollIntoView({ block: 'start', behavior: calmo() ? 'auto' : 'smooth' });
-      return undefined;
-    }
-    const q = alvo('[data-aparelho]');
-    if (q) { aparelho = q.dataset.aparelho; const n = filme.passo(); const id = filme.id; const andava = filme.tocando(); comecarFilme(id, aparelho); filme.irPara(n); if (andava) filme.alternar(); return undefined; }
-    if (alvo('#ajAntes')) return filme.irPara(filme.passo() - 1);
-    if (alvo('#ajDepois')) return filme.irPara(filme.passo() + 1);
-    if (alvo('#ajTocar')) return filme.alternar();
-    if (alvo('#ajVidro') || alvo('#ajAmpliar')) return ampliar();
     return undefined;
   }
   async function copiar(b) {
     const s = b.querySelector('span');
-    const link = window.location.origin + window.location.pathname + '?guia=' + filme.id;
+    /* o link copiado e o da pagina publica: quem recebe pode nao ter conta */
+    const link = window.location.origin + window.AJUDA_ENDERECO(Idioma.escolhido(), aberto);
     try { await window.navigator.clipboard.writeText(link); s.textContent = ui('copiado'); } catch (e) { s.textContent = link; }
     setTimeout(function () { if (s.isConnected) s.textContent = ui('copiar'); }, 2600);
   }
@@ -380,7 +198,7 @@ const Guias = (function () {
   }
 
   return {
-    vista: vista, abas: abas, ir: ir,
+    vista: vista, guiaDoEndereco: guiaDoEndereco, abas: abas, ir: ir,
     respondidos: function (n) {
       const mudou = n !== respostas; respostas = n;
       const a = mudou && X && document.querySelector('.aj-abas');

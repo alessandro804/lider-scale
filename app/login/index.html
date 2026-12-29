@@ -827,6 +827,10 @@ el('btnTrocarSenha').addEventListener('click', async function(){
 window.Idioma.aplicar();
 window.Idioma.montarBotoes('seletorIdioma');
 
+/* ★★★ /app/login/?criar=1 abre direto em criar conta: e o endereco dos botoes
+   de criar conta do site e da ajuda publica. */
+if (new URLSearchParams(window.location.search).get('criar') === '1') mostrar('caixaCriar');
+
 /* ★★★ a mascara do codigo: so digito, e ela nao briga com quem cola o codigo
    do e-mail com espaco no meio. */
 el('recCodigo').addEventListener('input', function(){
