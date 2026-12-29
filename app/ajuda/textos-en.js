@@ -4,13 +4,12 @@ window.AJUDA_TEXTOS = {
   ui: {
     pergunta: 'How can we help?', sub: 'Pick a topic and follow the steps, with the real screen right beside them.',
     busca: 'Type what you want to do', mais_vistos: 'Most wanted', assuntos: 'All topics',
-    aba_guias: 'Step by step', aba_pedidos: 'My requests', passos: '{{n}} steps', passo_de: 'Step {{n}} of {{total}}',
+    aba_guias: 'Step by step', aba_pedidos: 'My requests', passos: '{{n}} steps',
     achou: 'Results for "{{x}}"', nada: 'No guide with those words', nada_sub: 'Try another word, or ask for help: support answers right here.',
-    voltar: 'Help center', quem: 'Who does this', todos: 'Everyone on the team', no_pc: 'On a computer', no_cel: 'On a phone',
-    tocar: 'Play', pausar: 'Pause', anterior: 'Previous step', proximo: 'Next step', ampliar: 'See the screen full size', fechar: 'Close',
+    voltar: 'Help center', quem: 'Who does this', todos: 'Everyone on the team',
     copiar: 'Copy link', copiado: 'Link copied', dica: 'Tip', atencao: 'Heads up', duvidas: 'Common questions', relacionados: 'See also',
     ainda: 'Still need help?', ainda_sub: 'Tell us what happened and support will answer on this same screen.', pedir: 'Ask for help', abrir_tela: 'Open this screen',
-    atualizado: 'Updated on {{dia}}', foto: 'System screen with step {{n}} marked: {{x}}', sem_guia: 'This guide no longer exists', sem_guia_sub: 'Look for the topic in the help center.',
+    atualizado: 'Updated on {{dia}}', sem_guia: 'This guide no longer exists', sem_guia_sub: 'Look for the topic in the help center.',
   },
   assuntos: {
     comecar: ['First steps', 'Set up the account and get to know the home screen.'],

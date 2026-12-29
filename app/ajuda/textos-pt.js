@@ -7,13 +7,12 @@ window.AJUDA_TEXTOS = {
   ui: {
     pergunta: 'Como podemos ajudar?', sub: 'Escolha um assunto e siga o passo a passo, com a tela de verdade ao lado.',
     busca: 'Escreva o que você quer fazer', mais_vistos: 'Mais procurados', assuntos: 'Todos os assuntos',
-    aba_guias: 'Passo a passo', aba_pedidos: 'Meus pedidos', passos: '{{n}} passos', passo_de: 'Passo {{n}} de {{total}}',
+    aba_guias: 'Passo a passo', aba_pedidos: 'Meus pedidos', passos: '{{n}} passos',
     achou: 'Resultados para "{{x}}"', nada: 'Nenhum guia com essas palavras', nada_sub: 'Tente outra palavra, ou peça ajuda: o suporte responde por aqui.',
-    voltar: 'Central de ajuda', quem: 'Quem faz', todos: 'Todos da equipe', no_pc: 'No computador', no_cel: 'No celular',
-    tocar: 'Tocar', pausar: 'Pausar', anterior: 'Passo anterior', proximo: 'Próximo passo', ampliar: 'Ver a tela em tamanho grande', fechar: 'Fechar',
+    voltar: 'Central de ajuda', quem: 'Quem faz', todos: 'Todos da equipe',
     copiar: 'Copiar o link', copiado: 'Link copiado', dica: 'Dica', atencao: 'Atenção', duvidas: 'Perguntas comuns', relacionados: 'Veja também',
     ainda: 'Ainda precisa de ajuda?', ainda_sub: 'Conte o que aconteceu e o suporte responde nesta mesma tela.', pedir: 'Pedir ajuda', abrir_tela: 'Abrir esta tela',
-    atualizado: 'Atualizado em {{dia}}', foto: 'Tela do sistema com o passo {{n}} marcado: {{x}}', sem_guia: 'Este guia não existe mais', sem_guia_sub: 'Procure pelo assunto na central de ajuda.',
+    atualizado: 'Atualizado em {{dia}}', sem_guia: 'Este guia não existe mais', sem_guia_sub: 'Procure pelo assunto na central de ajuda.',
   },
   assuntos: {
     comecar: ['Primeiros passos', 'Arrume a conta e conheça a tela inicial.'],

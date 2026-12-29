@@ -59,8 +59,8 @@ const Sessao = {
     return true;
   },
   // ★★★★ A VOLTA DEPOIS DO LOGIN, so para quem chegou de fora com um pedido na
-  //   mao (a ligacao com a Respondiva). Sem isto o login leva para o Inicio e o
-  //   pedido se perde. So vale um endereco DESTA tela, por quinze minutos e
+  //   mao (a ligacao com a Respondiva, ou os pedidos ao suporte). Sem isto o
+  //   login leva para o Inicio e o pedido se perde. So vale um endereco DESTAS telas, por quinze minutos e
   //   nesta aba: guardar qualquer endereco faria do nosso login um trampolim.
   guardarVolta() {
     sessionStorage.setItem('scale_volta', JSON.stringify({
@@ -70,7 +70,7 @@ const Sessao = {
   depoisDoLogin(padrao) {
     let v = null;
     try { v = JSON.parse(sessionStorage.getItem('scale_volta') || 'null'); } catch (e) { v = null; }
-    const vale = v && v.ate > Date.now() && /^\/app\/respondiva\/\?/.test(String(v.para));
+    const vale = v && v.ate > Date.now() && /^\/app\/(respondiva\/\?|ajuda\/\?pedidos=1$)/.test(String(v.para));
     return vale ? v.para : padrao;
   },
 };

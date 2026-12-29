@@ -1,0 +1,86 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   O TOCADOR · a tela do sistema que anda sozinha (assets/tocador.js)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★ CADA COR TEM UM VALOR DE RESERVA. No painel valem as variaveis dele, de
+   fundo escuro; no site, que nao as tem, vale a reserva, de fundo claro. */
+.aj-tocador, .aj-lupa{ box-sizing:border-box; }
+.aj-tocador *, .aj-lupa *{ box-sizing:border-box; }
+/* ── a tela ───────────────────────────────────────────────────────────────
+   ★★★★★ A TELA INTEIRA, SEMPRE. A foto nunca e cortada nem esticada: quem
+   precisa ver de perto amplia. E a tela do celular e foto de celular, tirada
+   num celular, com a moldura dele: nunca a do computador espremida. */
+.aj-moldura{ scroll-margin-top:calc(var(--alto-topo, 70px) + 10px); position:relative; border-radius:15px; background:#05030A; border:1px solid var(--borda-forte, #d9d3e8); box-shadow: var(--sombra-tocador, 0 24px 54px -12px rgba(50,20,110,.34)); overflow:hidden; }
+.aj-moldura.pc::before{ content:''; display:block; height:26px; background: radial-gradient(circle 4px at 17px 13px, #5b4a7f 98%, transparent) , radial-gradient(circle 4px at 32px 13px, #46386a 98%, transparent), radial-gradient(circle 4px at 47px 13px, #35294f 98%, transparent), #1B1330; }
+.aj-moldura.cel{ width:min(100%, 318px); margin:0 auto; border-radius:38px; border:9px solid #17102A; outline:1px solid var(--borda-forte, #d9d3e8); }
+.aj-vidro{ position:relative; overflow:hidden; aspect-ratio:1280/800; cursor:zoom-in; display:block; width:100%; padding:0; border:0; background: var(--fundo, #0A0612); }
+.aj-moldura.cel .aj-vidro{ aspect-ratio:390/800; }
+.aj-vidro img{ position:absolute; inset:0; width:100%; height:100%; display:block; opacity:0; transition:opacity .55s ease; }
+.aj-vidro img.vendo{ opacity:1; }
+.aj-alvo{
+  position:absolute; border-radius:11px; border:2px solid var(--violeta-300, #B288FC); pointer-events:none;
+  box-shadow:0 0 0 2400px rgba(8,4,16,.3), 0 0 22px rgba(148,88,252,.75);
+}
+.aj-vidro .aj-alvo, .aj-lupa-tela .aj-alvo{ transition:left .8s cubic-bezier(.22,.8,.24,1), top .8s cubic-bezier(.22,.8,.24,1), width .8s cubic-bezier(.22,.8,.24,1), height .8s cubic-bezier(.22,.8,.24,1); }
+.aj-alvo::after{ content:''; position:absolute; inset:-2px; border-radius:inherit; border:2px solid var(--violeta-300, #B288FC); animation: ajOnda 2.1s ease-out infinite; }
+@keyframes ajOnda{ 0%{ transform:scale(1); opacity:.9; } 70%, 100%{ transform:scale(1.09, 1.28); opacity:0; } }
+.aj-alvo i{
+  position:absolute; z-index:1; left:-19px; top:-19px; width:26px; height:26px; border-radius:50%; font-style:normal;
+  display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; color:#fff;
+  background: var(--violeta, #782CFB); border:2px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,.5);
+}
+.aj-alvo.cima i{ top:auto; bottom:-19px; }
+.aj-alvo.beira i{ left:auto; right:-19px; }
+.aj-alvo.beira.beira-d i{ right:4px; }
+.aj-mao{ position:absolute; width:26px; height:26px; margin:-3px 0 0 -5px; pointer-events:none; color:#fff; filter:drop-shadow(0 3px 5px rgba(0,0,0,.65)); transition:left 1s cubic-bezier(.3,.7,.2,1), top 1s cubic-bezier(.3,.7,.2,1); }
+.aj-mao svg{ display:block; }
+.aj-mao.toca svg{ animation: ajToque .5s ease; }
+.aj-moldura.cel .aj-mao{ width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:50%; background: rgba(255,255,255,.32); border:2px solid rgba(255,255,255,.85); }
+.aj-moldura.cel .aj-mao svg{ display:none; }
+.aj-moldura.cel .aj-mao.toca{ animation: ajToque .5s ease; }
+@keyframes ajToque{ 40%{ transform:scale(.74); } }
+
+.aj-controles{ display:flex; align-items:center; gap:8px; margin-top:13px; }
+.aj-ctl{ flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:40px; height:40px; padding:0; cursor:pointer; border-radius:50%; color: var(--texto-2, #52525b); background: var(--superficie-2, #fff); border:1px solid var(--borda, #e0dbec); transition: background .2s, border-color .2s, color .2s; }
+.aj-ctl:hover{ color: var(--texto, #18181b); background: var(--superficie-3, #f4f0fd); border-color: var(--borda-forte, #c9bfe4); }
+.aj-ctl:focus-visible, .aj-qual:focus-visible, .aj-vidro:focus-visible, .aj-trecho:focus-visible{ outline:3px solid rgba(120,44,251,.55); outline-offset:2px; }
+.aj-controles [data-acao="tocar"]{ background: var(--violeta, #782CFB); border-color: var(--violeta, #782CFB); color:#fff; }
+.aj-trechos{ flex:1; min-width:0; display:flex; gap:5px; }
+.aj-trecho{ flex:1; min-width:0; height:32px; padding:14px 0; border:0; background:none; cursor:pointer; }
+.aj-trecho span{ display:block; height:4px; border-radius:99px; background: var(--superficie-3, #e4deef); overflow:hidden; }
+.aj-trecho span::before{ content:''; display:block; height:100%; border-radius:99px; background: linear-gradient(90deg, var(--violeta-400, #9458FC), var(--violeta-200, #b288fc)); transform:scaleX(0); transform-origin:left; }
+.aj-trecho.passou span::before{ transform:scaleX(1); }
+.aj-trecho.agora span::before{ transform:scaleX(1); }
+.tocando .aj-trecho.agora span::before{ animation: ajAnda var(--tempo, 6s) linear both; }
+.parado .aj-trecho.agora span::before{ animation-play-state:paused; }
+@keyframes ajAnda{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+.aj-aparelho{ display:flex; justify-content:flex-end; gap:6px; margin-bottom:11px; }
+.aj-qual{ font:inherit; font-size:12.5px; font-weight:600; min-height:36px; padding:0 14px; border-radius:99px; cursor:pointer; color: var(--texto-2, #52525b); background: var(--superficie, #fff); border:1px solid var(--borda, #e0dbec); transition: background .2s, color .2s; }
+.aj-qual:hover{ border-color: var(--borda-forte, #c9bfe4); color: var(--texto, #18181b); }
+.aj-qual.ativa{ color:#fff; background: var(--violeta, #782CFB); border-color: var(--violeta, #782CFB); }
+
+/* ── ampliar ────────────────────────────────────────────────────────────── */
+.aj-lupa{ position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:52px 18px 22px; background: rgba(5,3,10,.92); overflow:auto; animation: ajChega .22s ease-out; }
+.aj-lupa-tela{ position:relative; flex:0 0 auto; margin:auto; overflow:hidden; border-radius:10px; }
+.aj-lupa-tela img{ display:block; width:100%; height:100%; }
+.aj-lupa .aj-ctl{ color:#fff; background:#1B1330; border-color:#3D2E5E; position:fixed; right:16px; top:14px; z-index:2; width:44px; height:44px; }
+@keyframes ajChega{ from{ opacity:0; } }
+
+/* o passo escrito embaixo da tela: sempre no telefone, e no computador so
+   quando nao ha lista ao lado */
+.aj-legenda{ margin-top:6px; padding:14px 16px; border-radius: var(--raio-p, 14px); background: var(--superficie-2, #fff); border:1px solid var(--violeta-700, #ddd0fe); min-height:104px; }
+.aj-legenda strong{ display:block; font-size:15px; line-height:1.35; margin-bottom:4px; color: var(--texto, #18181b); }
+.aj-legenda small{ display:block; font-size:11.5px; font-weight:650; color: var(--violeta-200, #5312c4); margin-bottom:5px; }
+.aj-legenda p{ margin:0; font-size:14px; line-height:1.55; color: var(--texto-2, #52525b); }
+@media (min-width: 1081px){ .aj-tocador:not(.com-legenda) .aj-legenda{ display:none; } }
+@media (max-width: 620px){ .aj-moldura.cel{ width:min(82%, 300px); } .aj-aparelho{ justify-content:center; } }
+@media (pointer: coarse){ .aj-ctl{ width:44px; height:44px; } .aj-trecho{ height:44px; padding:20px 0; } .aj-qual{ min-height:44px; } }
+@media (prefers-reduced-motion: reduce){
+  .aj-alvo::after, .aj-lupa, .aj-mao svg{ animation:none; }
+  .aj-vidro img, .aj-vidro .aj-alvo, .aj-mao{ transition:none; }
+}
+/* a primeira foto, ja no HTML da pagina, antes de o tocador chegar */
+@media (min-width: 761px){ .aj-moldura.auto::before{ content:''; display:block; height:26px; background:#1B1330; } }
+@media (max-width: 760px){
+  .aj-moldura.auto{ width:min(100%, 318px); margin:0 auto; border-radius:38px; border:9px solid #17102A; }
+  .aj-moldura.auto .aj-vidro{ aspect-ratio:390/800; }
+}
