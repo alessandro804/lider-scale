@@ -20,7 +20,8 @@ function totp(s, d) { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = '
   const rnd = 'qa-tela-2e-' + Date.now(), EMAIL = rnd + '@prova.local', SENHA = 'senha-de-prova';
   const doc = (() => { const n = Array.from({ length: 9 }, () => Math.floor(Math.random() * 9)); for (const t of [10, 11]) { let s = 0; for (let i = 0; i < t - 1; i++) s += n[i] * (t - i); n.push((s * 10) % 11 % 10); } return n.join(''); })();
   const cad = await fetch(API + '/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.1.' + (Date.now() % 250) + '.7' }, body: JSON.stringify({ nome: 'QA Tela', email: EMAIL, senha: SENHA, empresa: rnd, aceite_termos: true, telefone: '37999990120', documento: doc }) });
-  if (cad.status !== 200) { console.log('PULADA: nao nasceu conta de prova (' + cad.status + ')'); process.exit(0); }
+  // ★★★ com o e-mail ligado, o cadastro pede um codigo que esta suite nao recebe (leva 135)
+  if (cad.status !== 200 || !(await cad.json()).token) { console.log('PULADA: nao nasceu conta de prova (' + cad.status + '). O servidor de prova precisa estar sem BREVO_API_KEY'); process.exit(0); }
   const sv = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p.endsWith('/')) p += 'index.html'; const a = path.join(raiz(), p);
     if (!fs.existsSync(a) || fs.statSync(a).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TIPOS[path.extname(a)] || 'application/octet-stream' }); r.end(fs.readFileSync(a)); });
   await new Promise((r) => sv.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + sv.address().port;

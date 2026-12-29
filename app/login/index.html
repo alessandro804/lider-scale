@@ -275,6 +275,31 @@
         </div>
       </div>
 
+      <!-- ════════ O CODIGO QUE CONFIRMA O E-MAIL (leva 135) ════════ -->
+      <!-- ★★★★ A conta so nasce depois daqui: ate o codigo certo, nada foi
+           criado, e voltar deixa o formulario preenchido para corrigir. -->
+      <div id="caixaConfirmar" style="display:none">
+        <div class="login-subtitle" style="margin-bottom:10px" data-idioma="lg.conf_titulo">Confirme o seu e-mail</div>
+        <div id="erroConf"></div>
+        <div id="avisoConf"></div>
+        <p class="rec-explica"><span data-idioma="lg.conf_explica">Enviamos um codigo de 6 digitos para</span> <strong id="confPara" style="overflow-wrap:anywhere"></strong>. <span data-idioma="lg.conf_vale">Ele vale por 15 minutos. Confira tambem a caixa de spam.</span></p>
+        <div class="campo">
+          <label for="confCodigo" data-idioma="lg.rec_codigo">Codigo de 6 digitos</label>
+          <input type="text" id="confCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" class="campo-codigo">
+        </div>
+        <button class="btn btn-principal btn-bloco btn-login" id="btnConfirmar" data-idioma="lg.criar_btn">Criar minha conta</button>
+        <div class="forgot"><a href="#" id="linkReenviar" data-idioma="lg.rec_outro">Nao recebi o codigo, enviar de novo</a></div>
+        <div class="linha-rodape"><a href="#" id="linkVoltarDaConf" data-idioma="lg.conf_corrigir">Corrigir o e-mail</a></div>
+      </div>
+
+      <!-- ════════ A SENHA ANTERIOR CAIU (leva 135) ════════ -->
+      <div id="caixaPosse" style="display:none">
+        <div class="login-subtitle" style="margin-bottom:10px" data-idioma="lg.posse_titulo">Este e-mail ja tinha um acesso</div>
+        <p class="rec-explica" id="posseEmpresa" style="overflow-wrap:anywhere"></p>
+        <p class="rec-explica" data-idioma="lg.posse_explica">A senha anterior foi cancelada, porque ninguem tinha confirmado este e-mail. Continue entrando pelo Google ou crie uma senha nova em Esqueci minha senha.</p>
+        <button class="btn btn-principal btn-bloco btn-login" id="btnPosse" data-idioma="lg.posse_continuar">Continuar</button>
+      </div>
+
       <!-- ════════ CRIAR CONTA ════════ -->
       <div id="caixaCriar" style="display:none">
         <div class="login-subtitle" style="margin-bottom:10px" data-idioma="lg.crie">Crie sua conta</div>
@@ -368,7 +393,7 @@
 <script src="../assets/espera.js"></script>
 <script src="../assets/sessao.js"></script>
 <script src="../assets/aviso.js" defer></script>
-<script src="../assets/idioma.js"></script>
+<script src="../assets/idioma.js?v=20261229-codigo"></script>
 <script>
 'use strict';
 
@@ -412,11 +437,11 @@ document.querySelectorAll('.olho').forEach(function (b) {
    e uma `mostrarRecuperar(true)` separadas, abrir uma nao fecharia a outra, e
    duas caixas apareceriam juntas no mesmo cartao. Dizer QUAL abrir nao deixa
    esse estado existir. */
-const CAIXAS = ['caixaEntrar', 'caixaCriar', 'caixaRecuperar', 'caixaSegundo'];
-const PRIMEIRO_CAMPO = { caixaEntrar:'email', caixaCriar:'cadNome', caixaRecuperar:'recEmail', caixaSegundo:'segCodigo' };
+const CAIXAS = ['caixaEntrar', 'caixaCriar', 'caixaRecuperar', 'caixaSegundo', 'caixaConfirmar', 'caixaPosse'];
+const PRIMEIRO_CAMPO = { caixaEntrar:'email', caixaCriar:'cadNome', caixaRecuperar:'recEmail', caixaSegundo:'segCodigo', caixaConfirmar:'confCodigo', caixaPosse:'btnPosse' };
 function mostrar(qual){
   CAIXAS.forEach(function(c){ el(c).style.display = (c === qual) ? '' : 'none'; });
-  limpar('erroEntrar'); limpar('erroCriar'); limpar('erroRec'); limpar('avisoRec'); limpar('erroSegundo');
+  limpar('erroEntrar'); limpar('erroCriar'); limpar('erroRec'); limpar('avisoRec'); limpar('erroSegundo'); limpar('erroConf'); limpar('avisoConf');
   const campo = el(PRIMEIRO_CAMPO[qual]);
   if (campo) campo.focus();
 }
@@ -447,9 +472,9 @@ el('cadDocumento').addEventListener('input', function(){
 /* ── a segunda etapa ───────────────────────────────────────────────────── */
 /* ★★★★ AS TRES ENTRADAS CAEM AQUI (senha, Google e depois de trocar a senha):
    o servidor responde `segundo_passo` e nao manda sessao nenhuma. */
-let desafio = null;
+let desafio = null, senhaCaiu = false;
 function pedirSegundo(r){
-  desafio = r.desafio; reserva(false); el('segCodigo').value = '';
+  desafio = r.desafio; senhaCaiu = !!r.senha_cancelada; reserva(false); el('segCodigo').value = '';
   ocupado(el('btnEntrar'), false, t('lg.entrar')); mostrar('caixaSegundo');
 }
 function reserva(sim){
@@ -466,13 +491,23 @@ async function segundo(){
   try {
     const r = await chamar('/auth/segundo-passo', { method:'POST', body: JSON.stringify({ desafio, codigo }) });
     Sessao.guardar(r.token, r.usuario);
-    window.location.href = r.completar ? '../completar/' : Sessao.depoisDoLogin('/app/');
+    seguir(r.completar ? '../completar/' : Sessao.depoisDoLogin('/app/'), senhaCaiu);
   } catch (e) {
     ocupado(el('btnSegundo'), false, t('lg.entrar'));
     if (e.dados && e.dados.recomecar) { mostrar('caixaEntrar'); el('senha').value = ''; return erro('erroEntrar', e.message); }
     erro('erroSegundo', e.message); el('segCodigo').value = ''; el('segCodigo').focus();
   }
 }
+/* ★★★★ Quem entrou pelo Google num acesso que outra pessoa criou precisa saber
+   em que empresa caiu, antes de cair nela. */
+let destino = '/app/';
+function seguir(para, avisar, empresa){
+  if (!avisar) { window.location.href = para; return; }
+  destino = para;
+  el('posseEmpresa').textContent = empresa ? t('lg.posse_empresa') + ' ' + empresa + '.' : '';
+  mostrar('caixaPosse');
+}
+el('btnPosse').addEventListener('click', function(){ window.location.href = destino; });
 el('btnSegundo').addEventListener('click', segundo);
 el('segCodigo').addEventListener('keydown', e => { if (e.key === 'Enter') segundo(); });
 el('linkReserva').addEventListener('click', function(e){ e.preventDefault(); reserva(!el('segCodigo').dataset.reserva); el('segCodigo').focus(); });
@@ -525,18 +560,60 @@ async function criar(){
   if (corpo.senha.length < 6) return erro('erroCriar', t('lg.senha_curta'));
   if (!corpo.aceite_termos) return erro('erroCriar', t('lg.falta_termos'));
 
-  ocupado(el('btnCriar'), true, t('lg.criando'));
+  ocupado(el('btnCriar'), true, t('lg.conf_conferindo'));
   try {
     const r = await chamar('/cadastro', { method:'POST', body: JSON.stringify(corpo) });
-    esquecerOrigem();
-    Sessao.guardar(r.token, r.usuario);
-    window.location.href = Sessao.depoisDoLogin('/app/?bemvindo=1');
+    if (r.confirmar_email) {
+      cadastroPendente = corpo;
+      ocupado(el('btnCriar'), false, t('lg.criar_btn'));
+      el('confPara').textContent = corpo.email; el('confCodigo').value = '';
+      return mostrar('caixaConfirmar');
+    }
+    contaCriada(r);
   } catch (e) {
     erro('erroCriar', e.message);
     ocupado(el('btnCriar'), false, t('lg.criar_btn'));
   }
 }
 el('btnCriar').addEventListener('click', criar);
+
+function contaCriada(r){
+  cadastroPendente = null;
+  esquecerOrigem();
+  Sessao.guardar(r.token, r.usuario);
+  window.location.href = Sessao.depoisDoLogin('/app/?bemvindo=1');
+}
+
+/* ── confirmar o e-mail: os mesmos dados, agora com o codigo ───────────── */
+let cadastroPendente = null;
+async function confirmarEmail(){
+  limpar('erroConf'); limpar('avisoConf');
+  const codigo = el('confCodigo').value.replace(/\D/g,'');
+  if (codigo.length !== 6) return erro('erroConf', t('lg.rec_codigo_curto'));
+  ocupado(el('btnConfirmar'), true, t('lg.criando'));
+  try {
+    contaCriada(await chamar('/cadastro', { method:'POST', body: JSON.stringify(Object.assign({}, cadastroPendente, { codigo })) }));
+  } catch (e) {
+    ocupado(el('btnConfirmar'), false, t('lg.criar_btn'));
+    erro('erroConf', e.message); el('confCodigo').value = ''; el('confCodigo').focus();
+  }
+}
+let reenviando = false;
+async function reenviarCodigo(){
+  if (reenviando) return;
+  reenviando = true;
+  limpar('erroConf'); recado('avisoConf', t('lg.rec_enviando'));
+  try {
+    await chamar('/cadastro', { method:'POST', body: JSON.stringify(cadastroPendente) });
+    recado('avisoConf', t('lg.conf_reenviado')); el('confCodigo').value = ''; el('confCodigo').focus();
+  } catch (e) { limpar('avisoConf'); erro('erroConf', e.message); }
+  finally { reenviando = false; }
+}
+el('btnConfirmar').addEventListener('click', confirmarEmail);
+el('confCodigo').addEventListener('keydown', e => { if (e.key === 'Enter') confirmarEmail(); });
+el('confCodigo').addEventListener('input', function(){ this.value = this.value.replace(/\D/g,'').slice(0,6); });
+el('linkReenviar').addEventListener('click', function(e){ e.preventDefault(); reenviarCodigo(); });
+el('linkVoltarDaConf').addEventListener('click', function(e){ e.preventDefault(); mostrar('caixaCriar'); el('cadEmail').focus(); });
 
 /* ── o que ainda nao esta ligado ───────────────────────────────────────── */
 /* ★★★ O botao do Google fica VISIVEL e desligado, nao escondido: assim o
@@ -642,7 +719,7 @@ async function entrarComGoogle(resposta){
     Sessao.guardar(r.token, r.usuario);
     // ★★★ quem veio do Google ainda nao tem documento nem celular: a tela
     //   seguinte pede isso antes de soltar a pessoa no sistema.
-    window.location.href = r.completar ? '../completar/' : Sessao.depoisDoLogin('../');
+    seguir(r.completar ? '../completar/' : Sessao.depoisDoLogin('../'), r.senha_cancelada, r.conta && r.conta.nome);
   } catch (e) {
     erro(onde, e.message);
   }
