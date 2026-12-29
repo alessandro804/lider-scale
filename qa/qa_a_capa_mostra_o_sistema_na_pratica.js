@@ -57,7 +57,8 @@ const servidor = http.createServer(function (q, r) {
   const base = 'http://localhost:' + servidor.address().port;
   const nav = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
-    for (const l of Object.keys(LINGUAS)) for (const [nome, largo] of [['computador', 1280], ['tablet', 820], ['celular', 390], ['celular estreito', 340]]) {
+    // tres linguas por vez: o filme anda devagar de proposito, e esperar um a um levaria minutos
+    for (const [nome, largo] of [['computador', 1280], ['tablet', 820], ['celular', 390], ['celular estreito', 340]]) await Promise.all(Object.keys(LINGUAS).map(async function (l) {
       const c = await nav.newContext({ viewport: { width: largo, height: 844 }, locale: { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }[l] });
       const p = await c.newPage(); const erros = [];
       p.on('pageerror', (e) => erros.push(e.message));
@@ -77,7 +78,7 @@ const servidor = http.createServer(function (q, r) {
       }
       ok(l + ', ' + nome + ': sem erro e sem arquivo faltando', !erros.length, erros);
       await c.close();
-    }
+    }));
     const c = await nav.newContext({ viewport: { width: 1280, height: 844 }, locale: 'pt-BR' });
     const p = await c.newPage();
     await p.route('**/assets/tocador.js*', (r) => r.abort());

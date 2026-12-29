@@ -8,7 +8,7 @@
 .hero-texto{ position:relative; max-width:860px; margin:0 auto; text-align:center; }
 .hero .hero-tese{ margin-left:auto; margin-right:auto; }
 .hero .hero-botoes, .hero .hero-selos{ justify-content:center; }
-.hero-palco{ position:relative; max-width:1040px; margin:52px auto 0; }
+.hero-palco{ position:relative; max-width:940px; margin:48px auto 0; }
 .hero-palco::before{ content:''; position:absolute; inset:6% -4% -5%; border-radius:50%; background:radial-gradient(closest-side, rgba(115,43,251,.3), transparent); filter:blur(30px); pointer-events:none; }
 .hero-palco .cena{ position:absolute; inset:0; min-height:0; background:none; border:0; box-shadow:none; }
 .hero-palco .filme{ transition:opacity .8s var(--curva), transform .8s var(--curva); }
@@ -20,6 +20,9 @@
 /* ── o filme ────────────────────────────────────────────────────────────── */
 .filme{ position:relative; min-width:0; }
 .filme > picture img{ width:100%; height:auto; border-radius:15px; border:1px solid #2a2140; box-shadow:0 22px 60px rgba(24,12,56,.28); }
+
+/* a legenda guarda o lugar de duas linhas: a pagina nao pode pular a cada passo */
+@media (max-width:760px){ .filme .aj-legenda{ min-height:122px; } }
 
 /* ── os capitulos ───────────────────────────────────────────────────────── */
 .capitulos{ display:grid; gap:112px; margin-top:68px; }
