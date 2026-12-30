@@ -49,18 +49,11 @@ const MENU = [
   // ★★★ Conexoes fica em CONFIGURACAO e e so do dono: conectar o WhatsApp da
   //   conta e decisao de quem responde por ela, nao de quem usa o canal.
   { id:'conexoes',      papeis:['super_adm','dono'] },
-  // ★★★★★ RECEBIMENTO (leva 40) FICA AO LADO DE CONEXOES, e pelo mesmo
-  //   motivo: as duas respondem "a que esta conta esta ligada". A diferenca
-  //   e que o WhatsApp e de toda conta e o recebimento e de UMA, entao o
-  //   item traz uma condicao, e nao so papel.
-  // ★★★★ A CONDICAO EXISTE PARA O ITEM NAO SER PORTA PARA LUGAR NENHUM. Sem
-  //   ela, todo dono de conta cliente veria "Recebimento" e levaria 403 ao
-  //   clicar: item que recusa e pior que item ausente, porque a pessoa acha
-  //   que perdeu um acesso que nunca teve.
-  // ★★★ E ELA NAO E A TRANCA, e conforto. A tranca e o servidor, que exige
-  //   dono E a marca na conta na entrada do roteador.
-  { id:'recebimento',   papeis:['dono'],
-    se: function (u) { return u && u.cuida_do_recebimento === true; } },
+  // ★★★★★ RECEBIMENTO FICA AO LADO DE CONEXOES, e pelo mesmo motivo: as duas
+  //   respondem "a que esta conta esta ligada". Da leva 40 a 135 so a conta da
+  //   casa via o item; desde a 136 todo dono liga aqui a conta que recebe o
+  //   sinal dos clientes dele, e a tela mostra a cara certa de cada um.
+  { id:'recebimento',   papeis:['dono'] },
   // ★★★ Equipe e de quem ADMINISTRA a conta: dar e tirar acesso e decisao de
   //   quem responde por ela, pelo mesmo motivo das Conexoes logo acima.
   { id:'equipe',        papeis:['super_adm','dono'] },

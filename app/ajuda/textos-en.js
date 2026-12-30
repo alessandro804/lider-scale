@@ -127,14 +127,15 @@ window.AJUDA_TEXTOS = {
       ['Send it', 'Click [[prop.montar_enviar]]. The client gets it on WhatsApp, and the link appears for you to copy.'] ],
       d: 'The system reminds the client by itself until the proposal expires, and stops the moment they accept.',
       f: [['I sent the wrong price. How do I fix it?', 'Build it again inside the same deal. The new version replaces the old one, which stays as history.'], ['The client has no WhatsApp on file', 'Copy the link and send it wherever you two talk.']] },
-    'acompanhar-proposta': { t: 'Follow the answer and charge the deposit', r: 'Know if the client opened it, if they accepted, and create the Pix on the same screen.', p: [
+    'acompanhar-proposta': { t: 'Follow the answer and charge', r: 'Know if the client opened it, if they accepted, and charge the deposit and the balance on the same screen.', p: [
       ['Choose the tab', 'In [[menu.propostas]] they are split into sent, drafts, accepted and closed.'],
       ['Open the proposal', 'Click the row. Search finds it by client, company or deal.'],
       ['Send the link again', 'The [[pl.copiar]] button is beside the link. Right above it you see how many times the client opened it.'],
       ['Wait for the acceptance', 'The [[fe.titulo]] box shows where things stand. It updates by itself when the client accepts.'],
-      ['Charge the deposit', 'Once accepted, click [[fe.cobrar_pix]] or [[fe.cobrar_cartao]] and send the code to the client.'] ],
+      ['Charge the deposit', 'Once accepted, click [[fe.cobrar_pix]] or [[fe.cobrar_cartao]] and send the code to the client.'],
+      ['Charge the next installments', 'Once the deposit is in, the next installment shows in the same box. Click [[fe.cobrar_saldo_pix]] when the agreed time comes.'] ],
       a: 'The deposit only counts as received when the payment is confirmed. There is no marking it paid by hand.',
-      f: [['The client says they paid and nothing changed', 'Confirmation usually takes a few minutes. If it goes past an hour, ask for help with the client name.'], ['Where do I see what was accepted?', 'In the Accepted tab, with who accepted, the day and the time.']] },
+      f: [['There is no charge button', 'The receiving account is not connected yet. The account owner connects it in [[menu.recebimento]].'], ['The client says they paid and nothing changed', 'Confirmation usually takes a few minutes. If it goes past an hour, ask for help with the client name.'], ['Where do I see what was accepted?', 'In the Accepted tab, with who accepted, the day and the time.']] },
     'o-que-o-cliente-ve': { t: 'What the client sees and signs', r: 'The pages they open from the link, with no sign-up and no password.', p: [
       ['They read the proposal', 'Items, total, payment steps and deadline, in the language they choose. It can be downloaded as a PDF.'],
       ['They identify themselves', 'They type their full name and tax ID, and confirm they read it.'],
@@ -211,6 +212,15 @@ window.AJUDA_TEXTOS = {
       ['Decide about first contact', 'Here you allow or lock the first message to people who never talked to your company.'] ],
       a: 'Keep the phone on and online. If its WhatsApp is disconnected, notices stop until you connect again.',
       f: [['The number dropped. What do I do?', 'Connect again and scan the code with the same phone.'], ['Can I use one number for everything?', 'You can, but a block caused by prospecting also takes down client notices.']] },
+    'receber-dos-clientes': { t: 'Get paid by clients in your own account', r: 'Connect your Asaas account, and the deposit and installments go straight to it.', p: [
+      ['Create the key at Asaas', 'The step by step is in [[menu.recebimento]]. At Asaas, open Integrações and then Chaves de API, and create a key with no expiry date.'],
+      ['Paste the key', 'Asaas shows the key only once. Copy it whole and paste it in this field.'],
+      ['Confirm with your password', 'It is the password you use to sign in to Lider Scale. It makes sure you are the one choosing where the money goes.'],
+      ['Connect', 'Click [[rec.l_ligar]]. The system checks the key with Asaas and sets up the payment notices.'],
+      ['Check whenever you want', 'The [[rec.l_conferir]] button shows if everything is fine and repairs stopped notices.'] ],
+      a: 'Never send the key by message, not even to support. It should only be pasted on this screen.',
+      d: 'Also register a Pix key at Asaas, in Pix and then Minhas chaves. Asaas itself recommends it, so the code always works.',
+      f: [['Does the money go through Lider Scale?', 'No. It lands in your Asaas account, with the fees of your contract with them.'], ['I changed the key. What about what I already charged?', 'It keeps being followed in the previous account until the client pays or the charge expires.'], ['The screen says the key stopped', 'It was deleted or disabled at Asaas. Create another one and click [[rec.l_trocar]].']] },
     'equipe': { t: 'Add your team', r: 'Each person with their own access, seeing only what they need.', p: [
       ['Add the person', 'In [[menu.equipe]], click [[eq.novo]].'],
       ['Type the right email', 'It is how the person signs in. Check it letter by letter.'],
@@ -220,13 +230,15 @@ window.AJUDA_TEXTOS = {
       ['Change it when needed', 'Click the person to change the role, set another password or turn off access.'] ],
       a: 'When someone leaves the company, turn off their access the same day. Open sessions end right away and the history stays.',
       f: [['Is there a limit of people?', 'It depends on your Lider Scale plan. The screen shows how many seats are in use.'], ['Can a seller see everything?', 'Yes, if you mark that they follow the whole account.']] },
-    'comissoes': { t: 'Check and pay commissions', r: 'A commission appears when the money comes in, already worked out.', p: [
+    'comissoes': { t: 'Set, check and pay commissions', r: 'You write the rule once, and the commission appears when the money comes in.', p: [
+      ['Choose who gets it, and when', 'In [[menu.comissoes]], open the [[com.aba_regras]] tab and choose one of the situations. Only the account owner writes rules.'],
+      ['Write the amount and save', 'Enter the percentage or the amount in reais and click [[com.rg_salvar]]. You can have a rule for a single product.'],
       ['See what is due', 'In [[menu.comissoes]], the total per person is at the top and each row shows where it came from.'],
       ['Mark what was paid', 'After you transfer the money, click [[com.pagar]].'],
       ['Adjust when two people shared it', 'With [[com.ajustar]] you pass part of the amount to someone else. The reason is kept.'],
       ['Look up what was paid', 'The [[com.aba_pagas]] tab keeps the day of each payment. You can undo a mistake.'] ],
       d: 'Each seller sees only their own commission.',
-      f: [['The sale closed and no commission appeared', 'It is created when the client\'s payment is confirmed, not on acceptance.'], ['How do I change the percentage?', 'Ask through help. The new rule applies to the next sales and never changes what was already worked out.']] },
+      f: [['The sale closed and no commission appeared', 'It is created when the client\'s payment is confirmed, not on acceptance.'], ['How do I change the percentage?', 'Save the same rule with the new value. It applies from now on and never changes what was already worked out.']] },
     'plano': { t: 'See and pay for your plan', r: 'What you pay for Lider Scale, until when it is valid and how to renew.', p: [
       ['Open your plan', 'Click your initials and then [[pessoa.planos]].'],
       ['Check the amount', 'The screen shows the plan, extra people and until when the subscription is paid.'],

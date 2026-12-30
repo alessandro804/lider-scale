@@ -11,6 +11,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/base.css">
 <link rel="stylesheet" href="../assets/painel.css">
+<style>
+.rl-passos{ margin:14px 0 18px; padding-left:20px; font-size:13.5px; line-height:1.65; color: var(--texto-2); }
+.rl-passos li{ margin-bottom:6px; }
+.rl-passos a{ color: var(--violeta-200); }
+.rl-topo{ display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:14px; }
+.rl-botoes{ display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+.rl-pergunta{ margin-top:14px; padding:14px; border:1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--fundo); font-size:13.5px; line-height:1.55; }
+.rl-nota{ font-size:12.5px; color: var(--texto-3); line-height:1.55; margin-top:12px; }
+</style>
 </head>
 <body>
 
@@ -45,9 +54,12 @@
    EMPRESA. A tela mudou de PESSOA, nao de conta: o certificado continua
    sendo um so, de quem recebe.
 
-   ★★★★★ O SERVIDOR E A PROTECAO, NAO ESTA TELA. Quem abre aqui tem de ser
-   dono E estar na conta marcada como a que cuida do recebimento. As duas
-   coisas sao conferidas na entrada do roteador; o menu esconder o item e
+   ★★★★★ DESDE A LEVA 136 ELA E DE TODO DONO, E TEM DUAS CARAS. O servidor diz
+   qual: a conta da casa ve o certificado do banco; as outras ligam a propria
+   conta do Asaas, e o sinal do cliente delas cai la, que e o que o site
+   promete. O certificado continua fechado para quem nao e da casa.
+
+   ★★★★★ O SERVIDOR E A PROTECAO, NAO ESTA TELA. O menu esconder o item e
    conforto, nunca tranca.
 
    ★★★★★ O ARQUIVO SOBE, MAS NUNCA DESCE. Nenhuma rota devolve o certificado
@@ -369,6 +381,163 @@ async function testar(avisarAntes) {
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   A CONTA QUE LIGA O PROPRIO ASAAS (leva 136)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ A CHAVE SOBE E NUNCA DESCE, como o certificado: a tela mostra so os
+   quatro ultimos caracteres, que e o que deixa a pessoa reconhecer qual chave
+   esta em uso no painel do Asaas.
+
+   ★★★★ O QUE FOI DIGITADO SOBREVIVE A UMA RECUSA, menos a senha: chave e longa
+   e so aparece uma vez no Asaas, e perde-la por uma senha errada manda a
+   pessoa gerar outra. */
+let propria = null;               /* o estado da ligacao desta conta */
+let trocando = false;
+let perguntando = false;
+let chaveDigitada = '';
+
+/* ★★★★ O motivo que o provedor deu sem codigo nosso aparece como veio. */
+const ERROS_DA_LIGACAO = {
+  'sem-chave': 'rec.e_sem_chave', 'chave-torta': 'rec.e_torta', 'chave-de-teste': 'rec.e_teste',
+  'chave-recusada': 'rec.e_recusada', 'chave-sem-permissao': 'rec.e_permissao', 'provedor-fora': 'rec.e_fora',
+  'senha-errada': 'rec.e_senha', 'muitas-tentativas': 'rec.e_muitas', 'chave-perdida': 'rec.e_perdida',
+  'desligado': 'rec.e_desligado',
+};
+function motivoDaLigacao(e) {
+  const chave = ERROS_DA_LIGACAO[e && e.dados && e.dados.codigo];
+  return chave ? t(chave) : e.message;
+}
+
+function formularioDaChave(l) {
+  return '<div class="cartao">' +
+    '<div class="cartao-titulo">' + t(l ? 'rec.l_trocar_tit' : 'rec.l_ligar_tit') + '</div>' +
+    '<div class="cartao-sub">' + t(l ? 'rec.l_trocar_sub' : 'rec.l_ligar_sub') + '</div>' +
+    '<ol class="rl-passos">' +
+      '<li>' + t('rec.l_p1') + ' <a href="https://www.asaas.com/" target="_blank" rel="noopener">asaas.com</a>. ' + t('rec.l_p1b') + '</li>' +
+      '<li>' + t('rec.l_p2') + '</li><li>' + t('rec.l_p3') + '</li><li>' + t('rec.l_p4') + '</li>' +
+    '</ol>' +
+    '<form id="formChave" autocomplete="off">' +
+      '<div class="campo"><label for="chaveAsaas">' + t('rec.l_chave') + '</label>' +
+        '<input type="password" id="chaveAsaas" autocomplete="new-password" autocapitalize="off" spellcheck="false" value="' + esc(chaveDigitada) + '">' +
+        '<div class="ajuda">' + t('rec.l_chave_ajuda') + '</div></div>' +
+      (propria.pede_senha
+        ? '<div class="campo"><label for="senhaMinha">' + t('rec.l_senha') + '</label>' +
+          '<input type="password" id="senhaMinha" autocomplete="current-password" data-sem-pergunta>' +
+          '<div class="ajuda">' + t('rec.l_senha_ajuda') + '</div></div>'
+        : '') +
+      '<div class="rl-botoes" style="margin-top:0">' +
+        '<button type="submit" class="btn btn-principal" id="btLigar"' + (ocupado ? ' disabled' : '') + '>' +
+          (ocupado === 'ligando' ? t('rec.l_ligando') : t(l ? 'rec.l_trocar' : 'rec.l_ligar')) + '</button>' +
+        (l ? '<button type="button" class="btn btn-fantasma" id="btDesistir">' + t('rec.l_cancelar') + '</button>' : '') +
+      '</div>' +
+    '</form></div>';
+}
+
+function cartaoDaLigacao(l) {
+  let html = '';
+  if (l.falha) html += caixa('erro', null, t(ERROS_DA_LIGACAO[l.falha] || 'rec.e_recusada') + ' ' + t('rec.l_falha_fazer'));
+  if (l.pix_com_chave === false) html += caixa('atencao', t('rec.l_pix_tit'), t('rec.l_pix_sub'));
+  html += '<div class="cartao">' +
+    '<div class="rl-topo"><div class="cartao-titulo" style="margin:0">' + t('rec.l_conta') + '</div>' +
+      '<span class="etiqueta ' + (l.falha ? 'et-recusada' : 'et-aceita') + '">' + t(l.falha ? 'rec.l_parada' : 'rec.l_ligada') + '</span></div>' +
+    '<div class="dados">' +
+      linha(t('rec.titular'), l.titular || TRACO) +
+      linha(t('rec.l_final'), '•••• ' + l.chave_final) +
+      linha(t('rec.l_desde'), emDataHora(l.ligado_em)) +
+      linha(t('rec.l_conferida'), emDataHora(l.conferido_em)) +
+    '</div>' +
+    '<div class="rl-botoes">' +
+      '<button type="button" class="btn btn-secundario" id="btConferirConta"' + (ocupado ? ' disabled' : '') + '>' +
+        icone(ICO.raio) + (ocupado === 'conferindo' ? t('rec.conferindo') : t('rec.l_conferir')) + '</button>' +
+      (trocando ? '' : '<button type="button" class="btn btn-secundario" id="btTrocar">' + t('rec.l_trocar') + '</button>') +
+      '<button type="button" class="btn btn-fantasma" id="btDesligar">' + t('rec.l_desligar') + '</button>' +
+    '</div>' +
+    (perguntando
+      ? '<div class="rl-pergunta" role="group">' + t('rec.l_desligar_pergunta') +
+        '<div class="rl-botoes"><button type="button" class="btn btn-perigo" id="btDesligarSim"' + (ocupado ? ' disabled' : '') + '>' +
+          t('rec.l_desligar_sim') + '</button><button type="button" class="btn btn-secundario" id="btDesligarNao">' + t('rec.l_cancelar') + '</button></div></div>'
+      : '') +
+    '<div class="rl-nota">' + t('rec.l_nota') + '</div>' +
+  '</div>';
+  return html;
+}
+
+function desenharPropria() {
+  const l = propria.ligacao;
+  let html = '<div class="faixa-painel"><h2>' + t('rec.titulo') + '</h2><p>' + t('rec.l_sub') + '</p></div>';
+  /* ★★★ chave parada ja tem a propria caixa, com o que fazer: a mesma recusa
+     escrita duas vezes, uma em cima da outra, parece dois problemas */
+  if (erro && !(l && l.falha && !trocando)) html += caixa('erro', null, erro);
+  if (recado) html += caixa(recado.tom, null, recado.texto);
+  if (l) html += cartaoDaLigacao(l);
+  if (!l || trocando) html += formularioDaChave(l);
+  if ((propria.anteriores || []).length) {
+    html += '<div class="cartao"><div class="cartao-titulo">' + t('rec.l_anteriores') + '</div><div class="dados" style="margin-top:12px">' +
+      propria.anteriores.map(function (a) {
+        return linha((a.titular ? a.titular + ' ' : '') + '•••• ' + a.chave_final, t('rec.l_ate').replace('{{dia}}', emData(a.encerrado_em)), 'fraco');
+      }).join('') + '</div></div>';
+  }
+  el('area').innerHTML = html;
+
+  const ao = function (id, evento, fn) { const b = el(id); if (b) b.addEventListener(evento, fn); };
+  ao('chaveAsaas', 'input', function () { chaveDigitada = this.value; });
+  ao('formChave', 'submit', function (ev) { ev.preventDefault(); ligarPropria(); });
+  ao('btDesistir', 'click', function () { trocando = false; chaveDigitada = ''; erro = ''; desenharPropria(); });
+  ao('btTrocar', 'click', function () { trocando = true; perguntando = false; erro = ''; recado = null; desenharPropria(); el('chaveAsaas').focus(); });
+  ao('btConferirConta', 'click', function () {
+    noServidor('conferindo', '/recebimento/conta/conferir', {}, function (d) { return t(d.consertou ? 'rec.l_consertou' : 'rec.l_conferiu'); });
+  });
+  ao('btDesligar', 'click', function () { perguntando = true; trocando = false; desenharPropria(); el('btDesligarNao').focus(); });
+  ao('btDesligarNao', 'click', function () { perguntando = false; desenharPropria(); });
+  ao('btDesligarSim', 'click', function () {
+    noServidor('desligando', '/recebimento/conta/desligar', {}, function () { return t('rec.l_desligou'); });
+  });
+}
+
+function ligarPropria() {
+  const chave = chaveDigitada.trim();
+  const senha = el('senhaMinha') ? el('senhaMinha').value : '';
+  recado = null;
+  if (!chave) { erro = t('rec.e_sem_chave'); desenharPropria(); return; }
+  if (propria.pede_senha && !senha) { erro = t('rec.l_falta_senha'); desenharPropria(); el('senhaMinha').focus(); return; }
+  noServidor('ligando', '/recebimento/conta', { chave: chave, senha: senha }, function () { return t('rec.l_ligou'); });
+}
+
+async function noServidor(que, caminho, corpo, frase) {
+  erro = ''; recado = null; ocupado = que; desenharPropria();
+  try {
+    /* o Asaas responde devagar as vezes, e cortar no meio deixaria a chave
+       ligada com a tela dizendo que falhou */
+    const d = await chamar(caminho, { method: 'POST', body: JSON.stringify(corpo), tempo: 60000 });
+    propria = d.recebimento;
+    trocando = false; perguntando = false; chaveDigitada = '';
+    recado = { tom: 'certo', texto: frase(d) };
+  } catch (e) {
+    erro = motivoDaLigacao(e);
+    /* a conferida pode ter descoberto a chave recusada: o cartao mostra */
+    if (que === 'conferindo') {
+      try { propria = (await chamar('/recebimento/conta', { quieto: true })).recebimento; } catch (outro) { /* fica o de antes */ }
+    }
+  }
+  ocupado = '';
+  desenharPropria();
+}
+
+async function abrirATela() {
+  let r;
+  try { r = (await chamar('/recebimento/conta')).recebimento; }
+  catch (e) {
+    el('area').innerHTML = caixa('erro', null, e.message);
+    return;
+  }
+  /* resposta sem o estado nao autoriza dizer "ligue a sua conta": quem ja ligou
+     acharia que perdeu a ligacao */
+  if (!r) { el('area').innerHTML = caixa('erro', null, t('rec.l_nao_abriu')); return; }
+  if (r.casa) return carregar(true);
+  propria = r;
+  desenharPropria();
+}
+
 /* ── carregar ──────────────────────────────────────────────────────────── */
 async function carregar(redesenhar) {
   try {
@@ -385,7 +554,7 @@ async function carregar(redesenhar) {
   }
 }
 
-carregar(true);
+abrirATela();
 </script>
 </body>
 </html>

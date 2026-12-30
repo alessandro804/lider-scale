@@ -96,6 +96,10 @@
   background: var(--fundo); border:1px solid var(--borda);
   border-radius: var(--raio-p); padding:9px 11px; text-align:left;
 }
+.pl-entrou{ display:block; color: var(--verde); font-size:11.5px; margin-top:2px; }
+.pl-entrou:empty{ display:none; }
+.fe-proxima{ margin-top:14px; }
+.fe-liga{ margin:8px 0 0; padding-left:19px; font-size:12.5px; line-height:1.65; color: var(--texto-2); }
 .fe-pago{
   background: var(--verde-leve); border:1px solid rgba(47,214,127,.3);
   border-radius: var(--raio-p); padding:12px 14px; color:#A5EFC8;
@@ -486,7 +490,8 @@ async function abrir(id){
   if (parcelas.length) {
     html += '<div class="cartao-titulo" style="margin:16px 0 6px">' + t('pl.parcelas') + '</div>';
     html += parcelas.map(function (x) {
-      return '<div class="pl-par"><span>' + esc(x.nome || '') + '</span>' +
+      return '<div class="pl-par" data-parcela="' + Number(x.id) + '"><span>' + esc(x.nome || '') +
+        '<span class="pl-entrou"></span></span>' +
         '<span>' + dinheiro(x.valor_centavos) + '</span></div>';
     }).join('');
   }
@@ -610,6 +615,32 @@ function botaoAtualizar() {
   return '<div class="fe-botoes"><button class="btn btn-secundario" id="feDeNovo">' +
     esc(t('fe.atualizar')) + '</button></div>';
 }
+/* ★★★★★ A CONTA QUE AINDA NAO LIGOU O PROPRIO RECEBIMENTO (leva 136). O dono
+   conserta sozinho, entao le o passo a passo com a porta; quem vende so pode
+   pedir a ele, e mandar um closer para uma tela que recusa seria outra porta
+   fechada. */
+function comoLigarORecebimento() {
+  const dono = ((Sessao.usuario() || {}).papel) === 'dono';
+  return '<div class="d" style="margin-top:9px">' + esc(t(dono ? 'fe.ligar_dono' : 'fe.ligar_equipe')) + '</div>' +
+    (dono
+      ? '<ol class="fe-liga"><li>' + esc(t('fe.ligar_p1')) + '</li><li>' + esc(t('fe.ligar_p2')) + '</li><li>' +
+        esc(t('fe.ligar_p3')) + '</li></ol>' +
+        '<div class="fe-botoes"><a class="btn btn-principal" href="/app/recebimento/">' + esc(t('fe.ligar_ir')) + '</a></div>'
+      : '');
+}
+function botoesDeCobrar(f, saldo) {
+  const formas = f.formas || {};
+  if (formas.ligado === false) return comoLigarORecebimento();
+  /* ★★★ As duas fora do ar e um estado possivel e honesto: a tela diz que nao
+     da para cobrar por aqui agora, e nao desenha nada clicavel. */
+  if (!formas.pix && !formas.cartao) return '<div class="d" style="margin-top:9px">' + esc(t('fe.sem_forma')) + '</div>';
+  return '<div class="fe-botoes">' +
+    (formas.pix
+      ? '<button class="btn btn-principal" id="fePix">' + esc(t(saldo ? 'fe.cobrar_saldo_pix' : 'fe.cobrar_pix')) + '</button>' : '') +
+    (formas.cartao
+      ? '<button class="btn ' + (formas.pix ? 'btn-secundario' : 'btn-principal') + '" id="feCartao">' + esc(t('fe.cobrar_cartao')) + '</button>' : '') +
+    '</div>';
+}
 function botaoTrocarAForma() {
   return '<button class="btn btn-fantasma" id="feTrocar">' +
     esc(t('fe.outra_cobranca')) + '</button>';
@@ -667,7 +698,8 @@ const Fechamento = {
   },
 
   marcarORelogio(f) {
-    /* sinal pago encerra o assunto: nao ha mais nada para mudar nesta tela */
+    /* parcela paga encerra a espera: a seguinte so passa a ser esperada quando
+       alguem a cobra, e cobrar chama `perguntar` de novo */
     if (f.sinal && f.sinal.pago) return;
     this.rodadas += 1;
     if (this.rodadas > TETO_DE_RODADAS) { this.parou = true; return; }
@@ -676,6 +708,11 @@ const Fechamento = {
   },
 
   desenhar(f) {
+    /* a lista das parcelas, la em cima, acompanha o que entrou */
+    (f.parcelas || []).forEach(function (x) {
+      const linha = document.querySelector('#propostaCorpo [data-parcela="' + Number(x.id) + '"] .pl-entrou');
+      if (linha) linha.textContent = x.pago ? t('pl.parcela_entrou').replace('{{dia}}', emData(x.pago_em)) : '';
+    });
     const aceitou = !!(f.aceite && f.aceite.aceita_em);
     const pago = !!(f.sinal && f.sinal.pago);
     const c = f.cobranca;
@@ -700,7 +737,19 @@ const Fechamento = {
       dentro = '<div class="d">' + esc(t('fe.sem_parcela')) + '</div>';
     } else if (pago) {
       dentro = '<div class="fe-pago">' + icone(ICO.certo, 16) + '<span>' +
-        esc(t('fe.pago_em').replace('{{dia}}', emData(f.sinal.pago_em))) + '</span></div>';
+        esc((f.sinal.eh_saldo ? t('fe.saldo_pago_em').replace('{{nome}}', () => f.sinal.nome || '') : t('fe.pago_em'))
+          .replace('{{dia}}', emData(f.sinal.pago_em))) + '</span></div>';
+      /* ★★★★★ PAGO O SINAL, A CONVERSA CONTINUA (leva 136): a tela dizia
+         "recebido" para sempre e o saldo nao tinha por onde ser cobrado. */
+      const falta = (f.parcelas || []).find((x) => Number(x.id) === Number(f.proxima_id));
+      if (falta) {
+        dentro += '<div class="fe-proxima"><div class="d">' + esc(t('fe.proxima')) + '</div>' +
+          '<div><span class="v">' + dinheiro(falta.valor_centavos) + '</span> ' +
+          '<span class="d" style="display:inline">' + esc(falta.nome || '') + '</span></div>' +
+          botoesDeCobrar(f, true) + '</div>';
+      } else if ((f.parcelas || []).length > 1) {
+        dentro += '<div class="d" style="margin-top:9px">' + esc(t('fe.tudo_pago')) + '</div>';
+      }
     } else {
       dentro = '<div><span class="v">' + dinheiro(f.sinal.valor_centavos) + '</span> ' +
         '<span class="d" style="display:inline">' + esc(f.sinal.nome || '') + '</span></div>';
@@ -737,21 +786,7 @@ const Fechamento = {
            alguem clicar e levar uma recusa. */
         dentro += '<div class="d" style="margin-top:9px">' + esc(t('fe.cobrar_depois_do_aceite')) + '</div>';
       } else {
-        const formas = f.formas || {};
-        dentro += '<div class="fe-botoes">' +
-          (formas.pix
-            ? '<button class="btn btn-principal" id="fePix">' + esc(t('fe.cobrar_pix')) + '</button>'
-            : '') +
-          (formas.cartao
-            ? '<button class="btn btn-secundario" id="feCartao">' + esc(t('fe.cobrar_cartao')) + '</button>'
-            : '') +
-          '</div>';
-        /* ★★★ As duas fora do ar e um estado possivel e honesto: a tela diz
-           que nao da para cobrar por aqui agora, e nao desenha nada clicavel.
-           O motivo tecnico fica no log do servidor, nao na frente do cliente. */
-        if (!formas.pix && !formas.cartao) {
-          dentro += '<div class="d" style="margin-top:9px">' + esc(t('fe.sem_forma')) + '</div>';
-        }
+        dentro += botoesDeCobrar(f, !!f.sinal.eh_saldo);
       }
     }
 
@@ -853,20 +888,23 @@ const Fechamento = {
       this.ligar(semCobranca);
       return;
     }
-    const antes = botao.textContent;
     botao.disabled = true;
     botao.textContent = t('fe.gerando');
     el('feAviso').innerHTML = '';
     try {
       await chamar('/propostas/' + this.id + '/cobrar', {
-        method: 'POST', body: JSON.stringify({ forma: forma }),
+        method: 'POST', body: JSON.stringify({ forma: forma, parcela_id: (this.ultimo && this.ultimo.proxima_id) || undefined }),
       });
       this.rodadas = 0;
       await this.perguntar();
     } catch (e) {
-      el('feAviso').innerHTML = caixa('erro', e.message);
-      botao.disabled = false;
-      botao.textContent = antes;
+      const FRASES = { 'parcela-mudou': 'fe.e_mudou', 'nada-em-aberto': 'fe.sem_parcela', 'sem-recebimento': 'fe.e_sem' };
+      const minha = FRASES[e.dados && e.dados.codigo];
+      const recusa = minha ? t(minha) : e.message;
+      /* ★★★ o que mudou enquanto a tela estava aberta (o sinal entrou, outra
+         pessoa cobrou) precisa aparecer junto da recusa, e nao so a recusa */
+      await this.perguntar();
+      if (el('feAviso')) el('feAviso').innerHTML = caixa('erro', recusa);
     }
   },
 };

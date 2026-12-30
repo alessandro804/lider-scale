@@ -266,6 +266,11 @@ const FRASES = {
     pagar_espera: 'Assim que o seu banco confirmar, esta página mostra o pagamento como recebido. Isso costuma levar alguns instantes.',
     pagar_pago: 'Pagamento recebido',
     pagar_erro: 'Não foi possível preparar a cobrança agora. Tente de novo em instantes.',
+    saldo_titulo: 'Pagar esta parcela',
+    saldo_sub: 'Referente a: {{nome}}',
+    pagar_sem_recebimento: 'O pagamento por esta página ainda não está disponível. Combine a forma de pagar com quem enviou o contrato.',
+    pagar_pix_fora: 'O pagamento por Pix está indisponível no momento. Tente pelo cartão ou fale com quem enviou o contrato.',
+    pagar_cartao_fora: 'O pagamento por cartão está indisponível no momento. Tente pelo Pix ou fale com quem enviou o contrato.',
     vencido: 'O prazo deste contrato venceu.',
     vencido_sub: 'Fale com quem enviou para receber um atualizado.',
     mudou: 'Este contrato foi atualizado depois que esta página foi aberta.',
@@ -306,6 +311,11 @@ const FRASES = {
     pagar_espera: 'As soon as your bank confirms, this page shows the payment as received. That usually takes a moment.',
     pagar_pago: 'Payment received',
     pagar_erro: 'The charge could not be prepared right now. Try again in a moment.',
+    saldo_titulo: 'Pay this installment',
+    saldo_sub: 'For: {{nome}}',
+    pagar_sem_recebimento: 'Payment on this page is not available yet. Arrange how to pay with whoever sent the agreement.',
+    pagar_pix_fora: 'Pix payment is unavailable right now. Try the card, or contact whoever sent the agreement.',
+    pagar_cartao_fora: 'Card payment is unavailable right now. Try Pix, or contact whoever sent the agreement.',
     vencido: 'This agreement has expired.',
     vencido_sub: 'Contact whoever sent it to receive an updated one.',
     mudou: 'This agreement was updated after this page was opened.',
@@ -346,6 +356,11 @@ const FRASES = {
     pagar_espera: 'En cuanto su banco confirme, esta página muestra el pago como recibido. Suele tardar unos instantes.',
     pagar_pago: 'Pago recibido',
     pagar_erro: 'No fue posible preparar el cobro ahora. Intente de nuevo en instantes.',
+    saldo_titulo: 'Pagar esta cuota',
+    saldo_sub: 'Correspondiente a: {{nome}}',
+    pagar_sem_recebimento: 'El pago por esta página todavía no está disponible. Acuerde la forma de pago con quien envió el contrato.',
+    pagar_pix_fora: 'El pago por Pix no está disponible ahora. Pruebe con la tarjeta o hable con quien envió el contrato.',
+    pagar_cartao_fora: 'El pago con tarjeta no está disponible ahora. Pruebe con Pix o hable con quien envió el contrato.',
     vencido: 'El plazo de este contrato venció.',
     vencido_sub: 'Habla con quien lo envió para recibir uno actualizado.',
     mudou: 'Este contrato fue actualizado después de abrir esta página.',
@@ -545,6 +560,8 @@ function desenhar(k){
 function blocoDePagar(){
   if (!pagamento || !pagamento.pode) return '';
   const c = pagamento.cobranca;
+  const formas = pagamento.formas || { pix: true, cartao: true };
+  const saldo = !!pagamento.eh_saldo;
   if (pagamento.recebido_em) {
     return '<div class="pagar"><h2>' + ICO_CERTO + ' ' + f('pagar_pago') + '</h2></div>';
   }
@@ -578,14 +595,17 @@ function blocoDePagar(){
       '<div class="espera">' + f('pagar_espera') + '</div>';
   } else {
     dentro += '<div class="botoes">' +
-      '<button class="btn btn-forte" id="btnPix">' + f('pagar_pix') + '</button>' +
-      '<button class="btn btn-fraco" id="btnCartao">' + f('pagar_cartao') + '</button>' +
+      (formas.pix ? '<button class="btn btn-forte" id="btnPix">' + f('pagar_pix') + '</button>' : '') +
+      (formas.cartao ? '<button class="btn ' + (formas.pix ? 'btn-fraco' : 'btn-forte') + '" id="btnCartao">' + f('pagar_cartao') + '</button>' : '') +
       '</div>';
+    /* ★★★★ BOTAO QUE SO RECUSA E PIOR QUE BOTAO AUSENTE (leva 136) */
+    if (!formas.pix && !formas.cartao) dentro += '<div class="espera">' + f('pagar_sem_recebimento') + '</div>';
   }
 
   return '<div class="pagar">' +
-    '<h2>' + f('pagar_titulo') + '</h2>' +
-    '<div class="sub">' + f('pagar_sub') + '</div>' +
+    '<h2>' + f(saldo ? 'saldo_titulo' : 'pagar_titulo') + '</h2>' +
+    /* sem forma nenhuma, "pode ser feito aqui mesmo" seria mentira */
+    '<div class="sub">' + (!saldo && !formas.pix && !formas.cartao && !c ? '' : saldo ? texto(f('saldo_sub').replace('{{nome}}', function(){ return pagamento.nome || ''; })) : f('pagar_sub')) + '</div>' +
     dentro +
     '<div id="pagarAviso"></div></div>';
 }
@@ -643,7 +663,9 @@ async function pagar(forma){
       body: JSON.stringify({ forma: forma }),
     });
     const d = await r.json();
-    if (!r.ok || !d.ok) throw new Error(d && d.erro ? d.erro : f('pagar_erro'));
+    const nossos = { 'sem-recebimento': f('pagar_sem_recebimento'), 'pix-indisponivel': f('pagar_pix_fora'),
+                     'cartao-indisponivel': f('pagar_cartao_fora') };
+    if (!r.ok || !d.ok) throw new Error((d && nossos[d.codigo]) || (d && d.erro) || f('pagar_erro'));
     pagamento = Object.assign({}, pagamento, { cobranca: d.cobranca });
     desenhar(contrato);
     acompanharPagamento();

@@ -23,7 +23,6 @@ const LINGUAS = ['pt', 'en', 'es'];
 
 // ★★★ telas que nao tem guia, e por que. Tela nova nao entra aqui sozinha.
 const SEM_GUIA = {
-  recebimento: 'so a conta que recebe pelo proprio provedor enxerga',
   contas: 'dono do sistema', saude: 'dono do sistema', tickets: 'dono do sistema', planos: 'dono do sistema',
   disparos: 'dono do sistema', integracoes: 'dono do sistema', sistema: 'dono do sistema',
   login: 'antes de entrar', radar: 'so redireciona para Leads',

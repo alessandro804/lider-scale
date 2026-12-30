@@ -373,6 +373,10 @@ const FRASES = {
     pix_rotulo: 'Pix copia e cola', pix_copiar: 'Copiar código Pix', pix_copiado: 'Código copiado',
     esperando: 'Assim que o pagamento for confirmado, esta página avisa sozinha.',
     sinal_pago: 'Sinal recebido. Obrigado!',
+    saldo_titulo: 'Pagar esta parcela',
+    saldo_sub: 'Referente a: {{nome}}',
+    saldo_pago: 'Pagamento recebido. Obrigado!',
+    sinal_sem_recebimento: 'O pagamento por esta página ainda não está disponível. Combine a forma de pagar com quem enviou a proposta.',
     cartao_aberto: 'A página de pagamento abriu numa aba nova. Se não abriu, use o botão de novo.',
     erro_sinal: 'Não foi possível gerar a cobrança agora. Tente de novo em instantes.',
     baixar_pdf: 'Baixar em PDF', baixando: 'Preparando',
@@ -420,6 +424,10 @@ const FRASES = {
     pix_rotulo: 'Pix copy and paste', pix_copiar: 'Copy Pix code', pix_copiado: 'Code copied',
     esperando: 'As soon as the payment clears, this page updates on its own.',
     sinal_pago: 'Deposit received. Thank you!',
+    saldo_titulo: 'Pay this installment',
+    saldo_sub: 'For: {{nome}}',
+    saldo_pago: 'Payment received. Thank you!',
+    sinal_sem_recebimento: 'Payment on this page is not available yet. Arrange how to pay with whoever sent the proposal.',
     cartao_aberto: 'The payment page opened in a new tab. If it did not, press the button again.',
     erro_sinal: 'Could not create the charge right now. Try again in a moment.',
     baixar_pdf: 'Download as PDF', baixando: 'Preparing',
@@ -467,6 +475,10 @@ const FRASES = {
     pix_rotulo: 'Pix copia y pega', pix_copiar: 'Copiar código Pix', pix_copiado: 'Código copiado',
     esperando: 'En cuanto se confirme el pago, esta página avisa sola.',
     sinal_pago: 'Anticipo recibido. Gracias!',
+    saldo_titulo: 'Pagar esta cuota',
+    saldo_sub: 'Correspondiente a: {{nome}}',
+    saldo_pago: 'Pago recibido. ¡Gracias!',
+    sinal_sem_recebimento: 'El pago por esta página todavía no está disponible. Acuerda la forma de pago con quien envió la propuesta.',
     cartao_aberto: 'La página de pago se abrió en una pestaña nueva. Si no se abrió, usa el botón otra vez.',
     erro_sinal: 'No fue posible generar el cobro ahora. Intenta de nuevo en instantes.',
     baixar_pdf: 'Descargar en PDF', baixando: 'Preparando',
@@ -705,10 +717,12 @@ function blocoDoSinal(estado){
   if (!estado || !estado.aceita || !estado.sinal) return '';
 
   if (estado.sinal.pago) {
-    return '<div class="sinal"><div class="pago">' + f('sinal_pago') + '</div></div>';
+    return '<div class="sinal"><div class="pago">' + f(estado.sinal.eh_saldo ? 'saldo_pago' : 'sinal_pago') + '</div></div>';
   }
 
   var c = estado.cobranca;
+  var formas = estado.formas || { pix: true, cartao: true };
+  var saldo = !!estado.sinal.eh_saldo;
   var meio = '';
 
   if (c && c.estado === 'aguardando' && c.forma === 'pix' && c.copia_e_cola) {
@@ -733,14 +747,17 @@ function blocoDoSinal(estado){
         f('pagar_cartao') + '</a></div>' + esperandoHtml();
   } else {
     meio = '<div class="formas">' +
-      '<button class="forma" id="btnCartao">' + f('pagar_cartao') + '</button>' +
-      '<button class="forma alt" id="btnPix">' + f('pagar_pix') + '</button>' +
+      (formas.cartao ? '<button class="forma" id="btnCartao">' + f('pagar_cartao') + '</button>' : '') +
+      (formas.pix ? '<button class="forma' + (formas.cartao ? ' alt' : '') + '" id="btnPix">' + f('pagar_pix') + '</button>' : '') +
       '</div>';
+    /* ★★★★ BOTAO QUE SO RECUSA E PIOR QUE BOTAO AUSENTE (leva 136): empresa que
+       ainda nao ligou o recebimento manda o cliente combinar com ela. */
+    if (!formas.cartao && !formas.pix) meio = '<div class="sub">' + f('sinal_sem_recebimento') + '</div>';
   }
 
   return '<div class="sinal">' +
-    '<h3>' + f('sinal_titulo') + '</h3>' +
-    '<div class="sub">' + f('sinal_sub') + '</div>' +
+    '<h3>' + f(saldo ? 'saldo_titulo' : 'sinal_titulo') + '</h3>' +
+    '<div class="sub">' + (saldo ? texto(f('saldo_sub').replace('{{nome}}', function(){ return estado.sinal.nome || ''; })) : f('sinal_sub')) + '</div>' +
     '<div id="erroSinal"></div>' +
     '<div class="quanto">' + texto(estado.sinal.valor) + '</div>' +
     meio +
@@ -840,6 +857,7 @@ function ligarSinal(estado){
             'cartao-indisponivel': f('sinal_cartao_fora'),
             'aceite-primeiro': f('sinal_aceite_antes'),
             'nada-em-aberto': f('sinal_nada_aberto'),
+            'sem-recebimento': f('sinal_sem_recebimento'),
             'forma-invalida': f('erro_sinal'),
           };
           return erroSinal((d && d.codigo && nossos[d.codigo]) || (d && d.erro) || f('erro_sinal'));

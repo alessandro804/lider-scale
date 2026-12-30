@@ -18,7 +18,7 @@
 //   arquivo e publico.
 'use strict';
 // o dia em que os guias e as fotos foram conferidos com a tela
-window.AJUDA_ATUALIZADA = '2026-12-28';
+window.AJUDA_ATUALIZADA = '2026-12-30';
 // a pagina publica de cada guia, feita por gerar/ajuda-publica.js
 window.AJUDA_ENDERECO = function (lingua, id) {
   const casa = { pt: '/ajuda/', en: '/en/help/', es: '/es/ayuda/' }[lingua] || '/ajuda/';
@@ -29,7 +29,7 @@ window.AJUDA_ASSUNTOS = ['comecar', 'prospectar', 'vender', 'atender', 'administ
 window.AJUDA_MAIS_VISTOS = ['primeiros-passos', 'lista-de-leads', 'montar-proposta', 'conectar-whatsapp'];
 
 window.AJUDA_GUIAS = {
-  'primeiros-passos': { en: 'get-started', es: 'primeros-pasos', g: 'comecar', quem: ['dono'], telas: [], mais: ['catalogo', 'conectar-whatsapp', 'equipe'],
+  'primeiros-passos': { en: 'get-started', es: 'primeros-pasos', g: 'comecar', quem: ['dono'], telas: [], mais: ['catalogo', 'receber-dos-clientes', 'conectar-whatsapp'],
     passos: [['completar', 'documento'], ['catalogo', 'novo'], ['conexoes-novas', 'avisos'], ['equipe', 'nova'], ['contratos-modelos', 'abrir'], ['oportunidades', 'nova']] },
   'tela-inicial': { en: 'read-the-home-screen', es: 'leer-la-pantalla-inicial', g: 'comecar', quem: '*', telas: ['inicio'], mais: ['metas', 'acompanhar-proposta'],
     passos: [['inicio', 'numeros'], ['inicio', 'mes'], ['inicio', 'paradas'], ['inicio', 'menu']] },
@@ -57,8 +57,8 @@ window.AJUDA_GUIAS = {
     passos: [['op-mover', 'perdido'], ['op-perder', 'motivo'], ['oportunidades', 'arquivar'], ['op-arquivar', 'sim'], ['oportunidades', 'arquivo']] },
   'montar-proposta': { en: 'create-and-send-a-proposal', es: 'crear-y-enviar-propuesta', g: 'vender', quem: ['dono', 'gestor', 'closer', 'comercial'], telas: [], mais: ['acompanhar-proposta', 'o-que-o-cliente-ve'],
     passos: [['oportunidades', 'carta'], ['op-proposta', 'produto'], ['op-proposta', 'preco'], ['op-proposta', 'resumo'], ['op-proposta', 'validade'], ['op-proposta', 'enviar']] },
-  'acompanhar-proposta': { en: 'track-proposal-and-deposit', es: 'seguir-propuesta-y-cobrar-anticipo', g: 'vender', quem: '*', telas: ['propostas'], mais: ['contratos', 'o-que-o-cliente-ve'],
-    passos: [['propostas', 'abas'], ['propostas', 'item'], ['proposta-enviada', 'link'], ['proposta-enviada', 'fechar'], ['proposta-aceita', 'acao']] },
+  'acompanhar-proposta': { en: 'track-proposal-and-deposit', es: 'seguir-propuesta-y-cobrar-anticipo', g: 'vender', quem: '*', telas: ['propostas'], mais: ['receber-dos-clientes', 'contratos'],
+    passos: [['propostas', 'abas'], ['propostas', 'item'], ['proposta-enviada', 'link'], ['proposta-enviada', 'fechar'], ['proposta-aceita', 'acao'], ['proposta-saldo', 'saldo']] },
   'o-que-o-cliente-ve': { en: 'what-the-client-sees', es: 'lo-que-ve-el-cliente', g: 'vender', quem: '*', telas: [], mais: ['acompanhar-proposta', 'contratos'],
     passos: [['cliente-proposta', 'total'], ['cliente-aceite', 'nome'], ['cliente-aceite', 'aceitar'], ['cliente-contrato', 'texto'], ['cliente-contrato', 'assinar']] },
   'contratos': { en: 'edit-and-send-a-contract', es: 'ajustar-y-enviar-contrato', g: 'vender', quem: ['dono', 'gestor', 'closer', 'comercial'], telas: ['contratos'], mais: ['modelo-de-contrato', 'o-que-o-cliente-ve'],
@@ -79,10 +79,12 @@ window.AJUDA_GUIAS = {
     passos: [['catalogo', 'novo'], ['catalogo-novo', 'nome'], ['catalogo-novo', 'preco'], ['catalogo-novo', 'depois'], ['catalogo-novo', 'sinal'], ['catalogo-novo', 'marcos'], ['catalogo-novo', 'salvar']] },
   'conectar-whatsapp': { en: 'connect-whatsapp', es: 'conectar-whatsapp', g: 'administrar', quem: ['dono'], telas: ['conexoes'], mais: ['whatsapp-em-lote', 'agenda'],
     passos: [['conexoes-novas', 'avisos'], ['conexoes-novas', 'prospeccao'], ['conexoes-qr', 'passos'], ['conexoes-qr', 'qr'], ['conexoes', 'primeiro']] },
+  'receber-dos-clientes': { en: 'receive-client-payments', es: 'recibir-pagos-de-clientes', g: 'administrar', quem: ['dono'], telas: ['recebimento'], mais: ['acompanhar-proposta', 'catalogo'],
+    passos: [['recebimento', 'passos'], ['recebimento', 'chave'], ['recebimento', 'senha'], ['recebimento', 'ligar'], ['recebimento-ligada', 'conferir']] },
   'equipe': { en: 'add-your-team', es: 'registrar-el-equipo', g: 'administrar', quem: ['dono'], telas: ['equipe'], mais: ['comissoes', 'metas'],
     passos: [['equipe', 'nova'], ['equipe-nova', 'email'], ['equipe-nova', 'papel'], ['equipe-nova', 'senha'], ['equipe-nova', 'salvar'], ['equipe', 'pessoa']] },
   'comissoes': { en: 'pay-commissions', es: 'pagar-comisiones', g: 'administrar', quem: '*', telas: ['comissoes'], mais: ['equipe', 'metas'],
-    passos: [['comissoes', 'abas'], ['comissoes', 'pagar'], ['comissoes', 'ajustar'], ['comissoes', 'pagas']] },
+    passos: [['comissoes-regras', 'quando'], ['comissoes-regras', 'salvar'], ['comissoes', 'abas'], ['comissoes', 'pagar'], ['comissoes', 'ajustar'], ['comissoes', 'pagas']] },
   'plano': { en: 'your-plan', es: 'tu-plan', g: 'administrar', quem: ['dono'], telas: ['assinatura'], mais: ['equipe', 'pedir-ajuda'],
     passos: [['inicio-pessoa', 'plano'], ['assinatura', 'valor'], ['assinatura', 'pagar']] },
   'seguranca': { en: 'two-step-sign-in', es: 'entrada-en-dos-pasos', g: 'administrar', quem: '*', telas: ['seguranca'], mais: ['dados-e-idioma', 'equipe'],

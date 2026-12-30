@@ -54,6 +54,15 @@
   .com .valor{ margin-right:10px; }
   .com .dir .btn-principal{ order:2; }
 }
+.rg{ display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:12px 0; border-bottom:1px solid var(--borda); }
+.rg:last-child{ border-bottom:0; }
+.rg .o-que{ flex:1 1 220px; min-width:0; font-size:14px; }
+.rg .prod{ font-size:12.5px; color:var(--texto-3); margin-top:3px; }
+.rg .quanto{ font-size:16px; font-weight:700; white-space:nowrap; }
+.rg .btn{ padding:7px 12px; font-size:12.5px; }
+.rg .certeza{ flex:1 1 100%; font-size:13px; color:var(--texto-2); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.rg-form{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0 14px; margin-top:14px; }
+.rg-aviso{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:space-between; width:100%; }
 @media (max-width: 620px){ .pessoas{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
 </style>
 </head>
@@ -125,7 +134,13 @@ let comissoes = [];
 let resumo = [];
 let aba = 'a_pagar';
 let erro = '';
+let aviso = '';
 let ocupada = null;
+let regras = null;              /* nula enquanto nao chegou: sem resposta, a tela nao afirma que falta regra */
+let podeEscrever = false;
+let produtos = [];
+let encerrando = null;
+let forma = { quando: 'parcela_recebida.closer', produto: '', valor: '' };
 
 const ICO = {
   certo: '<path d="M20 6L9 17l-5-5"></path>',
@@ -174,14 +189,22 @@ function desenhar(){
   }
 
   const abas = [['a_pagar', t('com.aba_pagar')], ['paga', t('com.aba_pagas')], ['todas', t('com.aba_todas')]];
+  if (podeMexerNoDinheiro) abas.push(['regras', t('com.aba_regras')]);
   html += '<div class="abas">' + abas.map(function(a){
     return '<button type="button" class="aba' + (aba === a[0] ? ' ativa' : '') + '" data-aba="' + a[0] + '">' +
       esc(a[1]) + '</button>';
   }).join('') + '</div>';
 
   if (erro) html += '<div class="aviso aviso-erro">' + icone(ICO.alerta, 17) + '<span>' + esc(erro) + '</span></div>';
+  if (aviso) html += '<div class="aviso aviso-certo">' + icone(ICO.certo, 17) + '<span>' + esc(aviso) + '</span></div>';
+  if (aba !== 'regras' && regras && !regras.length) {
+    html += '<div class="aviso aviso-atencao">' + icone(ICO.alerta, 17) + '<div class="rg-aviso"><span>' + t('com.rg_falta') + '</span>' +
+      (podeEscrever ? '<button type="button" class="btn btn-secundario" data-ir-regras="1">' + t('com.rg_escrever') + '</button>' : '') + '</div></div>';
+  }
 
-  if (!comissoes.length) {
+  if (aba === 'regras') {
+    html += desenharRegras();
+  } else if (!comissoes.length) {
     html += '<div class="cartao"><div class="cartao-titulo">' + t('com.vazia') + '</div>' +
       '<div class="cartao-sub">' + t('com.vazia_sub') + '</div></div>';
   } else {
@@ -190,6 +213,122 @@ function desenhar(){
 
   el('area').innerHTML = html;
   ligar();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   AS REGRAS (leva 136)
+   ═══════════════════════════════════════════════════════════════════════════
+   ★★★★★ SO AS COMBINACOES QUE O MOTOR PAGA, numa escolha so, em frase. Tres
+   campos soltos (quem, quando, como) deixariam montar "fixo por parcela
+   recebida", que ninguem paga.
+
+   ★★★★ QUEM NAO E DONO LE E NAO ESCREVE: o gestor tambem pode ser o closer de
+   um negocio, e ninguem define o proprio percentual. A tranca e o servidor. */
+const COMBINACOES = [
+  { id: 'parcela_recebida.closer',         tipo: 'percentual', produto: true },
+  { id: 'parcela_recebida.sdr',            tipo: 'percentual', produto: true },
+  { id: 'parcela_recebida.onboarding',     tipo: 'percentual', produto: true },
+  { id: 'cliente_ativado.closer',          tipo: 'fixo',       produto: true },
+  { id: 'reuniao_qualificada.sdr',         tipo: 'fixo',       produto: false },
+  { id: 'onboarding_concluido.onboarding', tipo: 'fixo',       produto: false },
+];
+const combinacao = (id) => COMBINACOES.find((c) => c.id === id) || COMBINACOES[0];
+function emPercentual(v){
+  return Number(v || 0).toLocaleString(Idioma.escolhido(), { maximumFractionDigits: 2 }) + '%';
+}
+
+function desenharRegras(){
+  let html = '';
+  if (podeEscrever) html += formularioDaRegra();
+  html += '<div class="cartao"><div class="cartao-titulo">' + t('com.aba_regras') + '</div>' +
+    '<div class="cartao-sub">' + t('com.rg_sub') + (podeEscrever ? '' : ' ' + t('com.rg_so_dono')) + '</div>';
+  if (regras === null) return html + '</div>';
+  if (!regras.length) {
+    return html + '<div class="rg"><div class="o-que">' + t('com.rg_nenhuma') +
+      '<div class="prod">' + t('com.rg_nenhuma_sub') + '</div></div></div></div>';
+  }
+  return html + regras.map(function(r){
+    const c = combinacao(r.evento + '.' + r.papel_na_venda);
+    return '<div class="rg"><div class="o-que">' + esc(t('com.rg.' + r.evento + '.' + r.papel_na_venda)) +
+        (c.produto ? '<div class="prod">' + esc(r.produto || t('com.rg_todos')) + '</div>' : '') + '</div>' +
+      '<div class="quanto">' + (r.tipo === 'fixo' ? emReais(r.valor_centavos) : emPercentual(r.percentual)) + '</div>' +
+      (podeEscrever ? '<button type="button" class="btn btn-secundario" data-encerrar="' + r.id + '">' + t('com.rg_encerrar') + '</button>' : '') +
+      (Number(encerrando) === Number(r.id)
+        ? '<div class="certeza"><span>' + t('com.rg_encerrar_pergunta') + '</span>' +
+          '<button type="button" class="btn btn-perigo" data-encerrar-sim="' + r.id + '">' + t('com.rg_encerrar_sim') + '</button>' +
+          '<button type="button" class="btn btn-secundario" data-encerrar-nao="1">' + t('com.cancelar') + '</button></div>'
+        : '') +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function formularioDaRegra(){
+  const c = combinacao(forma.quando);
+  return '<div class="cartao"><div class="cartao-titulo">' + t('com.rg_nova') + '</div><form id="formRegra"><div class="rg-form">' +
+    '<div class="campo"><label for="rgQuando">' + t('com.rg_quando') + '</label><select id="rgQuando">' +
+      COMBINACOES.map(function(x){ return '<option value="' + x.id + '"' + (x.id === c.id ? ' selected' : '') + '>' + esc(t('com.rg.' + x.id)) + '</option>'; }).join('') +
+    '</select></div>' +
+    (c.produto
+      ? '<div class="campo"><label for="rgProduto">' + t('com.rg_produto') + '</label><select id="rgProduto">' +
+          '<option value="">' + t('com.rg_todos') + '</option>' +
+          produtos.map(function(p){ return '<option value="' + p.id + '"' + (String(p.id) === forma.produto ? ' selected' : '') + '>' + esc(p.nome) + '</option>'; }).join('') +
+        '</select><div class="ajuda">' + t('com.rg_produto_dica') + '</div></div>'
+      : '') +
+    '<div class="campo"><label for="rgValor">' + t(c.tipo === 'fixo' ? 'com.rg_valor' : 'com.rg_percentual') + '</label>' +
+      '<input type="text" inputmode="decimal" id="rgValor" placeholder="' + (c.tipo === 'fixo' ? '50,00' : '5') + '" value="' + esc(forma.valor) + '"></div>' +
+    '</div><button type="submit" class="btn btn-principal" id="btRegra"' + (ocupada === 'regra' ? ' disabled' : '') + '>' +
+      (ocupada === 'regra' ? t('com.salvando') : t('com.rg_salvar')) + '</button></form></div>';
+}
+
+async function lerRegras(){
+  const r = await chamar('/comissoes/regras', { quieto: aba !== 'regras' });
+  regras = r.regras || []; podeEscrever = r.pode_escrever === true; produtos = r.produtos || [];
+}
+
+async function salvarRegra(){
+  const c = combinacao(forma.quando); const partes = c.id.split('.');
+  const corpo = { evento: partes[0], papel_na_venda: partes[1] };
+  if (c.produto && forma.produto) corpo.produto_id = Number(forma.produto);
+  erro = ''; aviso = '';
+  const minimo = corpo.produto_id ? 0 : 0.01;
+  if (c.tipo === 'percentual') {
+    const cru = String(forma.valor).replace('%', '').trim().replace(',', '.');
+    const n = /^\d+(\.\d+)?$/.test(cru) ? Number(cru) : NaN;
+    if (!(n >= minimo && n <= 100)) { erro = t('com.rg_e_percentual'); desenhar(); return; }
+    corpo.percentual = n;
+  } else {
+    const n = String(forma.valor).trim() ? centavosDoCampo(forma.valor) : null;
+    if (n === null || !(n >= (corpo.produto_id ? 0 : 1))) { erro = t('com.rg_e_valor'); desenhar(); return; }
+    corpo.valor_centavos = n;
+  }
+  ocupada = 'regra'; desenhar();
+  try {
+    const r = await chamar('/comissoes/regras', { method: 'POST', body: JSON.stringify(corpo) });
+    regras = r.regras || []; forma.valor = '';
+    aviso = t(r.trocou ? 'com.rg_trocou' : 'com.rg_salvou');
+  } catch (e) { erro = e.message; }
+  ocupada = null; desenhar();
+}
+
+async function encerrarRegra(id){
+  erro = ''; aviso = ''; encerrando = null;
+  try {
+    const r = await chamar('/comissoes/regras/' + id, { method: 'DELETE' });
+    regras = r.regras || []; aviso = t('com.rg_encerrou');
+  } catch (e) { erro = e.message; }
+  desenhar();
+}
+
+function ligarRegras(){
+  const ao = function(alvo, evento, fn){ document.querySelectorAll(alvo).forEach(function(b){ b.addEventListener(evento, fn); }); };
+  ao('[data-ir-regras]', 'click', function(){ aba = 'regras'; erro = ''; aviso = ''; carregar(); });
+  ao('#rgQuando', 'change', function(){ forma.quando = this.value; forma.valor = ''; desenhar(); el('rgQuando').focus(); });
+  ao('#rgProduto', 'change', function(){ forma.produto = this.value; });
+  ao('#rgValor', 'input', function(){ forma.valor = this.value; });
+  ao('#formRegra', 'submit', function(ev){ ev.preventDefault(); salvarRegra(); });
+  ao('[data-encerrar]', 'click', function(){ encerrando = Number(this.getAttribute('data-encerrar')); aviso = ''; erro = ''; desenhar(); });
+  ao('[data-encerrar-nao]', 'click', function(){ encerrando = null; desenhar(); });
+  ao('[data-encerrar-sim]', 'click', function(){ encerrarRegra(Number(this.getAttribute('data-encerrar-sim'))); });
 }
 
 function desenharUma(c){
@@ -279,7 +418,7 @@ async function lancarAjuste(id){
   const motivo = el('aj_motivo' + id);
   const valor = el('aj_valor' + id);
   if (!para || !motivo) return;
-  erro = '';
+  erro = ''; aviso = '';
   try {
     const corpo = {
       para_usuario_id: Number(para.value),
@@ -293,6 +432,7 @@ async function lancarAjuste(id){
     aviso = t('com.ajuste_feito')
       .replace('{{valor}}', emReais(r.valor_centavos))
       .replace('{{para}}', (r.para && r.para.nome) || '');
+    desenhar();
   } catch (e) {
     erro = e.message;
     desenhar();
@@ -300,8 +440,9 @@ async function lancarAjuste(id){
 }
 
 function ligar(){
+  ligarRegras();
   document.querySelectorAll('.aba').forEach(function(b){
-    b.addEventListener('click', function(){ aba = b.getAttribute('data-aba'); erro = ''; carregar(); });
+    b.addEventListener('click', function(){ aba = b.getAttribute('data-aba'); erro = ''; aviso = ''; encerrando = null; carregar(); });
   });
   document.querySelectorAll('[data-pagar]').forEach(function(b){
     b.addEventListener('click', function(){ mudar(Number(b.getAttribute('data-pagar')), 'paga'); });
@@ -326,7 +467,7 @@ function ligar(){
 }
 
 async function mudar(id, estado){
-  erro = ''; ocupada = id; desenhar();
+  erro = ''; aviso = ''; ocupada = id; desenhar();
   try {
     await chamar('/comissoes/' + id, { method:'PATCH', body: JSON.stringify({ estado: estado }) });
     ocupada = null;
@@ -337,6 +478,16 @@ async function mudar(id, estado){
 }
 
 async function carregar(){
+  if (aba === 'regras') {
+    try { await lerRegras(); } catch (e) { erro = e.message; }
+    desenhar();
+    return;
+  }
+  /* ★★★ o aviso de que falta regra e a mais: se esta pergunta falhar, a lista
+     de comissoes nao pode cair junto */
+  if (podeMexerNoDinheiro && regras === null) {
+    lerRegras().then(function(){ if (!regras.length && aba !== 'regras') desenhar(); }).catch(function(){});
+  }
   try {
     const r = await chamar('/comissoes?estado=' + encodeURIComponent(aba));
     equipe = r.equipe || [];

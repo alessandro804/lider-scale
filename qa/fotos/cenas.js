@@ -70,6 +70,8 @@ module.exports = {
   'proposta-enviada': { url: '/app/propostas/', faz: [['clica', '[data-proposta]'], ['espera', 700]], alvos: { valores: '#propostaCorpo .cartao-titulo', link: '#btnCopiar', fechar: '#fechamento', pdf: '#btnPdf' } },
   'proposta-aceita': { url: '/app/propostas/', faz: [['clica', '[data-aba="aceita"]'], ['clicaTexto', '[data-proposta]', 'Construtora Alicerce'], ['espera', 700]],
     muda: [/\/fechamento/, (d) => { const f = d.fechamento || d; f.formas = { pix: true, cartao: true }; return d; }], alvos: { fechar: '#fechamento', acao: '#fePix' } },
+  'proposta-saldo': { url: '/app/propostas/', faz: [['clica', '[data-aba="aceita"]'], ['clicaTexto', '[data-proposta]', 'Café da Serra'], ['espera', 700]],
+    muda: [/\/fechamento/, (d) => { const f = d.fechamento || d; f.formas = { pix: true, cartao: true, ligado: true }; return d; }], alvos: { saldo: '.fe-proxima' } },
   'cliente-proposta': { url: (c) => caminho(c.negocios['Moda Girassol'].link), publica: true, alvos: { itens: '#tela', total: '.total', pdf: '#btnPdf' } },
   'cliente-aceite': { url: (c) => caminho(c.negocios['Moda Girassol'].link), publica: true, faz: [['escreve', '#aNome', 'Helena Souza']], alvos: { nome: '#aNome', documento: '#aDoc', aceito: '#aOk', aceitar: '#btnAceitar' } },
 
@@ -104,6 +106,11 @@ module.exports = {
   'equipe': { url: '/app/equipe/', alvos: { nova: '#btnNovo', pessoa: '[data-membro]' } },
   'equipe-nova': { url: '/app/equipe/', faz: [['clica', '#btnNovo'], ['escreve', '#campoNome', 'Lívia Torres'], ['escreve', '#campoEmail', 'livia@exemplo.com.br'], ['escreve', '#campoSenha', 'trocar-depois']], alvos: {
     nome: '#campoNome', email: '#campoEmail', papel: '#campoPapel', senha: '#campoSenha', salvar: '#btnSalvar' } },
+  'recebimento': { url: '/app/recebimento/', alvos: { passos: '.rl-passos', chave: '#chaveAsaas', senha: '#senhaMinha', ligar: '#btLigar' } },
+  // a conta de exemplo nao tem Asaas: a ligacao aparece aqui, e so aqui
+  'recebimento-ligada': { url: '/app/recebimento/', muda: [/^\/recebimento\/conta$/, (d) => { const q = new Date(Date.now() - 3600e3).toISOString(); d.recebimento.ligacao = { provedor: 'asaas', titular: 'Estúdio Aurora', chave_final: 'k7Qd', pix_com_chave: true, ligado_em: q, conferido_em: q, falha: null }; return d; }],
+    alvos: { conferir: '#btConferirConta', trocar: '#btTrocar' } },
+  'comissoes-regras': { url: '/app/comissoes/', faz: [['clica', '[data-aba="regras"]'], ['escreve', '#rgValor', '8']], alvos: { quando: '#rgQuando', valor: '#rgValor', salvar: '#btRegra', lista: '.rg' } },
   'comissoes': { url: '/app/comissoes/', alvos: { abas: '[data-aba="a_pagar"]', pagar: '[data-pagar]', ajustar: '[data-ajustar]', pagas: '[data-aba="paga"]' } },
   'assinatura': { url: '/app/assinatura/', alvos: { valor: '.area .cartao', pagar: '#btnPagar' } },
   'seguranca': { url: '/app/seguranca/', alvos: { senha: '#sgSenha', ligar: '#btnComecar' } },

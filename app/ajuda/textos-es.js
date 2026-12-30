@@ -127,14 +127,15 @@ window.AJUDA_TEXTOS = {
       ['Envía', 'Haz clic en [[prop.montar_enviar]]. El cliente la recibe por WhatsApp, y el enlace aparece para que lo copies.'] ],
       d: 'El sistema le recuerda al cliente solo hasta que la propuesta venza, y para en cuanto acepta.',
       f: [['La envié con el precio equivocado. ¿Cómo la corrijo?', 'Ármala de nuevo dentro del mismo negocio. La versión nueva reemplaza a la anterior, que queda como historial.'], ['El cliente no tiene WhatsApp registrado', 'Copia el enlace y envíalo por donde ustedes hablan.']] },
-    'acompanhar-proposta': { t: 'Seguir la respuesta y cobrar el anticipo', r: 'Mira si el cliente la abrió, si aceptó, y genera el Pix en la misma pantalla.', p: [
+    'acompanhar-proposta': { t: 'Seguir la respuesta y cobrar', r: 'Mira si el cliente la abrió, si aceptó, y cobra el anticipo y el saldo en la misma pantalla.', p: [
       ['Elige la pestaña', 'En [[menu.propostas]] están separadas en enviadas, borradores, aceptadas y cerradas.'],
       ['Abre la propuesta', 'Haz clic en la línea. La búsqueda encuentra por cliente, empresa o negocio.'],
       ['Envía el enlace otra vez', 'El botón [[pl.copiar]] está al lado del enlace. Justo arriba ves cuántas veces la abrió el cliente.'],
       ['Espera la aceptación', 'El cuadro [[fe.titulo]] muestra en qué va. Avisa solo cuando el cliente acepta.'],
-      ['Cobra el anticipo', 'Con la aceptación, haz clic en [[fe.cobrar_pix]] o [[fe.cobrar_cartao]] y envía el código al cliente.'] ],
+      ['Cobra el anticipo', 'Con la aceptación, haz clic en [[fe.cobrar_pix]] o [[fe.cobrar_cartao]] y envía el código al cliente.'],
+      ['Cobra las próximas cuotas', 'Con el anticipo recibido, la cuota siguiente aparece en el mismo cuadro. Haz clic en [[fe.cobrar_saldo_pix]] en el momento acordado.'] ],
       a: 'El anticipo solo cuenta como recibido cuando se confirma el pago. No se puede marcar como pagado a mano.',
-      f: [['El cliente dice que pagó y la pantalla no cambió', 'La confirmación suele tardar pocos minutos. Si pasa de una hora, pide ayuda con el nombre del cliente.'], ['¿Dónde veo lo que ya se aceptó?', 'En la pestaña Aceptadas, con quién aceptó, el día y la hora.']] },
+      f: [['No aparece el botón de cobrar', 'La cuenta que recibe todavía no está conectada. Quien es dueño la conecta en [[menu.recebimento]].'], ['El cliente dice que pagó y la pantalla no cambió', 'La confirmación suele tardar pocos minutos. Si pasa de una hora, pide ayuda con el nombre del cliente.'], ['¿Dónde veo lo que ya se aceptó?', 'En la pestaña Aceptadas, con quién aceptó, el día y la hora.']] },
     'o-que-o-cliente-ve': { t: 'Lo que el cliente ve y firma', r: 'Las páginas que abre desde el enlace, sin registro y sin contraseña.', p: [
       ['Lee la propuesta', 'Ítems, total, etapas de pago y plazo, en el idioma que elija. Se puede descargar en PDF.'],
       ['Se identifica', 'Escribe su nombre completo y el CPF o CNPJ, y marca que leyó.'],
@@ -211,6 +212,15 @@ window.AJUDA_TEXTOS = {
       ['Decide el primer contacto', 'Aquí permites o bloqueas el primer mensaje a quien nunca habló con la empresa.'] ],
       a: 'Mantén el teléfono encendido y con internet. Si su WhatsApp se desconecta, los avisos paran hasta que lo conectes otra vez.',
       f: [['El número se cayó. ¿Qué hago?', 'Conecta de nuevo y lee el código con el mismo teléfono.'], ['¿Puedo usar un solo número para todo?', 'Puedes, pero un bloqueo en la prospección tumba también los avisos de los clientes.']] },
+    'receber-dos-clientes': { t: 'Recibir de los clientes en tu cuenta', r: 'Conecta tu cuenta de Asaas, y el anticipo y las cuotas caen directo en ella.', p: [
+      ['Genera la clave en Asaas', 'En [[menu.recebimento]] está el paso a paso. En Asaas, abre Integrações y después Chaves de API, y genera una clave sin fecha de vencimiento.'],
+      ['Pega la clave', 'Asaas muestra la clave una sola vez. Cópiala entera y pégala en este campo.'],
+      ['Confirma con tu contraseña', 'Es la contraseña con la que entras en Lider Scale. Garantiza que eres tú quien elige a dónde va el dinero.'],
+      ['Conecta', 'Haz clic en [[rec.l_ligar]]. El sistema verifica la clave en Asaas y deja listos los avisos de pago.'],
+      ['Verifica cuando quieras', 'El botón [[rec.l_conferir]] muestra si todo está bien y repara avisos detenidos.'] ],
+      a: 'Nunca envíes la clave por mensaje, ni al soporte. Solo se debe pegar en esta pantalla.',
+      d: 'Registra también una clave Pix en Asaas, en Pix y después Minhas chaves. El propio Asaas lo recomienda, para que el código funcione siempre.',
+      f: [['¿El dinero pasa por Lider Scale?', 'No. Cae en tu cuenta de Asaas, con las tarifas de tu contrato con ellos.'], ['Cambié la clave. ¿Y lo que ya cobré?', 'Se sigue acompañando en la cuenta anterior hasta que el cliente pague o el cobro venza.'], ['La pantalla dice que la clave se detuvo', 'Fue borrada o desactivada en Asaas. Genera otra y haz clic en [[rec.l_trocar]].']] },
     'equipe': { t: 'Registrar al equipo', r: 'Cada persona con su propio acceso, viendo solo lo que necesita.', p: [
       ['Registra a la persona', 'En [[menu.equipe]], haz clic en [[eq.novo]].'],
       ['Escribe el correo correcto', 'Con él entra la persona. Revísalo letra por letra.'],
@@ -220,13 +230,15 @@ window.AJUDA_TEXTOS = {
       ['Cambia cuando haga falta', 'Haz clic en la persona para cambiar el papel, crear otra contraseña o desactivar el acceso.'] ],
       a: 'Cuando alguien salga de la empresa, desactiva su acceso el mismo día. La sesión abierta termina al momento y el historial queda.',
       f: [['¿Hay límite de personas?', 'Depende de tu plan de Lider Scale. La pantalla muestra cuántos lugares están en uso.'], ['¿El vendedor puede ver todo?', 'Sí, si marcas que acompaña la cuenta entera.']] },
-    'comissoes': { t: 'Revisar y pagar comisiones', r: 'La comisión aparece cuando entra el dinero, ya con la cuenta hecha.', p: [
+    'comissoes': { t: 'Definir, revisar y pagar comisiones', r: 'Escribes la regla una vez, y la comisión aparece cuando entra el dinero.', p: [
+      ['Elige quién recibe, y cuándo', 'En [[menu.comissoes]], abre la pestaña [[com.aba_regras]] y elige una de las situaciones. Solo el dueño de la cuenta escribe.'],
+      ['Escribe el valor y guarda', 'Pon el porcentaje o el valor en reales y haz clic en [[com.rg_salvar]]. Puedes tener una regla solo para un producto.'],
       ['Mira lo que falta pagar', 'En [[menu.comissoes]], la suma por persona está arriba y cada línea muestra de dónde vino.'],
       ['Marca lo que se pagó', 'Después de transferir a la persona, haz clic en [[com.pagar]].'],
       ['Ajusta cuando dos la comparten', 'En [[com.ajustar]] pasas parte del valor a otra persona. El motivo queda guardado.'],
       ['Consulta lo que ya se pagó', 'En la pestaña [[com.aba_pagas]] está el día de cada pago. Si fue un error, se puede deshacer.'] ],
       d: 'Cada vendedor ve solo su propia comisión.',
-      f: [['La venta cerró y la comisión no apareció', 'Nace cuando se confirma el pago del cliente, y no con la aceptación.'], ['¿Cómo cambio el porcentaje?', 'Pídelo por la ayuda. La regla nueva vale para las próximas ventas y nunca cambia lo ya calculado.']] },
+      f: [['La venta cerró y la comisión no apareció', 'Nace cuando se confirma el pago del cliente, y no con la aceptación.'], ['¿Cómo cambio el porcentaje?', 'Guarda la misma regla con el valor nuevo. Vale de aquí en adelante y nunca cambia lo ya calculado.']] },
     'plano': { t: 'Ver y pagar tu plan', r: 'Lo que pagas por Lider Scale, hasta cuándo vale y cómo renovar.', p: [
       ['Abre tu plan', 'Haz clic en tus iniciales y después en [[pessoa.planos]].'],
       ['Revisa el valor', 'La pantalla muestra el plan, las personas extra y hasta cuándo está pagada la suscripción.'],
