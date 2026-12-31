@@ -44,6 +44,15 @@
 .linha-tempo{ font-variant-numeric: tabular-nums; }
 .campo-texto{ min-height:118px; font-family:inherit; line-height:1.5; }
 .ce .dir > *{ display:block; }
+.grupo-ce{ margin:22px 0 10px; }
+.grupo-ce:first-of-type{ margin-top:6px; }
+.grupo-ce h3{ font-size:14px; font-weight:700; margin:0; }
+.grupo-ce p{ font-size:12.5px; color: var(--texto-3); margin:3px 0 0; }
+/* ★★★ a carta tem fundo claro de proposito: e assim que ela chega na caixa de
+   entrada, e pintar de escuro mostraria um e-mail que ninguem vai receber. */
+.previa-carta{ border:1px solid var(--borda); border-radius:12px; overflow:hidden; background:#f3f1f9; }
+.previa-carta .assunto{ background: var(--superficie); padding:10px 14px; font-size:12.5px; color: var(--texto-2); border-bottom:1px solid var(--borda); overflow-wrap:anywhere; }
+.previa-carta iframe{ display:block; width:100%; height:430px; border:0; background:#f3f1f9; }
 </style>
 </head>
 <body>
@@ -128,6 +137,8 @@ function quando(iso) {
 let dados = { disparos: [], envios: [], emails: [], abas: null, configurado: null };
 let aba = 'cenarios';
 let aviso = null;
+let relogioPrevia = null;
+let voltaPrevia = 0;
 let buscaEmail = '';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -201,8 +212,20 @@ function desenharCenarios() {
   if (!dados.disparos.length) {
     return '<div class="cartao" style="text-align:center;padding:34px 20px"><div class="cartao-titulo">' + esc(t('msg.vazio')) + '</div></div>';
   }
+  // ★★★★ O QUE VAI PARA QUEM ASSINA VEM PRIMEIRO, separado do que vai ao cliente
+  //   dele: sao dezenas de mensagens, e as duas listas misturadas faziam procurar.
+  return ['usuario', 'cliente', 'sistema'].map(function (p) {
+    const lista = dados.disparos.filter((d) => (d.publico || 'cliente') === p);
+    return lista.length
+      ? '<div class="grupo-ce"><h3>' + esc(t('msg.pub.' + p)) + ' (' + lista.length + ')</h3><p>' +
+        esc(t('msg.pub.' + p + '_sub')) + '</p></div>' + linhasDeCenario(lista)
+      : '';
+  }).join('');
+}
+
+function linhasDeCenario(lista) {
   let html = '';
-  for (const d of dados.disparos) {
+  for (const d of lista) {
     // ★★★★ CENARIO QUE MANDA E-MAIL E ESTA SEM ASSUNTO GANHA AVISO AMBAR na
     //   propria linha: o e-mail sai, mas chega sem assunto na caixa de
     //   entrada, o que parece defeito para quem recebe. Nao tranca nada, pela
@@ -362,10 +385,68 @@ function abrirCenario(slug) {
     '<div class="campo"><label for="campoAssunto">' + esc(t('msg.assunto')) + '</label>' +
       '<input type="text" id="campoAssunto" value="' + esc(d.assunto || '') + '">' +
       '<div class="ajuda">' + esc(t('msg.assunto_dica')) + '</div></div>' +
+    (d.link ? '<div class="campo"><label for="campoBotao">' + esc(t('msg.botao')) + '</label>' +
+      '<input type="text" id="campoBotao" maxlength="60" value="' + esc(d.botao || '') + '">' +
+      '<div class="ajuda">' + esc(t('msg.botao_dica')) + '</div></div>' : '') +
     '<div class="campo"><label class="marcar" style="margin:0">' +
       '<input type="checkbox" id="campoAtivo"' + (d.ativo ? ' checked' : '') + '>' +
       '<span>' + esc(t('msg.ligado')) + '</span></label></div>' +
-    '<div id="cenAssuntoAviso"></div>';
+    '<div id="cenAssuntoAviso"></div>' +
+    '<div id="blocoPrevia" hidden><div class="campo"><label>' + esc(t('msg.previa')) + '</label>' +
+      '<div class="previa-carta"><div class="assunto" id="previaAssunto"></div>' +
+      '<iframe id="previaCarta" sandbox="" title="' + esc(t('msg.previa')) + '"></iframe></div>' +
+      '<div class="ajuda">' + esc(t('msg.previa_dica')) + '</div></div>' +
+      '<div id="previaAviso"></div>' +
+      '<button class="btn btn-secundario" type="button" id="btnTeste">' + esc(t('msg.teste')) + '</button></div>';
+
+  // ── a previa ao vivo ─────────────────────────────────────────────────────
+  // ★★★★ QUEM DESENHA E O SERVIDOR, com a mesma funcao que manda. E a moldura e
+  //   `sandbox` vazio: nem script, nem link, nem formulario funciona ali dentro.
+  const rascunho = function () {
+    const r = { texto: el('campoTexto').value, assunto: el('campoAssunto').value };
+    if (el('campoBotao')) r.botao = el('campoBotao').value;
+    return r;
+  };
+  const rota = '/plataforma/disparos/' + encodeURIComponent(d.slug);
+  const verPrevia = async function () {
+    const temEmail = el('campoCanal').value !== 'whatsapp';
+    el('blocoPrevia').hidden = !temEmail;
+    if (!temEmail) return;
+    const volta = ++voltaPrevia;
+    try {
+      const r = await chamar(rota + '/previa', { method: 'POST', body: JSON.stringify(rascunho()) });
+      // ★★★ resposta atrasada de um texto que ja mudou nao pinta por cima
+      if (volta !== voltaPrevia || !el('previaCarta')) return;
+      el('previaAssunto').textContent = t('msg.assunto') + ': ' + r.assunto;
+      el('previaCarta').srcdoc = r.html;
+      el('previaAviso').innerHTML = '';
+    } catch (e) {
+      if (volta === voltaPrevia && el('previaAviso')) el('previaAviso').innerHTML = caixa('erro', e.message);
+    }
+  };
+  const verLogo = function () { clearTimeout(relogioPrevia); relogioPrevia = setTimeout(verPrevia, 400); };
+  ['campoTexto', 'campoAssunto', 'campoBotao'].forEach(function (id) {
+    if (el(id)) el(id).addEventListener('input', verLogo);
+  });
+  el('campoCanal').addEventListener('change', verPrevia);
+  verPrevia();
+
+  el('btnTeste').addEventListener('click', async function () {
+    const b = el('btnTeste');
+    const antes = b.textContent;
+    b.disabled = true;
+    b.textContent = t('msg.teste_indo');
+    el('previaAviso').innerHTML = '';
+    try {
+      const r = await chamar(rota + '/teste', { method: 'POST', body: JSON.stringify(rascunho()) });
+      el('previaAviso').innerHTML = caixa('certo', t('msg.teste_foi').replace('{{para}}', r.para));
+    } catch (e) {
+      el('previaAviso').innerHTML = caixa('erro', e.message);
+    } finally {
+      b.disabled = false;
+      b.textContent = antes;
+    }
+  });
 
   // ★★★★ O AVISO DO ASSUNTO APARECE AO VIVO, quando a pessoa escolhe e-mail e
   //   o campo esta vazio: dizer isso depois de salvar seria mandar ela voltar.
@@ -394,6 +475,7 @@ function abrirCenario(slug) {
           canal: el('campoCanal').value,
           texto: el('campoTexto').value,
           assunto: el('campoAssunto').value,
+          botao: el('campoBotao') ? el('campoBotao').value : undefined,
           ativo: el('campoAtivo').checked,
         }),
       });
