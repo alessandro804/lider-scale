@@ -344,7 +344,7 @@ const LEADS = [{ id: 701, cnpj: '74111111000199', razao_social: 'QA MENSAGEM LTD
   await esperarPor(() => !!tela3.d.getElementById('campoTextoNovo'), { janela: tela3.w });
   conferir(!!tela3.d.getElementById('campoTextoNovo'), 'a caixa de texto aparece');
   // ★★★★ as variaveis ficam a vista: quem escreve precisa saber o que pode usar
-  conferir(/\{\{nome\}\}/.test(naTela(tela3.d)),
+  conferir(tela3.d.querySelectorAll('[data-para="campoTextoNovo"] [data-campo-da-frase]').length === 9,
            'e a tela diz quais variaveis valem, porque a frase e montada por empresa');
   conferir(tela3.d.getElementById('btnTextoConfirma').disabled,
            'o botao nasce desligado com a caixa vazia');

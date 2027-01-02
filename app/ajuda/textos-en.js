@@ -82,7 +82,7 @@ window.AJUDA_TEXTOS = {
     'whatsapp-em-lote': { t: 'Send WhatsApp to many Leads', r: 'One text, many companies, and the system spreads the messages through the day.', p: [
       ['Check the companies', 'Use the box beside the name. You can check the whole page at once.'],
       ['Click the WhatsApp button', '[[rd.lote_whatsapp]] shows up in the bar as soon as a company is checked.'],
-      ['Write the message', 'The company name and the seller name fill in by themselves wherever they are between braces.'],
+      ['Write the message', 'Click a field, such as partner, city or line of business, and it goes into the text. Each company receives its own data.'],
       ['Read how it arrives', 'The sample shows the finished text, with the right name, before anything is sent.'],
       ['Send', 'Click [[rd.zap_enviar]]. If you go over the daily limit, you can schedule the rest for the next days.'],
       ['Follow up in Messages', 'This tab shows what left, what was delivered and who answered.'],

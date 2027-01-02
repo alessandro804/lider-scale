@@ -85,7 +85,7 @@ window.AJUDA_TEXTOS = {
     'whatsapp-em-lote': { t: 'Mandar WhatsApp para vários Leads', r: 'Um texto, várias empresas, e o sistema espalha os envios ao longo do dia.', p: [
       ['Marque as empresas', 'Use a caixa ao lado do nome. Dá para marcar a página inteira de uma vez.'],
       ['Clique em Mandar WhatsApp', 'O botão [[rd.lote_whatsapp]] aparece na barra assim que houver uma empresa marcada.'],
-      ['Escreva a mensagem', 'O nome da empresa e o do vendedor entram sozinhos onde estiverem entre chaves.'],
+      ['Escreva a mensagem', 'Clique em um campo, como sócio, cidade ou ramo, e ele entra no texto. Cada empresa recebe com os dados dela.'],
       ['Leia como ela chega', 'A amostra mostra o texto pronto, com o nome certo, antes de qualquer envio.'],
       ['Envie', 'Clique em [[rd.zap_enviar]]. Se passar do limite do dia, dá para agendar o restante para os próximos dias.'],
       ['Acompanhe em Mensagens', 'Esta aba mostra o que saiu, o que foi entregue e quem respondeu.'],
