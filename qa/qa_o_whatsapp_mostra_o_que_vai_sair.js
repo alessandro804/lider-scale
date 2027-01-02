@@ -61,6 +61,9 @@ function preencher(texto, valores) {
   return String(texto || '').replace(/\{\{(\w+)\}\}/g, (_, k) =>
     valores && valores[k] != null ? String(valores[k]) : '');
 }
+const CAMPOS = ['nome', 'empresa', 'vendedor', 'cliente', 'socio', 'cidade', 'estado', 'ramo', 'bairro'];
+// a empresa 11 e a unica com socio na base, e so a 14 nao tem bairro
+const daBase = (l) => ({ socio: l.id === 11 ? 'João' : '', bairro: l.id === 14 ? '' : 'Centro', cidade: 'Nova Serrana' });
 function conferirTexto(texto) {
   const erros = [];
   const t = String(texto == null ? '' : texto);
@@ -68,7 +71,7 @@ function conferirTexto(texto) {
   const achadas = [];
   let m; const re = /\{\{(\w+)\}\}/g;
   while ((m = re.exec(t)) !== null) {
-    if (['nome', 'empresa', 'vendedor'].indexOf(m[1]) < 0 && achadas.indexOf(m[1]) < 0) achadas.push(m[1]);
+    if (CAMPOS.indexOf(m[1]) < 0 && achadas.indexOf(m[1]) < 0) achadas.push(m[1]);
   }
   for (const n of achadas) erros.push('A mensagem usa {{' + n + '}}, que nao existe.');
   if (/[{}]/.test(t.replace(re, ''))) erros.push('Ha uma chave aberta e nao fechada na mensagem.');
@@ -103,7 +106,10 @@ const CHAVES = [
   'rd.zap_montando', 'rd.zap_sem_amostra', 'rd.zap_preparando',
   'rd.zap_enviar', 'rd.zap_enviando', 'rd.zap_vao', 'rd.zap_cabem_hoje',
   'rd.zap_passa_do_teto', 'rd.zap_editar_modelos', 'rd.zap_modelo_desligado',
-  'rd.zap_sem_texto',
+  'rd.zap_sem_texto', 'rd.zap_sem_campo', 'rd.zap_falta_na_amostra', 'rd.zap_falta_campo_um',
+  'rd.zap_falta_campo_todas', 'rd.msg_texto_sem_campo',
+  'rd.campo_nome', 'rd.campo_socio', 'rd.campo_cliente', 'rd.campo_cidade', 'rd.campo_estado',
+  'rd.campo_bairro', 'rd.campo_ramo', 'rd.campo_vendedor', 'rd.campo_empresa',
 ];
 
 (async function () {
@@ -182,8 +188,9 @@ const CHAVES = [
         const monta = (l, g) => ({
           lead_id: l.id, empresa_do_lead: l.nome_fantasia || l.razao_social,
           nome: comoChamar(l, corpo && corpo.contato_nome),
-          texto: preencher(emUso[g], { nome: comoChamar(l, corpo && corpo.contato_nome),
-                                       empresa: 'Lider Commerce', vendedor: 'Alessandro' }),
+          texto: preencher(emUso[g], Object.assign({ nome: comoChamar(l, corpo && corpo.contato_nome),
+                                       empresa: 'Lider Commerce', vendedor: 'Alessandro' }, daBase(l))),
+          faltando: ['socio', 'bairro'].filter((c) => !daBase(l)[c] && emUso[g].includes('{{' + c + '}}')),
         });
         if (corpo && corpo.so_textos) {
           const amostras = {};
@@ -196,6 +203,11 @@ const CHAVES = [
         }
         const porGrupo = { primeira_conversa: [], retomada: [] };
         for (const l of dos) porGrupo[grupoDe(l)].push(l);
+        const sem_campo = { primeira_conversa: {}, retomada: {} };
+        for (const l of dos) {
+          const k = ['socio', 'bairro'].filter((c) => !daBase(l)[c]).join(',');
+          if (k) sem_campo[grupoDe(l)][k] = (sem_campo[grupoDe(l)][k] || 0) + 1;
+        }
         const amostras = {}, exemplos = {};
         for (const g of ['primeira_conversa', 'retomada']) {
           const pedido = corpo.amostras && corpo.amostras[g] ? Number(corpo.amostras[g]) : null;
@@ -210,7 +222,7 @@ const CHAVES = [
                            retomada: porGrupo.retomada.length },
                  fora: { sem_telefone: 0, bloqueio: 0, recusou: 0, lead: 0,
                          primeiro_toque: 0, numero: 0, sem_numero: 0, a_conferir: 0 },
-                 enviados_hoje: 6, teto: 40, cabem_hoje: 34,
+                 sem_campo, enviados_hoje: 6, teto: 40, cabem_hoje: 34,
                  padroes, desligados: [], erros, amostras, exemplos };
       }
       if (rota === '/radar/leads/lote' && metodo === 'POST') {
@@ -392,6 +404,38 @@ const CHAVES = [
       'e o numero que a Receita cola no MEI nao aparece');
   }
 
+  // ═════ 6.1 · OS CAMPOS DA EMPRESA (leva 139) ═════════════════════════════
+  console.log('\n=== 6.1 · CLICAR NO CAMPO ESCREVE, E QUEM NAO TEM O DADO NAO RECEBE ===');
+  {
+    const area = d.getElementById('zapTexto_primeira_conversa');
+    const botoes = [...d.querySelectorAll('[data-para="zapTexto_primeira_conversa"] [data-campo-da-frase]')];
+    conferir(JSON.stringify(botoes.map((b) => b.getAttribute('data-campo-da-frase')).sort()) === JSON.stringify(CAMPOS.slice().sort()),
+      'os nove campos estao na tela, e sao os que o servidor aceita');
+    conferir(botoes.every((b) => txt(b) && !/rd\.|\{/.test(txt(b))), 'cada um com nome de gente');
+    const balao = () => txt(d.getElementById('zapBalao_primeira_conversa'));
+    const escrever = async (v, ate) => {
+      area.value = v; area.dispatchEvent(new w.Event('input', { bubbles: true }));
+      await esperarPor(ate, { janela: w });
+    };
+    await escrever('Oi , tudo bem?', () => balao() === 'Oi , tudo bem?');
+    area.setSelectionRange(3, 3);
+    d.querySelector('[data-para="zapTexto_primeira_conversa"] [data-campo-da-frase="bairro"]').click();
+    conferir(area.value === 'Oi {{bairro}}, tudo bem?', 'o campo entra onde estava o cursor: ' + area.value);
+    conferir(d.getElementById('btnConfirmarZap').disabled, 'e conta como mexer no texto: ENVIAR espera a frase nova');
+    await esperarPor(() => balao() === 'Oi Centro, tudo bem?', { janela: w });
+    conferir(balao() === 'Oi Centro, tudo bem?', 'o balao mostra o dado da empresa');
+    conferir(txt(d.getElementById('zapInfo')).includes(w.t('rd.zap_vao').replace('{{n}}', 4)), 'as quatro continuam recebendo');
+    await escrever('Oi {{socio}}, tudo bem?', () => /rd\.|Falta|Missing/.test(balao()) || balao().startsWith('Esta'));
+    conferir(balao() === w.t('rd.zap_falta_na_amostra').replace('{{campos}}', w.t('rd.campo_socio')), 'empresa sem socio: a tela diz isso no lugar da frase');
+    const info = txt(d.getElementById('zapInfo'));
+    conferir(info.includes(w.t('rd.zap_sem_campo').replace('{{n}}', 2)) && info.includes(w.t('rd.zap_vao').replace('{{n}}', 2)),
+      'e conta: duas nao recebem, duas recebem');
+    conferir(!d.getElementById('btnConfirmarZap').disabled, 'com alguem para receber, ENVIAR continua ligado');
+    d.getElementById('btnZapPadrao_primeira_conversa').click();
+    await esperarPor(() => balao().includes('falo da Lider Commerce'), { janela: w });
+    conferir(!txt(d.getElementById('zapInfo')).includes(w.t('rd.zap_sem_campo').replace('{{n}}', 2)), 'voltar ao padrao tira o aviso');
+  }
+
   // ═════ 7 · ENVIAR MANDA OS TEXTOS ════════════════════════════════════════
   console.log('\n=== 7 · ENVIAR MANDA OS TEXTOS, E NAO SO OS IDS ===');
   await esperarPor(() => !d.getElementById('btnConfirmarZap').disabled, { janela: w });
@@ -444,6 +488,29 @@ const CHAVES = [
   await esperarPor(() => !!d2.getElementById('zapTexto_primeira_conversa'), { janela: w2 });
   conferir(!d2.getElementById('btnZapModelos'),
     'o dono da conta NAO ve o atalho: as rotas /plataforma recusariam ele');
+
+  {
+    const a = d2.getElementById('zapTexto_primeira_conversa');
+    a.value = 'Oi {{socio}}, tudo bem?'; a.dispatchEvent(new w2.Event('input', { bubbles: true }));
+    await esperarPor(() => txt(d2.getElementById('zapBalao_primeira_conversa')) === 'Oi João, tudo bem?', { janela: w2 });
+    conferir(!d2.getElementById('btnConfirmarZap').disabled, 'a empresa 11 tem socio, e recebe');
+  }
+
+  const telaS = await abrir('dono');
+  marcar(telaS.d, 12);
+  await esperarPor(() => !!telaS.d.getElementById('btnLoteZap'), { janela: telaS.w });
+  telaS.d.getElementById('btnLoteZap').click();
+  await esperarPor(() => !!telaS.d.getElementById('zapTexto_primeira_conversa'), { janela: telaS.w });
+  {
+    const a = telaS.d.getElementById('zapTexto_primeira_conversa');
+    a.value = 'Oi {{socio}}, tudo bem?'; a.dispatchEvent(new telaS.w.Event('input', { bubbles: true }));
+    await esperarPor(() => txt(telaS.d.getElementById('zapErro')).length > 0, { janela: telaS.w });
+    // espera a previa nova chegar: antes dela o botao ja estaria desligado por outro motivo
+    await esperarPor(() => txt(telaS.d.getElementById('zapBalao_primeira_conversa')) === telaS.w.t('rd.zap_falta_na_amostra').replace('{{campos}}', telaS.w.t('rd.campo_socio')), { janela: telaS.w });
+    await new Promise((r) => setTimeout(r, 300));
+    conferir(txt(telaS.d.getElementById('zapErro')).includes(telaS.w.t('rd.zap_falta_campo_todas')) && telaS.d.getElementById('btnConfirmarZap').disabled,
+      'ninguem com o dado: o erro diz o que fazer, e ENVIAR fica desligado');
+  }
 
   const tela3 = await abrir('super_adm');
   const d3 = tela3.d, w3 = tela3.w;

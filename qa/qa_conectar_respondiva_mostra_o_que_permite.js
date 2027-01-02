@@ -16,7 +16,7 @@ function osTextos() {
   const usadas = [...new Set(tela.match(/rv\.[a-z0-9_]+/g))];
   conferir(usadas.length > 20 && usadas.every((c) => js.split("'" + c + "':").length === 4), 'toda chave da tela existe nos tres idiomas');
   conferir(!/—|–/.test((js.match(/^ {4}'rv\..*$/gm) || ['—']).join('')), 'nenhum travessao nos textos');
-  for (const [arq, versao, dono, moedas] of [['privacidade', 'Versão 1.3', 'dono ou um gestor', 'comprar listas por lá com as moedas'], ['en/privacy', 'Version 1.3', 'owner or a manager', 'buy lists there with the account'], ['es/privacidad', 'Versión 1.3', 'dueño o un gestor', 'comprar listas allí con las monedas']]) {
+  for (const [arq, versao, dono, moedas] of [['privacidade', 'Versão 1.4', 'dono ou um gestor', 'comprar listas por lá com as moedas'], ['en/privacy', 'Version 1.4', 'owner or a manager', 'buy lists there with the account'], ['es/privacidad', 'Versión 1.4', 'dueño o un gestor', 'comprar listas allí con las monedas']]) {
     const s = fs.readFileSync(path.join(raiz(), arq, 'index.html'), 'utf8'), s9 = s.slice(s.indexOf('id="s9">'), s.indexOf('id="s10"', s.indexOf('id="s9">')));
     conferir(s.includes(versao) && s9.includes('Respondiva') && s9.includes(dono) && s9.includes(moedas), 'a politica em ' + arq + ' diz com quem, quem permite e a compra');
   }
@@ -104,7 +104,7 @@ function osTextos() {
   trocar['/respondiva/situacao'] = [500, { ok: false, erro: 'x' }]; await pg.reload(); await pg.waitForSelector('[data-conectar], .aviso', { timeout: 8000 }).catch(() => 0);
   conferir(!!(await pg.$('[data-conectar], .canal')) && !(await pg.$('a[href="../respondiva/"]')), 'a Respondiva fora nao esconde o WhatsApp'); trocar = {};
   await pg.goto(endereco()); await pg.waitForSelector('#btnPermitir');
-  conferir(/ja esta ligada/.test(await pg.textContent('#recado')), 'permitir de novo avisa que troca'); 
+  conferir(/j[aá] est[aá] ligada/.test(await pg.textContent('#recado')), 'permitir de novo avisa que troca'); 
   await pg.goto(base + '/app/respondiva/'); await pg.waitForSelector('#btnDesligar');
   conferir(/Ligada em .*QA Tela/.test(await pg.textContent('.cartao-rv')), 'diz desde quando e por quem'); await foto('ligada');
   await pg.click('#btnDesligar'); await pg.click('#btnCancelar');

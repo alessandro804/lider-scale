@@ -310,6 +310,7 @@
    dentro de uma caixa de texto se le como configuracao; o mesmo texto dentro
    de um balao se le como mensagem, e e ai que se percebe que ela comeca com
    "Como conversamos" para quem nunca conversou. */
+#zapErro:not(:empty),#zapInfo:not(:empty){margin-top:14px}
 .balao{
   margin-top:10px; padding:11px 13px; border-radius:14px 14px 14px 4px;
   background: var(--violeta-900); border:1px solid var(--violeta-400);
@@ -318,6 +319,15 @@
 }
 .balao.vazio{ color: var(--texto-3); background:transparent; border-style:dashed; }
 .balao-de{ font-size:11.5px; color: var(--texto-3); margin-top:9px; }
+.campos-da-frase{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 6px; }
+.campos-da-frase button{
+  border:1px solid var(--linha); background:transparent; color:var(--texto-2);
+  border-radius:999px; padding:5px 11px; font:inherit; font-size:12px; cursor:pointer;
+  transition:border-color .16s ease, color .16s ease, transform .16s ease;
+}
+.campos-da-frase button:hover, .campos-da-frase button:focus-visible{ border-color:var(--violeta-400); color:var(--texto); }
+.campos-da-frase button:active{ transform:scale(.96); }
+@media (prefers-reduced-motion:reduce){ .campos-da-frase button{ transition:none; } }
 .zap-linha{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
 .zap-linha select{ width:auto; max-width:100%; padding:6px 9px; font-size:12.5px; }
 .zap-linha .btn{ padding:6px 11px; font-size:12.5px; }
@@ -1053,8 +1063,7 @@ function painelDasMensagens(){
             esc(t('rd.msg_texto_selecao').replace('{{n}}', msg.marcadas.length)) + '</div>' +
           '<textarea id="campoTextoNovo" rows="4" style="width:100%">' +
             esc(msg.texto.valor || '') + '</textarea>' +
-          '<div class="cartao-sub" style="font-size:11px;margin-top:4px">' +
-            esc(t('rd.zap_variaveis')) + '</div>' +
+          blocoDosCampos('campoTextoNovo') +
           '<div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">' +
             '<button class="btn btn-secundario" id="btnTextoConfirma"' +
               (String(msg.texto.valor || '').trim() ? '' : ' disabled') + '>' +
@@ -1192,8 +1201,7 @@ function linhaDoDiaDeMensagem(d){
         esc(t('rd.msg_texto_novo')) + '</div>' +
       '<textarea id="campoTextoNovo" rows="4" style="width:100%">' +
         esc(msg.texto.valor || '') + '</textarea>' +
-      '<div class="cartao-sub" style="font-size:11px;margin-top:4px">' +
-        esc(t('rd.zap_variaveis')) + '</div>' +
+      blocoDosCampos('campoTextoNovo') +
       '<div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">' +
         '<button class="btn btn-secundario" id="btnTextoConfirma"' +
           (String(msg.texto.valor || '').trim() ? '' : ' disabled') + '>' +
@@ -1455,10 +1463,12 @@ function ligarMensagens(){
     const alvo = selecao ? { ids: [...msg.marcadas] } : { dia };
     pedirNasMensagens('/radar/agendadas/texto',
       Object.assign(alvo, { textos: { primeira_conversa: valor, retomada: valor } }), function (r) {
-        return Number(r.sem_valores || 0)
+        const frases = [Number(r.sem_valores || 0)
           ? t('rd.msg_texto_parte').replace('{{n}}', Number(r.mexidas))
               .replace('{{f}}', Number(r.sem_valores))
-          : tn('rd.msg_texto_trocado', { n: Number(r.mexidas) });
+          : tn('rd.msg_texto_trocado', { n: Number(r.mexidas) })];
+        if (Number(r.sem_campo || 0)) frases.push(t('rd.msg_texto_sem_campo').replace('{{n}}', Number(r.sem_campo)));
+        return frases.join(' ');
       });
   });
   const btnTextoX = el('btnTextoCancela');
@@ -1922,6 +1932,7 @@ function cartao(l){
   }
   if (l.email) contato += '<a href="mailto:' + esc(l.email) + '">' + esc(l.email) + '</a>';
   if (l.contato_nome) contato += '<span class="nada">' + esc(l.contato_nome) + '</span>';
+  if (l.socio) contato += '<span class="nada">' + esc(t('rd.campo_socio') + ': ' + l.socio) + '</span>';
   contato += '</div>';
 
   let acoes = '';
@@ -2109,6 +2120,8 @@ async function previaDoZap(soTextos){
     if (!r.so_textos) {
       zap.grupos = r.grupos || {};
       zap.fora = r.fora || {};
+      zap.sem_campo = r.sem_campo || {};
+      zap.semCampoNoPlano = quantasSemCampo();
       zap.exemplos = r.exemplos || {};
       zap.cabem_hoje = r.cabem_hoje;
       zap.teto = r.teto;
@@ -2138,14 +2151,80 @@ async function previaDoZap(soTextos){
    o balao piscaria uma frase pela metade, e ler frase pela metade cansa mais
    do que esperar meio segundo. Enquanto ela corre, ENVIAR fica desligado:
    nao se aprova um texto que ainda nao foi visto. */
+function marcarPrevia(){
+  clearTimeout(zapRelogio);
+  /* ★★★ com agenda, mudar quem recebe muda os dias: ai o plano e refeito */
+  zapRelogio = setTimeout(function () {
+    if (!zap) return;
+    previaDoZap(!(zap.agendar && quantasSemCampo() !== zap.semCampoNoPlano));
+  }, 400);
+}
+
 function textoMudou(g, valor){
   if (!zap) return;
   zap.textos[g] = valor;
   zap.tocado[g] = true;
   zap.pendente = true;
   pintarZap();
-  clearTimeout(zapRelogio);
-  zapRelogio = setTimeout(function () { previaDoZap(true); }, 400);
+  marcarPrevia();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   OS CAMPOS DA FRASE (leva 139)
+   ═══════════════════════════════════════════════════════════════════════
+   ★★★★ CLICAR POE O CAMPO ONDE ESTA O CURSOR. Com nove campos, pedir que a
+   pessoa escreva as chaves a mao e pedir que ela erre uma delas.
+   ★★★ a ordem e a de quem escreve: primeiro quem recebe, depois quem envia. */
+const CAMPOS_DA_FRASE = ['nome', 'socio', 'cliente', 'cidade', 'estado', 'bairro', 'ramo', 'vendedor', 'empresa'];
+/* os que vem da base: a empresa que nao os tem nao recebe a mensagem */
+const CAMPOS_DA_BASE = ['cliente', 'socio', 'cidade', 'estado', 'ramo', 'bairro'];
+
+function blocoDosCampos(alvo){
+  return '<div class="campos-da-frase" data-para="' + esc(alvo) + '">' + CAMPOS_DA_FRASE.map(function (c) {
+    return '<button type="button" data-campo-da-frase="' + c + '" title="{{' + c + '}}">' +
+      esc(t('rd.campo_' + c)) + '</button>';
+  }).join('') + '</div><div class="ajuda">' + esc(t('rd.zap_variaveis')) + '</div>';
+}
+
+document.addEventListener('click', function (e) {
+  const b = e.target && e.target.closest ? e.target.closest('[data-campo-da-frase]') : null;
+  if (!b) return;
+  const area = el(b.parentNode.getAttribute('data-para'));
+  if (!area) return;
+  const campo = '{{' + b.getAttribute('data-campo-da-frase') + '}}';
+  const de = area.selectionStart == null ? area.value.length : area.selectionStart;
+  const ate = area.selectionEnd == null ? de : area.selectionEnd;
+  area.value = area.value.slice(0, de) + campo + area.value.slice(ate);
+  area.focus();
+  area.setSelectionRange(de + campo.length, de + campo.length);
+  area.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
+function textoDoGrupo(g){
+  return zap.textos[g] != null ? zap.textos[g] : (zap.padroes || {})[g] || '';
+}
+
+/* ★★★★ QUANTAS FICAM DE FORA COM ESTE TEXTO. O servidor manda quantas empresas
+   nao tem cada combinacao de campos, e a conta e refeita aqui a cada tecla. */
+function semCampoNoGrupo(g){
+  const usa = CAMPOS_DA_BASE.filter(function (c) { return textoDoGrupo(g).indexOf('{{' + c + '}}') >= 0; });
+  const faltas = (zap.sem_campo || {})[g] || {};
+  return Object.keys(faltas).reduce(function (soma, k) {
+    return soma + (k.split(',').some(function (c) { return usa.indexOf(c) >= 0; }) ? Number(faltas[k]) : 0);
+  }, 0);
+}
+function quantasSemCampo(){
+  return gruposNaTela().reduce(function (soma, g) { return soma + semCampoNoGrupo(g); }, 0);
+}
+function quantasRecebem(){
+  return gruposNaTela().reduce(function (soma, g) { return soma + Number(zap.grupos[g] || 0); }, 0) - quantasSemCampo();
+}
+/* ★★★ a conta so vale depois da previa: antes dela nao ha quem contar */
+function ninguemTemOsCampos(){
+  return !zap.carregando && quantasSemCampo() > 0 && quantasRecebem() <= 0;
+}
+function nomesDosCampos(lista){
+  return (lista || []).map(function (c) { return t('rd.campo_' + c); }).join(', ');
 }
 
 function tituloDoGrupo(g){
@@ -2171,7 +2250,7 @@ function blocoDoZap(){
           '<span class="zap-quantas">' + esc(tn('rd.zap_quantas_no_grupo',
             { n: Number(zap.grupos[g] || 0) })) + '</span></label>' +
         '<textarea id="zapTexto_' + g + '" rows="4">' + esc(valor) + '</textarea>' +
-        '<div class="ajuda">' + esc(t('rd.zap_variaveis')) + '</div>' +
+        blocoDosCampos('zapTexto_' + g) +
       '</div>' +
       '<div class="zap-linha">' +
         (((zap.exemplos || {})[g] || []).length > 1
@@ -2462,6 +2541,9 @@ function pintarZap(){
     if (zap.pendente) {
       alvo.className = 'balao vazio';
       alvo.textContent = t('rd.zap_montando');
+    } else if (amostra && (amostra.faltando || []).length) {
+      alvo.className = 'balao vazio';
+      alvo.textContent = t('rd.zap_falta_na_amostra').replace('{{campos}}', nomesDosCampos(amostra.faltando));
     } else if (amostra && amostra.texto) {
       alvo.className = 'balao';
       alvo.textContent = amostra.texto;
@@ -2485,6 +2567,7 @@ function pintarZap(){
       }
     }
     if (zap.agendar && !zap.dias.length) linhas.push(t('rd.ag_sem_dia'));
+    if (ninguemTemOsCampos()) linhas.push(t(zap.umLead ? 'rd.zap_falta_campo_um' : 'rd.zap_falta_campo_todas'));
     caixaErro.innerHTML = linhas.length ? linhas.map(function (x) { return caixa('erro', x); }).join('') : '';
   }
   const caixaInfo = el('zapInfo');
@@ -2500,7 +2583,7 @@ function pintarZap(){
     /* ★★★ gravando o teto tambem trava: o plano na tela ainda e o do numero
        antigo, e enviar nesse instante marcaria os dias pelo plano errado. */
     const travado = zap.carregando || zap.pendente || zap.enviando || zap.salvandoTeto ||
-                    zap.salvandoCalendario || zap.liberando || temErroNoZap() || !gruposNaTela().length;
+                    zap.salvandoCalendario || zap.liberando || temErroNoZap() || ninguemTemOsCampos() || !gruposNaTela().length;
     botao.disabled = !!travado;
     /* ★★★ so o botao do lote troca de rotulo: o da gaveta do lead ja diz
        "Enviar o WhatsApp" desde a leva 7, e trocar o texto dele aqui mudaria
@@ -2613,7 +2696,7 @@ async function liberarPrimeiroContato(){
 function pintarSubDoZap(){
   const alvo = el('zapSub');
   if (!alvo || !zap || zap.umLead) return;
-  const vao = gruposNaTela().reduce(function (soma, g) { return soma + Number(zap.grupos[g] || 0); }, 0);
+  const vao = quantasRecebem();
   const saem = zap.agendar || zap.cabem_hoje == null ? vao : Math.min(vao, Number(zap.cabem_hoje));
   alvo.textContent = zap.carregando || zap.erroRede ? t('rd.zap_sub_espera')
     : saem ? tn('rd.zap_sub', { n: saem }) : t('rd.zap_sub_nenhuma');
@@ -2625,12 +2708,13 @@ function pintarSubDoZap(){
 function infoDoZap(){
   if (!zap || !gruposNaTela().length && !Object.keys(zap.fora || {}).length) return '';
   const partes = [];
-  const vao = gruposNaTela().reduce(function (soma, g) { return soma + Number(zap.grupos[g] || 0); }, 0);
+  const vao = quantasRecebem();
   /* ★★★ passando do dia e sem agendar, "43 vao receber" seria falso: quem fala
      e a frase das vagas, logo abaixo. */
   const passa = zap.cabem_hoje != null && vao > Number(zap.cabem_hoje);
   if (vao && (!passa || zap.agendar)) partes.push(t('rd.zap_vao').replace('{{n}}', vao));
   const f = zap.fora || {};
+  if (quantasSemCampo())  partes.push(t('rd.zap_sem_campo').replace('{{n}}', quantasSemCampo()));
   if (f.sem_telefone)   partes.push(t('rd.zap_sem_telefone').replace('{{n}}', f.sem_telefone));
   if (f.bloqueio)       partes.push(t('rd.zap_bloqueados').replace('{{n}}', f.bloqueio));
   if (f.recusou)        partes.push(t('rd.zap_recusaram').replace('{{n}}', f.recusou));
@@ -3112,6 +3196,7 @@ async function emLote(acao, extra){
     if (d.sem_whatsapp) partes.push(t('rd.zap_sem_whatsapp').replace('{{n}}', d.sem_whatsapp));
     if (d.a_conferir) partes.push(t('rd.zap_a_conferir').replace('{{n}}', d.a_conferir));
     if (d.nao_tentados) partes.push(t('rd.zap_nao_tentados').replace('{{n}}', d.nao_tentados));
+    if (d.sem_campo) partes.push(t('rd.zap_sem_campo').replace('{{n}}', d.sem_campo));
     if (d.sem_texto) partes.push(t('rd.zap_sem_texto').replace('{{n}}', d.sem_texto));
     /* ★★★ o agendado e um recorte das enviadas, e nao uma caixa a mais: diz
        quantas das que entraram na fila sao para os proximos dias. */
@@ -3950,8 +4035,7 @@ function acenderZapNoLead(){
     zap.contato = campo.value;
     zap.pendente = true;
     pintarZap();
-    clearTimeout(zapRelogio);
-    zapRelogio = setTimeout(function () { previaDoZap(true); }, 400);
+    marcarPrevia();
   });
   previaDoZap(false).then(function () {
     if (!aTelaAindaEsta() || !el('zapNoLead')) return;
